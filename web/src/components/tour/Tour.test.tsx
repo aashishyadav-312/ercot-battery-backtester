@@ -30,7 +30,7 @@ beforeEach(() => {
     document.body.append(a);
   }
   const support = document.createElement('button');
-  support.setAttribute('data-tour', 'support');
+  support.setAttribute('data-tour', 'book-call');
   document.body.append(support);
   window.innerWidth = 1280;
   window.scrollTo = vi.fn() as never;
@@ -62,7 +62,7 @@ describe('tour rules', () => {
   });
 
   it('copy: six steps with the exact titles', () => {
-    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Welcome to Chargeline', 'Atlas', 'Studio', 'Research', 'Learn', 'Support']);
+    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Welcome to Chargeline', 'Atlas', 'Studio', 'Research', 'Learn', 'Book a call']);
     expect(PHONE_MAX).toBe(640);
   });
 
@@ -131,7 +131,7 @@ describe('Tour', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }), { detail: 0 });
     expect(screen.getByRole('dialog', { name: 'Welcome to Chargeline' })).toBeTruthy();
     for (let i = 0; i < 5; i++) fireEvent.click(next(), { detail: 0 });
-    expect(screen.getByRole('dialog', { name: 'Support' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Book a call' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();

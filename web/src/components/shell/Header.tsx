@@ -2,7 +2,8 @@ import type { Selection } from '../../data/types';
 import { buildHash, tabsFor, viewsOf, type Tab } from '../../shell/route';
 import type { Scheme } from '../../shell/scheme';
 import { IconMoon, IconSun } from '../Icons';
-import { SupportButton } from '../../support/Support';
+import { BookCall } from '../../v6/contact/BookCall';
+import { IS_PREVIEW } from '../../v6/config/preview';
 import classes from './Header.module.css';
 
 function Logo() {
@@ -31,6 +32,7 @@ export function Header({ active, sel, scheme, onToggleScheme }: Props) {
         <a className={classes.brand} href={buildHash(viewsOf('home')[0].page, sel)} aria-label="Chargeline, home">
           <Logo />
           <span className={classes.name}>Chargeline</span>
+          {IS_PREVIEW && <span className={classes.preview} title="A preview of the next version. The live site is unchanged.">Preview</span>}
         </a>
         <nav className={classes.nav} aria-label="Primary">
           {tabsFor().map(({ tab, label, views }) => (
@@ -40,7 +42,7 @@ export function Header({ active, sel, scheme, onToggleScheme }: Props) {
           ))}
         </nav>
         <div className={classes.actions}>
-          <SupportButton />
+          <BookCall compact />
           <button type="button" className={classes.toggle} onClick={onToggleScheme} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
             {scheme === 'dark' ? <IconSun /> : <IconMoon />}
           </button>

@@ -1,0 +1,32 @@
+/* Matches the header's former Support button (support/Support.module.css .trigger), without the breathing glow. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--tap);
+  padding: 0 16px 0 14px;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  transition: background-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.button:hover { background: var(--track); }
+.button:active { transform: scale(0.97); }
+.icon { flex: none; color: var(--amber-text); }
+
+/* Phones: icon only in the header, like the Support button was. */
+@media (max-width: 640px) {
+  .compact { width: var(--tap); padding: 0; justify-content: center; }
+  .compact .text { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+  .button:active { transform: none; }
+}

@@ -15,11 +15,22 @@ const liveProxy = {
   },
 };
 
+// VITE_BASE moves the whole site: the v6 preview is built with VITE_BASE=/ercot-battery-backtester/v6/.
+const base = process.env.VITE_BASE ?? '/ercot-battery-backtester/';
+/** True for the v6 preview build. It gets a noindex tag here and a Preview pill in the header (see src/v6/config/preview.ts). */
+const isPreview = base.endsWith('/v6/');
+
+/** Adds `<meta name="robots" content="noindex">` to the preview build only, so search engines index the root site alone. */
+const previewNoindex = {
+  name: 'preview-noindex',
+  transformIndexHtml: () => (isPreview ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, injectTo: 'head' as const }] : []),
+};
+
 export default defineConfig({
-  base: '/ercot-battery-backtester/',
+  base,
   server: { proxy: liveProxy },
   preview: { proxy: liveProxy },
-  plugins: [react()],
+  plugins: [react(), previewNoindex],
   build: { chunkSizeWarningLimit: 1200 },
   // Unit tests run with V4 off unless VITE_V4 is set in the shell (CI runs them both ways); a test that needs V4 mocks the flag.
   // The same goes for VITE_V5 (V5 also needs V4 on, so the web-v5 job sets both).

@@ -128,7 +128,7 @@ export function SupportPanel({ titleId }: { titleId: string }) {
  * The header's Support button and its popover (a non-modal dialog). Esc or a click outside closes it;
  * focus moves in on open and back to whatever opened it (this button, or About's and the footer's links).
  */
-export function SupportButton() {
+export function SupportButton({ variant = 'button', label = 'Support' }: { variant?: 'button' | 'link'; label?: string } = {}) {
   const [opened, setOpened] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const drop = useRef<HTMLDivElement>(null);
@@ -180,10 +180,15 @@ export function SupportButton() {
       transitionProps={{ transition: reduce ? 'fade' : scaleIn, duration: 200, timingFunction: 'cubic-bezier(.23,1,.32,1)' }}
     >
       <Popover.Target>
-        <button type="button" className={classes.trigger} data-tour="support" onClick={() => (opened ? close() : open())} aria-label="Support Chargeline">
-          <Heart />
-          <span className={classes.triggerText}>Support</span>
-        </button>
+        {variant === 'link' ? (
+          // v6: a small text link (About), now that the header shows Book a call instead of this button.
+          <button type="button" className={classes.textLink} onClick={() => (opened ? close() : open())}>{label}</button>
+        ) : (
+          <button type="button" className={classes.trigger} data-tour="support" onClick={() => (opened ? close() : open())} aria-label="Support Chargeline">
+            <Heart />
+            <span className={classes.triggerText}>{label}</span>
+          </button>
+        )}
       </Popover.Target>
       <Popover.Dropdown ref={drop} tabIndex={-1} aria-labelledby={titleId} className={classes.drop}>
         <SupportPanel titleId={titleId} />

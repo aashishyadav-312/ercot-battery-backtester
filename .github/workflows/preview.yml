@@ -1,0 +1,27 @@
+name: Preview v6
+
+# The v6 preview at /v6/ is built by deploy.yml on main (it checks out branch v6 beside the root build).
+# A push to v6 asks deploy.yml to run again, so the preview follows v6 while the root site keeps building from main.
+
+on:
+  push:
+    branches: [v6]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: preview-v6
+  cancel-in-progress: true
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the Pages deploy from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run deploy.yml --ref main

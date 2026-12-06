@@ -95,3 +95,13 @@
 @media (prefers-reduced-transparency: reduce) {
   .header { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* v6 preview build only (VITE_BASE ends in /v6/). */
+.preview {
+  padding: 2px 8px;
+  color: var(--amber-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+}

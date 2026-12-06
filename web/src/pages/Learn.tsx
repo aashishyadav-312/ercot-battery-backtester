@@ -9,7 +9,8 @@ import { glossaryEntries, SITE } from '../data/site';
 import { START_DEFAULTS } from '../data/start';
 import { TERMS } from '../copy/terms';
 import { requestTour } from '../components/tour/steps';
-import { requestSupport } from '../support/api';
+import { SupportButton } from '../support/Support';
+import { BookCall } from '../v6/contact/BookCall';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
@@ -183,11 +184,12 @@ export function About() {
             <Button component="a" href={`mailto:${SITE.email}`} variant="light" size="sm">{SITE.email}</Button>
           </Group>
           <Text size="md" lh={1.6} mt="xs">
-            Chargeline is free, with no ads and no sign-up. If it helped you, you can chip in toward what it cost to build.
+            Working on a site in ERCOT, or have a question about a result? Book a call.
           </Text>
           <Group gap="xs">
-            <Button variant="light" size="sm" onClick={requestSupport}>Support</Button>
+            <BookCall />
           </Group>
+          <SupportButton variant="link" label="Support the project" />
         </Stack>
       </Group>
 

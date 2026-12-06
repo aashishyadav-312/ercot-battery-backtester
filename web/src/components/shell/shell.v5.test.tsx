@@ -54,7 +54,7 @@ describe('V5 header and view bar', () => {
 describe('V5 tour', () => {
   it.runIf(inLearn)('has no stop for the Research tab, and the Learn stop says where Research went', () => {
     const steps = tourSteps(true, true);
-    expect(steps.map((s) => s.anchor)).toEqual(['hero', 'tab-atlas', 'tab-studio', 'tab-learn', 'support']);
+    expect(steps.map((s) => s.anchor)).toEqual(['hero', 'tab-atlas', 'tab-studio', 'tab-learn', 'book-call']);
     expect(steps.find((s) => s.anchor === 'tab-learn')!.body).toContain('research');
   });
   it.runIf(!inLearn)('keeps the Research stop, and the hero stop points at the site search', () => {

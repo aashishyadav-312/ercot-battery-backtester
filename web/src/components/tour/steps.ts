@@ -15,7 +15,7 @@ export const TOUR_STEPS: TourStep[] = [
   { anchor: 'tab-studio', title: 'Studio', body: 'Run your own battery. Pick a place, size and year; anything new solves in your browser.' },
   { anchor: 'tab-research', title: 'Research', body: 'What the replay found, how far a real schedule falls short, and how the model works.' },
   { anchor: 'tab-learn', title: 'Learn', body: 'New to ERCOT? Start here. You will also find the glossary and who built this.' },
-  { anchor: 'support', title: 'Support', body: 'If you like Chargeline, please consider supporting the creator and help offset its build costs. Even a small donation matters.' },
+  { anchor: 'book-call', title: 'Book a call', body: 'Working on a site in ERCOT, or have a question about a result? Book a call with the creator.' },
 ];
 
 /** With V4 on, the Atlas stop also tells the visitor about site search. The step count and anchors stay the same. */

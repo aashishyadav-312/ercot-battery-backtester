@@ -70,7 +70,7 @@ describe('Ticker', () => {
 
 describe('Header', () => {
   const sel = { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 };
-  // The Support button is a Mantine Popover.
+  // The Support popover (About) is a Mantine Popover; the header shows Book a call instead.
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
   const wrapper = ({ children }: { children: ReactNode }) => <MantineProvider env="test">{children}</MantineProvider>;
 
@@ -87,6 +87,16 @@ describe('Header', () => {
       '#/learn?loc=HB_WEST&dur=4&year=2025&deg=10',
     ]);
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Research']);
+  });
+
+  it('shows Book a call instead of the Support button, opening in a new tab, and no Preview pill on a root build', () => {
+    render(<Header active="home" sel={sel} scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+    const call = screen.getByRole('link', { name: 'Book a call with Aashish' });
+    expect(call.getAttribute('target')).toBe('_blank');
+    expect(call.getAttribute('rel')).toBe('noopener');
+    expect(call.getAttribute('data-tour')).toBe('book-call');
+    expect(screen.queryByRole('button', { name: 'Support Chargeline' })).toBeNull();
+    expect(screen.queryByText('Preview')).toBeNull();
   });
 
   it('has a theme toggle that names the theme it switches to', () => {
