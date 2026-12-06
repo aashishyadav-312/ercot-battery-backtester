@@ -22,7 +22,6 @@ Check against built-in files (2025)
 - 5 nodes (RUSSEKST_RN, CAMWIND_RN, ANSON1_ALL, WIPOPA_3_4, RHESS2_ESS1): identical, RT and DA.
 - 5 hubs: 24 to 37 of 35,040 RT and 19 to 22 of 8,760 DA prices differ (largest RT gap 1,595.73): the built-in hub files come from ERCOT's annual archive, which carries later corrections.
 - 2026: built-in files end 2026-10-31. Nodes differ in 29 RT prices, hubs in about 430 (reposts and corrections since the Nov 3 download).
-
 Unverified
 - The preview deploy of `nodes/` (parked with Step 0). `nodes/index.json` loads from `public/data/prices/nodes/` in a local build.
 - Late 2026 prices can still be corrected by ERCOT; re-run the exporter to refresh.
