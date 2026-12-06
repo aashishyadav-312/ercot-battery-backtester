@@ -44,6 +44,26 @@ for (const f of readdirSync(prices).sort()) {
     n++;
   }
 }
+// Price files for every node (v6 Step 1). They live on the `data-prices` branch, checked out as .data-prices/ (for local dev:
+// `git worktree add .data-prices data-prices`). The folder is optional: when it is missing nothing is copied and the site offers
+// only the built-in locations. Only index.json and the stats files go into the data-version hash, so a new node file does not
+// change the URL of every other data file; the .ebp files themselves are fetched by year and location.
+const nodes = join(here, '..', '..', '.data-prices', 'nodes');
+let nodeBytes = 0;
+if (existsSync(join(nodes, 'index.json'))) {
+  const to = join(dst, 'prices', 'nodes');
+  mkdirSync(to, { recursive: true });
+  for (const e of readdirSync(nodes, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (e.isDirectory()) {
+      cpSync(join(nodes, e.name), join(to, e.name), { recursive: true });
+      for (const f of readdirSync(join(nodes, e.name))) nodeBytes += readFileSync(join(nodes, e.name, f)).length;
+    } else if (e.name === 'index.json' || /^stats_\d{4}\.json$/.test(e.name)) {
+      cpSync(join(nodes, e.name), join(to, e.name));
+      hash.update(`prices/nodes/${e.name}`).update(readFileSync(join(nodes, e.name)));
+      n++;
+    }
+  }
+}
 // V4 and V5 data (results/v4/**, results/v5/**, for example results/v4/geo and results/v4/stack). Copied as-is, hashed with the rest.
 function copyTree(from, to, root = 'v4/', rel = '') {
   for (const e of readdirSync(from, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
@@ -78,5 +98,5 @@ if (!existsSync(join(dst, 'v4', 'stack', 'index.json'))) {
 const version = hash.digest('hex').slice(0, 12);
 writeFileSync(join(here, '..', 'src', 'data', 'data-version.json'), JSON.stringify({ version }) + '\n');
 console.log(
-  `copied ${n} files from results/ to public/data/, ${(priceBytes / 1048576).toFixed(1)} MB of price files (data version ${version})`,
+  `copied ${n} files from results/ to public/data/, ${(priceBytes / 1048576).toFixed(1)} MB of price files${nodeBytes ? `, ${(nodeBytes / 1048576).toFixed(1)} MB of node price files` : ''} (data version ${version})`,
 );
