@@ -168,7 +168,7 @@ export function SupportButton({ variant = 'button', label = 'Support' }: { varia
     <Popover
       opened={opened}
       onChange={(o) => (o ? open() : close())}
-      position="bottom-end"
+      position={variant === 'link' ? 'bottom-start' : 'bottom-end'}
       offset={8}
       width={360}
       shadow="md"

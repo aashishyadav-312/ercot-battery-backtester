@@ -32,18 +32,18 @@ Twelve sessions in five waves. Sessions inside a wave run at the same time. Star
 
 | Wave | Step | What | Model, effort | Branch | Rough time |
 |---|---|---|---|---|---|
-| 0 | 0 | Foundation: `v6` branch, preview deploy at `/v6/`, baseline, Book a call | Sonnet 5.5, high | `v6/0-foundation` | 45 to 60 min |
-| 1 | 1 | Price files for every node | Sonnet 5.5, high | `v6/1-node-prices` | 2 to 3 h, mostly downloads |
-| 1 | 2 | Fast solver pool, what-if maths, one-day solve | Opus 5.5, high | `v6/2-solve` | 90 min |
-| 1 | 3 | Shell: tabs, routes, scenario bar, global search, chart card | Sonnet 5.5, high | `v6/3-shell` | 90 min |
-| 2 | 4 | Studio: any node, live sliders, merged results | Sonnet 5.5, high | `v6/4-studio` | 90 min |
-| 2 | 5 | Day replay | Sonnet 5.5, high | `v6/5-day` | 60 to 90 min |
-| 2 | 6 | Markets: price explorer, trends, today | Sonnet 5.5, high | `v6/6-markets` | 90 min |
-| 2 | 7 | Atlas: years, metrics, month play, layers, screener | Sonnet 5.5, high | `v6/7-atlas` | 90 min |
-| 3 | 8 | What-if lab, compare, own prices, saved scenarios | Sonnet 5.5, high | `v6/8-whatif` | 90 min |
-| 3 | 9 | Best length, value range, Economics upgrade | Opus 5.5, high | `v6/9-economics` | 90 min |
-| 3 | 10 | Home, tour, site report, Learn copy | Sonnet 5.5, high | `v6/10-home` | 60 to 90 min |
-| 4 | 11 | Review, full tests, cleanup, release PR | Opus 5.5, high | `v6/11-release` | 60 to 90 min |
+| 0 | 0 | Foundation: `v6` branch, preview deploy at `/v6/`, baseline, Book a call | Sonnet 5.5, high | `v6-0-foundation` | 45 to 60 min |
+| 1 | 1 | Price files for every node | Sonnet 5.5, high | `v6-1-node-prices` | 2 to 3 h, mostly downloads |
+| 1 | 2 | Fast solver pool, what-if maths, one-day solve | Opus 5.5, high | `v6-2-solve` | 90 min |
+| 1 | 3 | Shell: tabs, routes, scenario bar, global search, chart card | Sonnet 5.5, high | `v6-3-shell` | 90 min |
+| 2 | 4 | Studio: any node, live sliders, merged results | Sonnet 5.5, high | `v6-4-studio` | 90 min |
+| 2 | 5 | Day replay | Sonnet 5.5, high | `v6-5-day` | 60 to 90 min |
+| 2 | 6 | Markets: price explorer, trends, today | Sonnet 5.5, high | `v6-6-markets` | 90 min |
+| 2 | 7 | Atlas: years, metrics, month play, layers, screener | Sonnet 5.5, high | `v6-7-atlas` | 90 min |
+| 3 | 8 | What-if lab, compare, own prices, saved scenarios | Sonnet 5.5, high | `v6-8-whatif` | 90 min |
+| 3 | 9 | Best length, value range, Economics upgrade | Opus 5.5, high | `v6-9-economics` | 90 min |
+| 3 | 10 | Home, tour, site report, Learn copy | Sonnet 5.5, high | `v6-10-home` | 60 to 90 min |
+| 4 | 11 | Review, full tests, cleanup, release PR | Opus 5.5, high | `v6-11-release` | 60 to 90 min |
 
 **Aashish's part (the whole list)**
 
@@ -120,9 +120,11 @@ Python steps also run `pytest <your test files>` from the repo root.
 
 **Git (how work reaches the preview)**
 
+Step branches are named `v6-<N>-<slug>`, not `v6/<N>-<slug>`: git cannot hold a branch `v6` and a branch under `v6/` at the same time (changed in Step 0).
+
 ```
 git fetch origin
-git checkout -b v6/<N>-<slug> origin/v6      # start
+git checkout -b v6-<N>-<slug> origin/v6      # start
 # ... work, commit, push your branch about every 20 minutes ...
 git fetch origin && git merge origin/v6       # bring in other sessions' work
 # run the gates again
@@ -291,13 +293,13 @@ After Step 3, nobody edits `route.ts` or `App.tsx`. If your page needs wiring, i
 6. **CI on `v6`.** In `.github/workflows/ci.yml` on `v6`, add `push: branches: [v6]` beside `pull_request`.
 7. **Preview deploy.** Two parts.
    - On `v6`, add `.github/workflows/preview.yml`: on push to `v6`, run `gh workflow run deploy.yml --ref main` (job permissions `actions: write`, env `GH_TOKEN: ${{ github.token }}`).
-   - On a branch `v6/0-deploy` cut from `main`, change only `.github/workflows/deploy.yml`. After the existing "Install and build" step and before `configure-pages`, add steps that:
+   - On a branch `v6-0-deploy` cut from `main`, change only `.github/workflows/deploy.yml`. After the existing "Install and build" step and before `configure-pages`, add steps that:
      - check whether branch `v6` exists (`git ls-remote --exit-code --heads origin v6`);
      - if it does, check it out into `_v6` (`actions/checkout@v4` with `ref: v6`, `path: _v6`);
      - check whether branch `data-prices` exists; if it does, check it out into `_v6/.data-prices`;
      - build it with `continue-on-error: true`: in `_v6/web`, copy `../results/*.json` into `public/data/` as the main build does, `npm ci`, `VITE_BASE=/ercot-battery-backtester/v6/ npm run build`, then copy `_v6/web/dist/.` into `web/dist/v6/`.
      - The existing steps for the root build stay byte for byte the same.
-   - Open a PR from `v6/0-deploy` into `main` titled "Deploy: also build the v6 preview at /v6/". When its checks are green, merge it with a merge commit. **This is the only change to `main` in the whole plan, and the kickoff prompt authorises it.** If you are not permitted to merge, write `STATUS: blocked` with the PR link and finish the rest.
+   - Open a PR from `v6-0-deploy` into `main` titled "Deploy: also build the v6 preview at /v6/". When its checks are green, merge it with a merge commit. **This is the only change to `main` in the whole plan, and the kickoff prompt authorises it.** If you are not permitted to merge, write `STATUS: blocked` with the PR link and finish the rest.
    - Then `git merge origin/main` into `v6` so `v6` has the same `deploy.yml`.
 8. **Book a call.**
    - `web/src/v6/config/contact.ts` with `BOOK_CALL_URL` from the kickoff prompt (empty string if none was given).
