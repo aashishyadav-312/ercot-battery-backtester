@@ -90,10 +90,10 @@ describe('Atlas: Energy | Full stack (flag on)', () => {
   it('another metric returns to Energy and hides the switch', () => {
     view();
     fireEvent.click(screen.getByTestId('basis-stack'));
-    const metrics = within(screen.getByRole('group', { name: 'Map metric' }));
-    fireEvent.click(metrics.getByRole('button', { name: /capture rate/i }));
+    const menu = screen.getByRole('combobox', { name: 'Map metric' });
+    fireEvent.change(menu, { target: { value: 'capture' } });
     expect(screen.queryByTestId('basis-stack')).toBeNull();
-    fireEvent.click(metrics.getByRole('button', { name: 'Revenue' }));
+    fireEvent.change(menu, { target: { value: 'rev' } });
     expect(screen.getByTestId('basis-energy').getAttribute('aria-pressed')).toBe('true');
   });
 

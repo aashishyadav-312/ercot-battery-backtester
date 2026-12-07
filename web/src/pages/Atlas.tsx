@@ -1,63 +1,103 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Select } from '@mantine/core';
 import { useApp } from '../state';
-import { buildHash } from '../shell/route';
-import { loadNodes, loadTexas } from '../data/loader';
-import { MONTHS, downloadCsv, num, pct, usd } from '../data/format';
-import { isDetailed } from '../data/site';
+import { loadNodesFile, loadNodesManifest, loadTexas } from '../data/loader';
+import { MONTHS, num, pct, usd } from '../data/format';
 import {
-  BUCKETS, METRICS, TAIL_RATIO, TOP_N, geoNote, hubRevenue, mapDots, metricValue, outlinePath, percentileRows, placed, placement,
-  ratioBuckets, ratioOf, strayStory, topNodes, zoneShort, zonesOf, type Metric,
+  BUCKETS, TAIL_RATIO, TOP_N, geoNote, hubRevenue, outlinePath, percentileRows, placed, placement,
+  ratioBuckets, ratioOf, strayStory, zoneShort, zonesOf,
 } from '../data/atlas';
 import type { NodeRec, NodesFile, Selection, TexasGeo } from '../data/types';
 import type { StackFile } from '../v4/stack';
 import { AtlasMap } from '../components/atlas/AtlasMap';
-import { V4, V5 } from '../config/features';
-import { readAdvanced, writeAdvanced } from '../v5/advanced';
+import { V4 } from '../config/features';
 import { Info } from '../components/Info';
 import classes from './Atlas.module.css';
+import v6 from '../v6/atlas/Atlas6.module.css';
 import { PER_KW_PER_YEAR, TERMS } from '../copy/terms';
 import { useStackSet, type StackSet } from '../v4/useStack';
 import { FixtureBanner } from '../v4/Parts';
 import { PRODUCT_LABEL, asOf, isUpperBoundYear, withStackRevenue, yearTag } from '../v4/stack';
 import { AS_UPPER_BOUND_NOTE } from '../v4/config';
+import { atlasFiles, pickFile, yearPill, type AtlasFile } from '../v6/atlas/years';
+import {
+  availableMetrics, buildDots, fmtValue, metricDef, monthValue, rankBy, valueOf, yearScale, type AtlasMetric,
+} from '../v6/atlas/metrics';
+import { CompareTray, LayerSwitches, MetricMenu, MinRevenue, MonthPlay, YearPills } from '../v6/atlas/Controls';
+import { batteryMarks, layerSource, layerTotals, NO_LAYERS, type LayerState } from '../v6/atlas/layers';
+import { addPin, compareLink, nodeLink, pinsFromHash, priceYear, removePin, withCmp } from '../v6/atlas/links';
+import { extraFor, NO_CONTEXT, type Context, type Extra } from '../v6/atlas/screener';
+import { Screener } from '../v6/atlas/Screener';
+import { useBatteries, useGeoContext, usePriceYears, useStats } from '../v6/atlas/useAtlasSources';
+import type { NodeStats } from '../v6/atlas/stats';
+import type { BatteriesFile } from '../v5/nearby';
+import type { CompareEntry } from '../v6/scenario/scenario';
 
 // V4 map context and place search: a separate chunk, fetched only when the flag is on.
 const AtlasSite = lazy(() => import('../v4/map/AtlasSite'));
 
-/** Value of a metric for display: dollars for revenue, a percentage for the two shares. */
-const fmtMetric = (m: Metric, v: number | null | undefined) => (m === 'rev' ? usd(v, 1) : pct(v));
 const fmtRatio = (r: number | null) => (r == null ? '–' : `${r.toFixed(2)}x`);
-const UNIT: Record<Metric, string> = { rev: `${TERMS.revenueUnit.label}, ${TERMS.perfectForesight.label.toLowerCase()}`, capture: `of ${TERMS.perfectForesight.label.toLowerCase()} kept by the ${TERMS.dayAheadPlan.label.toLowerCase()}`, top10: 'of revenue from the 10 best days' };
 
-/** The all-node file and the Texas outline. The all-node file is fetched only by Home and the Atlas, and cached by the loader. */
-function useAtlasData() {
-  const [data, setData] = useState<{ nodes: NodesFile; geo: TexasGeo } | { error: string } | null>(null);
+/** The file list, the chosen all-node file and the Texas outline. A year or duration pick loads the other file; the old one stays on screen until it arrives. */
+function useAtlasData(sel: Selection) {
+  const [files, setFiles] = useState<AtlasFile[] | null>(null);
+  const [cur, setCur] = useState<AtlasFile | null>(null);
+  const [loaded, setLoaded] = useState<{ file: AtlasFile; nodes: NodesFile } | null>(null);
+  const [geo, setGeo] = useState<TexasGeo | null>(null);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all([loadNodes(), loadTexas()])
-      .then(([nodes, geo]) => live && setData({ nodes, geo }))
-      .catch((e) => live && setData({ error: String(e) }));
+    loadNodesManifest().catch(() => null).then((raw) => {
+      if (!live) return;
+      const list = atlasFiles(raw);
+      setFiles(list);
+      setCur(pickFile(list, { year: sel.year, durationH: sel.duration }));
+    });
+    loadTexas().then((g) => live && setGeo(g)).catch((e) => live && setError(String(e)));
     return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return data;
+  useEffect(() => {
+    if (!cur) return;
+    let live = true;
+    loadNodesFile(cur.file).then((nodes) => live && setLoaded({ file: cur, nodes })).catch((e) => live && setError(String(e)));
+    return () => { live = false; };
+  }, [cur]);
+  return { files: files ?? [], cur, setCur, loaded, geo, error };
 }
 
 export default function Atlas() {
   const { sel } = useApp();
-  const data = useAtlasData();
-  if (data && 'error' in data) return <p className={classes.lede}>Could not load the node results for this page: {data.error}</p>;
-  if (!data) return <div className={classes.loading} aria-busy="true">Loading every node…</div>;
-  return <AtlasWithStack nodes={data.nodes} geo={data.geo} sel={sel} />;
+  const { files, cur, setCur, loaded, geo, error } = useAtlasData(sel);
+  if (error) return <p className={classes.lede}>Could not load the node results for this page: {error}</p>;
+  if (!loaded || !geo) return <div className={classes.loading} aria-busy="true">Loading every node…</div>;
+  return <AtlasWithSources nodes={loaded.nodes} geo={geo} sel={sel} files={files} onPick={setCur} busy={cur !== loaded.file} />;
 }
 
-/** Adds the v4 stack files (flag on only) for the all-node run's year and battery size. Flag off: the view alone, no extra fetch. */
-function AtlasWithStack({ nodes, geo, sel }: { nodes: NodesFile; geo: TexasGeo; sel: Selection }) {
+/** Adds the optional files (statistics, batteries, price files, county and city) and the v4 stack files (flag on only). */
+function AtlasWithSources({ nodes, geo, sel, files, onPick, busy }: {
+  nodes: NodesFile; geo: TexasGeo; sel: Selection; files: AtlasFile[]; onPick: (f: AtlasFile) => void; busy: boolean;
+}) {
   const { set } = useStackSet(nodes.meta.duration_h, [nodes.meta.year], V4);
-  return <AtlasView nodes={nodes} geo={geo} sel={sel} stack={set} />;
+  const stats = useStats(nodes.meta.year);
+  const batteries = useBatteries();
+  const context = useGeoContext(batteries);
+  const priceYears = usePriceYears();
+  return (
+    <AtlasView
+      nodes={nodes} geo={geo} sel={sel} stack={set} files={files} onPickFile={onPick} busy={busy}
+      stats={stats} batteries={batteries} context={context} priceYears={priceYears}
+    />
+  );
 }
 
-export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: NodesFile; geo: TexasGeo; sel: Selection; stack?: StackSet | null }) {
+export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onPickFile, busy = false, stats = null, batteries = null, context = NO_CONTEXT, priceYears = null }: {
+  nodes: NodesFile; geo: TexasGeo; sel: Selection; stack?: StackSet | null;
+  /** v6: every all-node file (year and duration pills), and what a pill does. */
+  files?: AtlasFile[]; onPickFile?: (f: AtlasFile) => void; busy?: boolean;
+  /** v6: statistics for this year (adds Volatility and Negative-price share), battery units, county and city data, and the years each node has price files for. */
+  stats?: NodeStats | null; batteries?: BatteriesFile | null; context?: Context; priceYears?: Map<string, number[]> | null;
+}) {
   const { year, duration_h: durH } = file.meta;
   const all = file.nodes;
   const hubs = useMemo(() => hubRevenue(file), [file]);
@@ -66,39 +106,65 @@ export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: Node
   const outline = useMemo(() => outlinePath(geo), [geo]);
   const where = useMemo(() => placement(file), [file]);
 
-  const [metricPick, setMetric] = useState<Metric>('rev');
-  // V5: the Advanced switch (address: adv=1). Off, the map shows Revenue only and the table leaves out its three technical columns.
-  const [adv, setAdv] = useState(() => V5 && typeof window !== 'undefined' && readAdvanced(window.location.hash));
-  const simple = V5 && !adv;
-  const metric: Metric = simple ? 'rev' : metricPick;
-  const toggleAdvanced = () => {
-    const next = !adv;
-    setAdv(next);
-    window.history.replaceState(null, '', writeAdvanced(window.location.hash, next));
-  };
+  // One metric menu. Volatility and Negative-price share are offered only when the year has a stats file.
+  const menu = useMemo(() => availableMetrics(!!stats), [stats]);
+  const [metricPick, setMetric] = useState<AtlasMetric>('rev');
+  const metric: AtlasMetric = menu.some((m) => m.id === metricPick) ? metricPick : 'rev';
+  const mDef = metricDef(metric);
+  const [monthPick, setMonth] = useState<number | null>(null);
+  const month = mDef.monthly ? monthPick : null;
+  const [layers, setLayers] = useState<LayerState>(NO_LAYERS);
   const [zone, setZone] = useState<string | null>(null);
+  const [minRev, setMinRev] = useState(0);
   // An old #/map?loc=<node> link opens on that node; otherwise the rank-1 node.
   const [code, setCode] = useState(() => (all.some((n) => n.code === sel.location) ? sel.location : [...all].sort((a, b) => a.rank - b.rank)[0]?.code));
+  // A new file has a different node set: keep the node when it is still there, else the best one.
+  useEffect(() => {
+    setCode((c) => (all.some((n) => n.code === c) ? c : [...all].sort((a, b) => a.rank - b.rank)[0]?.code));
+  }, [all]);
   const node = all.find((n) => n.code === code) ?? null;
   const mapRef = useRef<HTMLDivElement>(null);
 
-  // v4: Energy | Full stack. Only the Revenue metric has a stack version. The stack file is the realistic mode, the one every node has.
+  // Compare pins: up to three, kept in the address as `cmp` so Studio and a link back show the same list.
+  const [pins, setPins] = useState<CompareEntry[]>(() => (typeof window === 'undefined' ? [] : pinsFromHash(window.location.hash)));
+  const updatePins = (next: CompareEntry[]) => {
+    setPins(next);
+    if (typeof window !== 'undefined') window.history.replaceState(null, '', withCmp(window.location.hash, next));
+  };
+  const hash = typeof window === 'undefined' ? '' : window.location.hash;
+
+  // v4: Energy | Full stack. Only the Revenue metric, for the full year, has a stack version. The stack file is the realistic mode, the one every node has.
   const [basis, setBasis] = useState<'energy' | 'stack'>('energy');
   const stackFile = V4 ? stack?.realistic.get(file.meta.year) ?? null : null;
   const upperFile = V4 ? stack?.foresight.get(file.meta.year) ?? null : null;
-  const stackOn = !!stackFile && basis === 'stack' && metric === 'rev';
+  const stackOn = !!stackFile && basis === 'stack' && metric === 'rev' && month == null;
   const shown = useMemo(() => (stackOn ? withStackRevenue(all, stackFile!) : { nodes: all, missing: 0 }), [stackOn, stackFile, all]);
 
-  const dots = useMemo(() => mapDots(shown.nodes, metric), [shown, metric]);
-  const top = useMemo(() => topNodes(shown.nodes, metric, zone), [shown, metric, zone]);
-  const mInfo = METRICS.find((x) => x.id === metric)!;
-  const mLong = stackOn ? `Full stack revenue, realistic: energy plus ancillary services, ${TERMS.revenueUnit.label}` : mInfo.long;
-  const pickMetric = (m: Metric) => { setMetric(m); if (m !== 'rev') setBasis('energy'); };
+  const ctx = useMemo(() => ({ hubs, stats }), [hubs, stats]);
+  const valueNow = useMemo(
+    () => (n: NodeRec) => (month != null && mDef.monthly ? monthValue(n, metric, month) : valueOf(n, metric, ctx)),
+    [month, metric, mDef.monthly, ctx],
+  );
+  const fmtNow = (v: number | null | undefined) => (month != null && mDef.monthly ? usd(v, 2) : fmtValue(metric, v));
+  const unitNow = stackOn ? `${TERMS.revenueUnit.label}, full stack, realistic` : month != null && mDef.monthly ? `$/kW in ${MONTHS[month]}` : mDef.unit;
+  const label = stackOn ? 'full stack revenue' : month != null && mDef.monthly ? `${mDef.label.toLowerCase()} in ${MONTHS[month]}` : mDef.label.toLowerCase();
+
+  const dimmed = useMemo(() => new Set(minRev > 0 ? all.filter((n) => n.rev < minRev).map((n) => n.code) : []), [all, minRev]);
+  const scale = useMemo(() => (month != null ? yearScale(shown.nodes, metric) ?? undefined : undefined), [month, shown, metric]);
+  const dots = useMemo(() => buildDots(shown.nodes, valueNow, scale), [shown, valueNow, scale]);
+  const top = useMemo(() => rankBy(shown.nodes.filter((n) => n.rev >= minRev), valueNow, zone, TOP_N), [shown, valueNow, zone, minRev]);
+  const nShown = all.length - dimmed.size;
+  const maxRev = useMemo(() => Math.max(0, ...all.map((n) => n.rev)), [all]);
+  const marks = useMemo(() => (batteries ? batteryMarks(batteries.units, layers) : []), [batteries, layers]);
+  const totals = useMemo(() => (batteries ? layerTotals(batteries.units) : null), [batteries]);
+  const extras = useMemo(() => new Map<string, Extra>(all.map((n) => [n.code, extraFor(n, context)])), [all, context]);
+
+  const mLong = stackOn ? `Full stack revenue, realistic: energy plus ancillary services, ${TERMS.revenueUnit.label}` : month != null && mDef.monthly ? `${mDef.label} in ${MONTHS[month]}, $/kW for the month` : mDef.long;
   // Switching to Full stack while the selected node has no stack result moves the card to the best node that has one.
   const pickBasis = (b: 'energy' | 'stack') => {
     setBasis(b);
     if (b === 'stack' && stackFile && code && !stackFile.nodes[code]) {
-      const first = topNodes(withStackRevenue(all, stackFile).nodes, 'rev', zone)[0];
+      const first = rankBy(withStackRevenue(all, stackFile).nodes, (n) => n.rev, zone, 1)[0];
       if (first) setCode(first.code);
     }
   };
@@ -111,19 +177,26 @@ export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: Node
   };
 
   const mapProps = {
-    outline, dots, metric, zoneOf, zone, selected: code, onSelect: (c: string) => choose(c),
-    label: `Map of Texas with ${where.nPlaced} of ${where.nNodes} resource nodes placed, sized and shaded by ${stackOn ? 'full stack revenue' : mInfo.label.toLowerCase()}${zone ? `, ${zoneShort(zone)} load zone highlighted` : ''}. The ranked list, the search box and the table below give the same nodes as text.`,
+    outline, dots, metric, tone: mDef.tone, zoneOf, zone, dimmed, batteries: marks, selected: code, onSelect: (c: string) => choose(c),
+    label: `Map of Texas with ${where.nPlaced} of ${where.nNodes} resource nodes placed, sized and shaded by ${label}${zone ? `, ${zoneShort(zone)} load zone highlighted` : ''}. The ranked list, the search box and the table below give the same nodes as text.`,
   };
   const legend = (
     <>
       <div className={classes.legendRow}>
         <ul className={classes.legend} aria-label="Dot colour and size">
-          <li><span className={classes.swatch} data-tier="low" aria-hidden="true" />Lower {mInfo.label.toLowerCase()}</li>
-          <li><span className={classes.swatch} data-tier="top" data-metric={metric} aria-hidden="true" />Higher {mInfo.label.toLowerCase()}</li>
+          <li><span className={classes.swatch} data-tier="low" aria-hidden="true" />Lower {label}</li>
+          <li><span className={classes.swatch} data-tier="top" data-metric={mDef.tone === 'mint' ? 'capture' : mDef.tone === 'bone' ? 'top10' : 'rev'} aria-hidden="true" />Higher {label}</li>
           {where.nCounty > 0 && <li><span className={classes.ringSwatch} aria-hidden="true" />County-level placement ({where.nCounty})</li>}
+          {batteries && layers.operating && totals && <li data-testid="legend-operating"><span className={v6.sqSwatch} data-status="operating" aria-hidden="true" />Operating batteries ({num(totals.operating.count)}, {num(totals.operating.mw)} MW)</li>}
+          {batteries && layers.planned && totals && <li data-testid="legend-planned"><span className={v6.sqSwatch} data-status="planned" aria-hidden="true" />Planned batteries ({num(totals.planned.count)}, {num(totals.planned.mw)} MW)</li>}
         </ul>
         <p className={classes.small}>{num(where.nUnplaced)} nodes are not on the map yet. Click a dot, pick from the list, or search.</p>
       </div>
+      {batteries && (layers.operating || layers.planned) && (
+        <p className={classes.small} data-testid="legend-source">
+          Squares are batteries sized by MW. Source: {layerSource(batteries)}.
+        </p>
+      )}
       {stackOn && (
         <p className={classes.small} data-testid="atlas-stack-note">
           Full stack, realistic mode, {yearTag(stackFile!.meta)}, {file.meta.duration_h}-hour battery. The colour scale is rebuilt from these values.
@@ -132,7 +205,7 @@ export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: Node
         </p>
       )}
       <p className={classes.small} data-testid="atlas-look">
-        What to look for: bigger, darker dots mean higher {stackOn ? 'full stack revenue' : mInfo.label.toLowerCase()}. Neighbouring dots can differ a lot{strayStory(file).tailCount > 0 ? `; ${num(strayStory(file).tailCount)} nodes earn ${TAIL_RATIO}× their hub or more` : ''}.
+        What to look for: bigger, darker dots mean higher {label}. Neighbouring dots can differ a lot{strayStory(file).tailCount > 0 ? `; ${num(strayStory(file).tailCount)} nodes earn ${TAIL_RATIO}× their hub or more` : ''}.
       </p>
     </>
   );
@@ -140,7 +213,7 @@ export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: Node
   return (
     <div className={classes.page}>
       <header className={classes.intro}>
-        <p className={classes.eyebrow}>Atlas · {year} · {durH}-hour battery · {TERMS.revenueUnit.label} ({PER_KW_PER_YEAR})</p>
+        <p className={classes.eyebrow}>Atlas · {yearPill(year)} · {durH}-hour battery · {TERMS.revenueUnit.label} ({PER_KW_PER_YEAR})</p>
         <h1 className={classes.h1}>Every node, one map.</h1>
         <p className={classes.lede} data-testid="atlas-lede">
           {num(where.nNodes)} ERCOT resource nodes have complete {year} prices. {num(where.nPlaced)} of them are placed on the map from public plant
@@ -152,32 +225,28 @@ export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: Node
         <section className={classes.panel} aria-labelledby="atlas-map-title">
           <h2 id="atlas-map-title" className={classes.srOnly}>Map of every placed node</h2>
           <div className={classes.controls}>
-            <div className={classes.pills} role="group" aria-label="Map metric">
-              {METRICS.filter((x) => !simple || x.id === 'rev').map((x) => (
-                <button key={x.id} type="button" className={classes.pill} aria-pressed={metric === x.id} title={x.long} onClick={() => pickMetric(x.id)}>{x.label}</button>
-              ))}
+            {files.length > 0 && <YearPills files={files} year={year} durationH={durH} busy={busy} onPick={(f) => onPickFile?.(f)} />}
+            <div className={v6.tools}>
+              <MetricMenu metrics={menu} value={metric} onChange={(m) => { setMetric(m); if (m !== 'rev') setBasis('energy'); }} />
+              {stackFile && metric === 'rev' && month == null && (
+                <div className={classes.pills} role="group" aria-label="Revenue basis">
+                  {(['energy', 'stack'] as const).map((b) => (
+                    <button key={b} type="button" className={classes.pill} aria-pressed={basis === b} onClick={() => pickBasis(b)} data-testid={`basis-${b}`}>
+                      {b === 'energy' ? 'Energy' : 'Full stack'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <LayerSwitches layers={layers} onChange={setLayers} ready={!!batteries} />
             </div>
-            {stackFile && metric === 'rev' && (
-              <div className={classes.pills} role="group" aria-label="Revenue basis">
-                {(['energy', 'stack'] as const).map((b) => (
-                  <button key={b} type="button" className={classes.pill} aria-pressed={basis === b} onClick={() => pickBasis(b)} data-testid={`basis-${b}`}>
-                    {b === 'energy' ? 'Energy' : 'Full stack'}
-                  </button>
+            <MonthPlay metric={metric} month={month} onChange={setMonth} />
+            <div className={v6.tools}>
+              <div className={classes.zones} role="group" aria-label="Load zone">
+                {[null, ...zones].map((z) => (
+                  <button key={z ?? 'all'} type="button" className={classes.zone} aria-pressed={zone === z} onClick={() => setZone(z)}>{z ? zoneShort(z) : 'All'}</button>
                 ))}
               </div>
-            )}
-            {V5 && (
-              <div className={classes.pills} role="group" aria-label="More measures">
-                <button type="button" className={classes.pill} aria-pressed={adv} onClick={toggleAdvanced} data-testid="advanced-toggle"
-                  title="Adds the capture rate and top-10-day share measures, and more table columns">
-                  Advanced
-                </button>
-              </div>
-            )}
-            <div className={classes.zones} role="group" aria-label="Load zone">
-              {[null, ...zones].map((z) => (
-                <button key={z ?? 'all'} type="button" className={classes.zone} aria-pressed={zone === z} onClick={() => setZone(z)}>{z ? zoneShort(z) : 'All'}</button>
-              ))}
+              <MinRevenue max={maxRev} value={minRev} onChange={setMinRev} shown={nShown} total={all.length} />
             </div>
           </div>
           <p className={classes.meta} data-testid="atlas-metric-long">{mLong}, {year}{zone ? ` · ${zoneShort(zone)} load zone` : ''}</p>
@@ -187,6 +256,7 @@ export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: Node
               <AtlasSite {...mapProps}>{legend}</AtlasSite>
             </Suspense>
           ) : <><AtlasMap {...mapProps} />{legend}</>}
+          <CompareTray pins={pins} onRemove={(c) => updatePins(removePin(pins, c))} href={compareLink(hash, pins)} />
           <Select
             className={classes.search} label="Find any node" placeholder="Type a node, substation or zone" searchable clearable={false} limit={50}
             data={all.map((n) => ({ value: n.code, label: `${n.code}${n.sub ? ` · ${n.sub}` : ''} · ${zoneShort(n.lz)}${placed(n) ? '' : ' · not on map'}` }))}
@@ -195,28 +265,38 @@ export function AtlasView({ nodes: file, geo, sel, stack = null }: { nodes: Node
         </section>
 
         <div className={classes.side}>
-          {node && <NodeCard node={node} file={file} hubs={hubs} metric={metric} sel={sel} stackOn={stackOn} stackFile={stackFile} upperFile={upperFile} />}
-          <TopList nodes={top} metric={metric} zone={zone} hubs={hubs} selected={code} onSelect={(c) => choose(c)} stackFile={stackOn ? stackFile : null} />
+          {node && (
+            <NodeCard
+              node={node} file={file} hubs={hubs} sel={sel} stackOn={stackOn} stackFile={stackFile} upperFile={upperFile} metric={metric}
+              bigValue={fmtNow(valueNow(node))} unit={unitNow} hash={hash} priceYears={priceYears}
+              pinned={pins.some((p) => p.location === node.code)} full={pins.length >= 3}
+              onAdd={(entry) => updatePins(addPin(pins, entry))}
+            />
+          )}
+          <TopList nodes={top} label={label} zone={zone} hubs={hubs} selected={code} onSelect={(c) => choose(c)} stackFile={stackOn ? stackFile : null} value={valueNow} fmt={fmtNow} />
         </div>
       </div>
 
       <Stray file={file} />
       <Unplaced file={file} where={where} />
-      <NodeTable file={file} hubs={hubs} zone={zone} selected={code} onSelect={(c) => choose(c, true)} simple={simple} />
+      <Screener file={file} hubs={hubs} zone={zone} minRev={minRev} extras={extras} selected={code} onSelect={(c) => choose(c, true)} />
     </div>
   );
 }
 
 // ------------------------------------------------------------ selected node
 
-function NodeCard({ node, file, hubs, metric, sel, stackOn = false, stackFile = null, upperFile = null }: {
-  node: NodeRec; file: NodesFile; hubs: Map<string, number>; metric: Metric; sel: Selection;
+function NodeCard({ node, file, hubs, metric, bigValue, unit, hash, priceYears, pinned, full, onAdd, stackOn = false, stackFile = null, upperFile = null }: {
+  node: NodeRec; file: NodesFile; hubs: Map<string, number>; sel: Selection; metric: AtlasMetric; bigValue: string; unit: string; hash: string;
+  priceYears: Map<string, number[]> | null; pinned: boolean; full: boolean; onAdd: (e: CompareEntry) => void;
   stackOn?: boolean; stackFile?: StackFile | null; upperFile?: StackFile | null;
 }) {
   const row = stackOn ? stackFile?.nodes[node.code] ?? null : null;
   const upper = stackOn ? upperFile?.nodes[node.code] ?? null : null;
   const ratio = ratioOf(node, hubs);
   const max = Math.max(...node.monthly, 0);
+  const { year, duration_h: durH } = file.meta;
+  const tone = metricDef(metric).tone;
   const stats: { id: string; label: string; value: string; term?: string }[] = [
     { id: 'rev', label: 'Revenue', value: usd(node.rev, 1), term: 'usd_per_kw_yr' },
     { id: 'ratio', label: node.hub ? `vs ${node.hub}` : 'vs own hub', value: fmtRatio(ratio) },
@@ -225,13 +305,21 @@ function NodeCard({ node, file, hubs, metric, sel, stackOn = false, stackFile = 
     { id: 'top10', label: TERMS.top10DayShare.label, value: pct(node.top10), term: 'top10_day_share' },
     { id: 'cycles', label: 'Cycles a year', value: num(node.cycles), term: 'cycles' },
   ];
+
+  // Studio, Day replay and Prices open at this node when it has a price file; otherwise at its hub, which always has one.
+  const py = priceYear(priceYears?.get(node.code), year);
+  const hubYear = node.hub ? priceYear(priceYears?.get(node.hub), year) : null;
+  const target = py != null ? { code: node.code, y: py } : hubYear != null && node.hub ? { code: node.hub, y: hubYear } : null;
+  const known = priceYears != null;
   return (
     <section className={classes.panel} aria-labelledby="node-title" data-testid="node-card">
       <p className={classes.meta}>Selected node · rank {node.rank} of {file.meta.n_nodes}</p>
       <h2 id="node-title" className={classes.nodeCode}>{node.code}</h2>
       <p className={classes.nodeSub}>{node.lz ?? 'No load zone'}{node.sub ? ` · substation ${node.sub}` : ''}{node.prec === 'county' && node.county ? ` · ${node.county} County` : ''}</p>
-      <p className={classes.bigValue} data-metric={metric} data-testid="node-value">{stackOn ? (row ? usd(row.total, 1) : '–') : fmtMetric(metric, metricValue(node, metric))}</p>
-      <p className={classes.meta}>{stackOn ? `${TERMS.revenueUnit.label}, full stack, realistic` : UNIT[metric]}</p>
+      <p className={classes.bigValue} data-metric={tone === 'mint' ? 'capture' : tone === 'bone' ? 'top10' : 'rev'} data-testid="node-value">
+        {stackOn ? (row ? usd(row.total, 1) : '–') : bigValue}
+      </p>
+      <p className={classes.meta}>{unit}</p>
       {stackOn && (
         <p className={classes.small} data-testid="node-stack">
           {row
@@ -262,22 +350,38 @@ function NodeCard({ node, file, hubs, metric, sel, stackOn = false, stackFile = 
       <p className={classes.small}>
         The ratio divides by {node.hub ?? 'the hub'} in the same all-node run ({usd(node.hub ? hubs.get(node.hub) : null, 1)}), so node and hub are on identical prices.
       </p>
-      <div className={classes.links}>
-        {isDetailed(node.code) && <a className={classes.textLink} href={buildHash('revenue', { ...sel, location: node.code })}>Full results for every year and size <span aria-hidden="true">→</span></a>}
-        {node.hub && <a className={classes.textLink} href={buildHash('map', { ...sel, location: node.hub })}>{node.hub} in Study sites <span aria-hidden="true">→</span></a>}
+      <div className={v6.actions} data-testid="node-actions">
+        {target && (
+          <>
+            <a className={v6.act} data-primary href={nodeLink('studio', hash, target.code, target.y, durH)} data-testid="act-studio">Run in Studio</a>
+            <a className={v6.act} href={nodeLink('day', hash, target.code, target.y, durH)} data-testid="act-day">Replay its best day</a>
+            <a className={v6.act} href={nodeLink('prices', hash, target.code, target.y, durH)} data-testid="act-prices">Prices</a>
+          </>
+        )}
+        <button
+          type="button" className={v6.act} data-testid="act-compare" disabled={py == null || pinned || full}
+          onClick={() => py != null && onAdd({ location: node.code, year: py, durationH: durH })}
+        >
+          {pinned ? 'In compare' : 'Add to compare'}
+        </button>
       </div>
+      {known && py == null && (
+        <p className={classes.small} data-testid="act-note">
+          {node.code} has no price file yet, so it cannot be run on its own.{target ? ` The links above open its hub, ${target.code}.` : ''}
+        </p>
+      )}
       <p className={classes.srOnly} aria-live="polite">Selected {node.code}, rank {node.rank} of {file.meta.n_nodes}.</p>
     </section>
   );
 }
 
-function TopList({ nodes, metric, zone, hubs, selected, onSelect, stackFile = null }: {
-  nodes: NodeRec[]; metric: Metric; zone: string | null; hubs: Map<string, number>; selected: string | null; onSelect: (code: string) => void; stackFile?: StackFile | null;
+function TopList({ nodes, label, zone, hubs, selected, onSelect, stackFile = null, value, fmt }: {
+  nodes: NodeRec[]; label: string; zone: string | null; hubs: Map<string, number>; selected: string | null; onSelect: (code: string) => void; stackFile?: StackFile | null;
+  value: (n: NodeRec) => number | null; fmt: (v: number | null) => string;
 }) {
-  const mInfo = METRICS.find((x) => x.id === metric)!;
   return (
     <section className={classes.panel} aria-labelledby="top-title">
-      <h2 id="top-title" className={classes.cardTitle}>Top {TOP_N} nodes by {mInfo.label.toLowerCase()}{zone ? `, ${zoneShort(zone)}` : ''}</h2>
+      <h2 id="top-title" className={classes.cardTitle}>Top {TOP_N} nodes by {label}{zone ? `, ${zoneShort(zone)}` : ''}</h2>
       <ol className={classes.top} data-testid="top-list">
         {nodes.map((n, i) => (
           <li key={n.code}>
@@ -288,8 +392,8 @@ function TopList({ nodes, metric, zone, hubs, selected, onSelect, stackFile = nu
                 <span className={classes.topSub}>{n.lz ?? 'No zone'}{placed(n) ? '' : ' · not on map'}</span>
               </span>
               <span className={classes.topVal}>
-                <span className={classes.mono}>{fmtMetric(metric, metricValue(n, metric))}</span>
-                <span className={classes.topSub}>{stackFile ? `Energy ${usd(stackFile.nodes[n.code]?.energy, 1)}` : metric === 'rev' ? `${fmtRatio(ratioOf(n, hubs))} hub` : usd(n.rev, 1)}</span>
+                <span className={classes.mono}>{fmt(value(n))}</span>
+                <span className={classes.topSub}>{stackFile ? `Energy ${usd(stackFile.nodes[n.code]?.energy, 1)}` : `${fmtRatio(ratioOf(n, hubs))} hub`}</span>
               </span>
             </button>
           </li>
@@ -371,125 +475,3 @@ function Unplaced({ file, where }: { file: NodesFile; where: ReturnType<typeof p
   );
 }
 
-// ------------------------------------------------------------ every node, as a table
-
-type Key = 'rank' | 'code' | 'lz' | 'rev' | 'vs_hub' | 'da_rev' | 'capture' | 'top10' | 'cycles' | 'spread' | 'corr_hub';
-const COLS: { key: Key; label: string; term?: string; num?: boolean }[] = [
-  { key: 'rank', label: '#', num: true },
-  { key: 'code', label: 'Node' },
-  { key: 'lz', label: 'Load zone' },
-  { key: 'rev', label: TERMS.revenueUnit.label, term: 'usd_per_kw_yr', num: true },
-  { key: 'vs_hub', label: 'vs hub', num: true },
-  { key: 'da_rev', label: TERMS.dayAheadPlan.label, term: 'da', num: true },
-  { key: 'capture', label: TERMS.captureRate.label, term: 'capture_rate', num: true },
-  { key: 'top10', label: TERMS.top10DayShare.label, term: 'top10_day_share', num: true },
-  { key: 'cycles', label: 'Cycles', term: 'cycles', num: true },
-  { key: 'spread', label: 'Spread', term: 'spread_captured', num: true },
-  { key: 'corr_hub', label: 'Corr. hub', term: 'corr_hub', num: true },
-];
-const PAGE = 25;
-
-/** V5, Advanced off: these columns are left out of the table (the CSV still has every column). */
-const ADVANCED_COLS: Key[] = ['cycles', 'spread', 'corr_hub'];
-
-function NodeTable({ file, hubs, zone, selected, onSelect, simple = false }: {
-  file: NodesFile; hubs: Map<string, number>; zone: string | null; selected: string | null; onSelect: (code: string) => void; simple?: boolean;
-}) {
-  const cols = useMemo(() => (simple ? COLS.filter((c) => !ADVANCED_COLS.includes(c.key)) : COLS), [simple]);
-  const [picked, setSort] = useState<{ key: Key; desc: boolean }>({ key: 'rev', desc: true });
-  // A hidden column cannot stay the sort key.
-  const sort = useMemo(() => (cols.some((c) => c.key === picked.key) ? picked : { key: 'rev' as Key, desc: true }), [cols, picked]);
-  const [unplacedOnly, setUnplacedOnly] = useState(false);
-  const [n, setN] = useState(PAGE);
-  const rows = useMemo(() => {
-    const val = (r: NodeRec): number | string | null => (sort.key === 'vs_hub' ? ratioOf(r, hubs) : r[sort.key]);
-    return file.nodes
-      .filter((r) => (!zone || r.lz === zone) && (!unplacedOnly || !placed(r)))
-      .sort((a, b) => {
-        const x = val(a), y = val(b);
-        if (x == null) return 1;
-        if (y == null) return -1;
-        const c = typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number);
-        return sort.desc ? -c : c;
-      });
-  }, [file, hubs, sort, zone, unplacedOnly]);
-
-  const click = (key: Key) => setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: !['code', 'lz', 'rank'].includes(key) }));
-  const csv = () => downloadCsv(
-    `ercot_nodes_${file.meta.year}_${file.meta.duration_h}h.csv`,
-    ['rank', 'node', 'load_zone', 'hub', 'usd_per_kw_yr', 'vs_hub', 'da_scheduled_usd_per_kw_yr', 'capture_rate', 'top10_share', 'cycles', 'spread_usd_mwh', 'corr_hub', 'lat', 'lon', 'position_precision', 'county'],
-    rows.map((r) => [r.rank, r.code, r.lz, r.hub, r.rev, ratioOf(r, hubs)?.toFixed(3) ?? null, r.da_rev, r.capture, r.top10, r.cycles, r.spread, r.corr_hub, r.lat, r.lon, r.prec, r.county]),
-  );
-
-  return (
-    <section className={classes.section} aria-labelledby="table-title">
-      <div className={classes.tableHead}>
-        <div>
-          <h2 id="table-title" className={classes.h3}>Every node</h2>
-          <p className={classes.sub}>
-            All {file.meta.n_nodes} resource nodes{zone ? ` in the ${zoneShort(zone)} load zone (set by the zone filter above)` : ''}, placed or not.
-            Sort by any column; select a node to show it on the map.
-          </p>
-        </div>
-        <div className={classes.tableTools}>
-          <label className={classes.check}>
-            <input type="checkbox" checked={unplacedOnly} onChange={(e) => { setUnplacedOnly(e.currentTarget.checked); setN(PAGE); }} />
-            Only nodes not on the map
-          </label>
-          <button type="button" className={classes.ghost} onClick={csv}>Download CSV</button>
-        </div>
-      </div>
-      <div className={classes.tableBox} tabIndex={0} role="region" aria-label="All located nodes table, scrolls sideways when it does not fit">
-        <table className={`${classes.table} ${classes.wide}`} data-testid="node-table">
-          <thead>
-            <tr>
-              {cols.map((c) => (
-                <th key={c.key} scope="col" className={c.num ? classes.num : undefined} aria-sort={sort.key === c.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-                  <span className={classes.thInner}>
-                    <button type="button" className={classes.sortBtn} onClick={() => click(c.key)}>
-                      {c.label}{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
-                    </button>
-                    {c.term && <Info terms={c.term} size={12} />}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.slice(0, n).map((r) => (
-              <tr key={r.code} data-on={r.code === selected || undefined}>
-                <td className={classes.num}>{r.rank}</td>
-                <th scope="row">
-                  <button type="button" className={classes.rowBtn} aria-pressed={r.code === selected} onClick={() => onSelect(r.code)}>
-                    <span className={classes.mono}>{r.code}</span>
-                    {!placed(r) ? <span className={classes.topSub}>not on map</span> : r.prec === 'county' && <span className={classes.topSub}>county-level ({r.county})</span>}
-                  </button>
-                </th>
-                <td>{r.lz ?? '–'}</td>
-                <td className={classes.num}>{usd(r.rev, 1)}</td>
-                <td className={classes.num}>{fmtRatio(ratioOf(r, hubs))}</td>
-                <td className={classes.num}>{usd(r.da_rev, 1)}</td>
-                <td className={classes.num}>{pct(r.capture)}</td>
-                <td className={classes.num}>{pct(r.top10)}</td>
-                {!simple && <td className={classes.num}>{num(r.cycles)}</td>}
-                {!simple && <td className={classes.num}>{usd(r.spread, 0)}</td>}
-                {!simple && <td className={classes.num}>{r.corr_hub == null ? '–' : num(r.corr_hub, 2)}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className={classes.tableFoot}>
-        <p className={classes.small}>
-          Showing {Math.min(n, rows.length)} of {rows.length}. Hubs on the same run: {file.hubs.map((h) => `${h.code} ${usd(h.rev, 1)}`).join(' · ')}.
-        </p>
-        {n < rows.length && (
-          <div className={classes.tableTools}>
-            <button type="button" className={classes.ghost} onClick={() => setN((v) => v + 100)}>Show 100 more</button>
-            <button type="button" className={classes.ghost} onClick={() => setN(rows.length)}>Show all</button>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
