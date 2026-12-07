@@ -5,7 +5,7 @@
 // solved, so the two compare day for day, as in the precomputed results.
 import type { Highs } from 'highs';
 import type { Run, RunMetrics } from '../data/types';
-import { optimizeDay } from './dispatch';
+import { optimizeDay, type DayResult } from './dispatch';
 import {
   centralHour,
   expectedIntervals,
@@ -69,22 +69,38 @@ export interface CustomResult {
   run: Run;
 }
 
-interface DaySlice {
+/** One local operating day of one price file, ready to solve. */
+export interface DaySlice {
   file: PriceFile;
   rtDay: Day;
   daDay?: Day;
 }
 
-/** The Day-ahead plan day, or null when DA and RT intervals don't line up (model/forecast.py rules). */
-function daScheduleDay(highs: Highs, s: DaySlice, p: CustomParams, rtPrices: Float64Array) {
+/**
+ * Optional change to a day's filled prices before it is solved (the v6 what-if). Called once with the
+ * real-time prices and once with the day-ahead prices; it returns the prices to use. Leaving it out
+ * solves the prices as they are.
+ */
+export type PriceTransform = (prices: Float64Array, market: 'rt' | 'da') => Float64Array;
+
+/** The day's day-ahead prices (filled), when DA and RT intervals line up; null otherwise (model/forecast.py rules). */
+function alignedDaPrices(s: DaySlice): Float64Array | null {
   const { file, rtDay, daDay } = s;
   if (!daDay) return null;
-  if (missingCount(file.da, daDay) > MAX_DA_GAP_HOURS) return null;
   const rtStart = file.rt.startMs + rtDay.start * file.rt.stepMs;
   const daStart = file.da.startMs + daDay.start * file.da.stepMs;
   if (rtDay.count !== PER_HOUR * daDay.count || rtStart !== daStart) return null;
-  const daPrices = filledDay(file.da, daDay);
-  if (!daPrices) return null;
+  return filledDay(file.da, daDay);
+}
+
+/** The Day-ahead plan day, or null when DA and RT intervals don't line up (model/forecast.py rules). */
+function daScheduleDay(highs: Highs, s: DaySlice, p: CustomParams, rtPrices: Float64Array, transform?: PriceTransform) {
+  const { file, daDay } = s;
+  if (!daDay) return null;
+  if (missingCount(file.da, daDay) > MAX_DA_GAP_HOURS) return null;
+  const filled = alignedDaPrices(s);
+  if (!filled) return null;
+  const daPrices = transform ? transform(filled, 'da') : filled;
   const energy = p.powerMw * p.durationH;
   const da = optimizeDay(highs, daPrices, DA_DT, p.powerMw, energy, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC);
   let gross = 0;
@@ -97,7 +113,136 @@ function daScheduleDay(highs: Highs, s: DaySlice, p: CustomParams, rtPrices: Flo
   }
   gross *= RT_DT;
   discharged *= RT_DT;
-  return { revenueAtRt: gross - p.degCost * discharged, revenueAtDa: da.revenue, cycles: da.cycles };
+  return { revenueAtRt: gross - p.degCost * discharged, revenueAtDa: da.revenue, cycles: da.cycles, schedule: da, daPrices };
+}
+
+/** Every local day in [from, to] across the files (in any order), in date order. */
+export function daySlices(files: PriceFile[], from: string, to: string): DaySlice[] {
+  const slices: DaySlice[] = [];
+  for (const file of [...files].sort((a, b) => a.header.year - b.header.year)) {
+    const daDays = new Map(splitDays(file.da).map((d) => [d.date, d]));
+    for (const rtDay of splitDays(file.rt)) {
+      if (rtDay.date >= from && rtDay.date <= to) slices.push({ file, rtDay, daDay: daDays.get(rtDay.date) });
+    }
+  }
+  return slices;
+}
+
+/** Everything solving one day produces: the summary row plus the schedules behind it. */
+export interface SolvedDay {
+  row: DayRow;
+  /** Real-time prices the day was solved on (filled, and transformed when a transform was given). */
+  rtPrices: Float64Array;
+  /** UTC ms of the first real-time interval. */
+  rtStartMs: number;
+  /** Perfect-foresight schedule, one entry per real-time interval. */
+  pf: DayResult;
+  /** Day-ahead plan (hourly schedule) and the hourly prices it was planned on; null when the plan skipped the day. */
+  plan: { schedule: DayResult; daPrices: Float64Array } | null;
+}
+
+/** Solve one day, both strategies, exactly as runCustom does. Null when the day has too many missing real-time prices. */
+export function solveDay(highs: Highs, s: DaySlice, p: CustomParams, transform?: PriceTransform): SolvedDay | null {
+  const { file, rtDay } = s;
+  const energy = p.powerMw * p.durationH;
+  const rt: Series = file.rt;
+  const missing = expectedIntervals(rtDay.date, rt.stepMs) - (rtDay.count - missingCount(rt, rtDay));
+  const filled = missing > MAX_GAP_INTERVALS ? null : filledDay(rt, rtDay);
+  if (!filled) return null;
+  const prices = transform ? transform(filled, 'rt') : filled;
+  const r = optimizeDay(highs, prices, RT_DT, p.powerMw, energy, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC);
+  const da = daScheduleDay(highs, s, p, prices, transform);
+  return {
+    row: {
+      date: rtDay.date,
+      revenue: r.revenue,
+      grossRevenue: r.grossRevenue,
+      degradationCost: r.degradationCost,
+      energyChargedMwh: r.energyChargedMwh,
+      energyDischargedMwh: r.energyDischargedMwh,
+      cycles: r.cycles,
+      usedMilp: r.usedMilp,
+      intervals: prices.length,
+      daRtRevenue: da?.revenueAtRt ?? null,
+      daDaRevenue: da?.revenueAtDa ?? null,
+      daCycles: da?.cycles ?? null,
+    },
+    rtPrices: prices,
+    rtStartMs: rt.startMs + rtDay.start * rt.stepMs,
+    pf: r,
+    plan: da ? { schedule: da.schedule, daPrices: da.daPrices } : null,
+  };
+}
+
+/**
+ * The solved days of one stretch of a run, plus the interval-level sums the summary needs. Plain data
+ * (no Maps or functions), so it can cross from a Web Worker. Several chunks combine with summarizeRun.
+ */
+export interface RunChunk {
+  days: DayRow[];
+  skippedDays: string[];
+  daSkippedDays: string[];
+  /** Sums over solved intervals: MW charged, MW discharged, price x MW charged, price x MW discharged. */
+  chargeMw: number;
+  dischargeMw: number;
+  buy: number;
+  sell: number;
+  /** Hour x month net dispatch: [month (1-12), sum of (discharge - charge) by local hour, interval count by hour]. */
+  heat: [number, number[], number[]][];
+}
+
+/**
+ * Solve every day of the run in [from, to] (default: the whole run). Calls onProgress as each calendar
+ * month starts and once at the end, as runCustom does.
+ */
+export function solveDays(
+  highs: Highs,
+  files: PriceFile[],
+  p: CustomParams,
+  opts: { from?: string; to?: string; transform?: PriceTransform; onProgress?: (x: Progress) => void } = {},
+): RunChunk {
+  const from = opts.from && opts.from > p.startDate ? opts.from : p.startDate;
+  const to = opts.to && opts.to < p.endDate ? opts.to : p.endDate;
+  const { onProgress, transform } = opts;
+  const slices = daySlices(files, from, to);
+
+  const days: DayRow[] = [];
+  const skippedDays: string[] = [];
+  const daSkippedDays: string[] = [];
+  // Interval-level sums for spread and the hour x month heatmap.
+  let chargeMw = 0, dischargeMw = 0, buy = 0, sell = 0; // prettier-ignore
+  const heat = new Map<number, { sum: number[]; n: number[] }>();
+
+  slices.forEach((s, k) => {
+    const { file, rtDay } = s;
+    const month = rtDay.date.slice(0, 7);
+    if (onProgress && (k === 0 || slices[k - 1].rtDay.date.slice(0, 7) !== month)) {
+      onProgress({ month, daysDone: k, daysTotal: slices.length });
+    }
+    const solved = solveDay(highs, s, p, transform);
+    if (!solved) {
+      skippedDays.push(rtDay.date);
+      return;
+    }
+    const { pf: r, rtPrices: prices, rtStartMs } = solved;
+    for (let i = 0; i < prices.length; i++) {
+      const c = r.charge[i];
+      const d = r.discharge[i];
+      chargeMw += c;
+      dischargeMw += d;
+      buy += prices[i] * c;
+      sell += prices[i] * d;
+      const local = centralHour(rtStartMs + i * file.rt.stepMs);
+      let cell = heat.get(local.month);
+      if (!cell) heat.set(local.month, (cell = { sum: new Array<number>(24).fill(0), n: new Array<number>(24).fill(0) }));
+      cell.sum[local.hour] += d - c;
+      cell.n[local.hour] += 1;
+    }
+    if (solved.row.daRtRevenue === null) daSkippedDays.push(rtDay.date);
+    days.push(solved.row);
+  });
+  onProgress?.({ month: slices[slices.length - 1]?.rtDay.date.slice(0, 7) ?? '', daysDone: slices.length, daysTotal: slices.length });
+  return { days, skippedDays, daSkippedDays, chargeMw, dischargeMw, buy, sell, heat: [...heat].map(([m, c]) => [m, c.sum, c.n]) };
 }
 
 function dayCount(a: string, b: string) {
@@ -116,67 +261,40 @@ export function runCustom(
   p: CustomParams,
   onProgress?: (x: Progress) => void,
 ): CustomResult {
-  const energy = p.powerMw * p.durationH;
-  const slices: DaySlice[] = [];
-  for (const file of [...files].sort((a, b) => a.header.year - b.header.year)) {
-    const daDays = new Map(splitDays(file.da).map((d) => [d.date, d]));
-    for (const rtDay of splitDays(file.rt)) {
-      if (rtDay.date >= p.startDate && rtDay.date <= p.endDate) slices.push({ file, rtDay, daDay: daDays.get(rtDay.date) });
-    }
-  }
+  return summarizeRun(p, [solveDays(highs, files, p, { onProgress })]);
+}
 
-  const days: DayRow[] = [];
+/**
+ * The result of a run from its chunks, given in date order: the same metrics runCustom reports.
+ * `adjustDays`, when given, may change the day rows (not their count or order) before the metrics are
+ * computed; the interval-level figures (average prices, heatmap) are left as solved.
+ */
+export function summarizeRun(p: CustomParams, chunks: RunChunk[], adjustDays?: (days: DayRow[]) => DayRow[]): CustomResult {
+  const energy = p.powerMw * p.durationH;
+  let days: DayRow[] = [];
   const skippedDays: string[] = [];
   const daSkippedDays: string[] = [];
-  // Interval-level sums for spread and the hour x month heatmap.
   let chargeMw = 0, dischargeMw = 0, buy = 0, sell = 0; // prettier-ignore
-  const heat = new Map<number, { sum: Float64Array; n: Float64Array }>();
-
-  slices.forEach((s, k) => {
-    const { file, rtDay } = s;
-    const month = rtDay.date.slice(0, 7);
-    if (onProgress && (k === 0 || slices[k - 1].rtDay.date.slice(0, 7) !== month)) {
-      onProgress({ month, daysDone: k, daysTotal: slices.length });
-    }
-    const rt: Series = file.rt;
-    const missing = expectedIntervals(rtDay.date, rt.stepMs) - (rtDay.count - missingCount(rt, rtDay));
-    const prices = missing > MAX_GAP_INTERVALS ? null : filledDay(rt, rtDay);
-    if (!prices) skippedDays.push(rtDay.date);
-    else {
-      const r = optimizeDay(highs, prices, RT_DT, p.powerMw, energy, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC);
-      for (let i = 0; i < prices.length; i++) {
-        const c = r.charge[i];
-        const d = r.discharge[i];
-        chargeMw += c;
-        dischargeMw += d;
-        buy += prices[i] * c;
-        sell += prices[i] * d;
-        const local = centralHour(rt.startMs + (rtDay.start + i) * rt.stepMs);
-        let cell = heat.get(local.month);
-        if (!cell) heat.set(local.month, (cell = { sum: new Float64Array(24), n: new Float64Array(24) }));
-        cell.sum[local.hour] += d - c;
-        cell.n[local.hour] += 1;
+  const heat = new Map<number, { sum: number[]; n: number[] }>();
+  for (const c of chunks) {
+    days.push(...c.days);
+    skippedDays.push(...c.skippedDays);
+    daSkippedDays.push(...c.daSkippedDays);
+    chargeMw += c.chargeMw;
+    dischargeMw += c.dischargeMw;
+    buy += c.buy;
+    sell += c.sell;
+    for (const [m, sum, n] of c.heat) {
+      const cell = heat.get(m);
+      if (!cell) heat.set(m, { sum: [...sum], n: [...n] });
+      else for (let h = 0; h < 24; h++) {
+        cell.sum[h] += sum[h];
+        cell.n[h] += n[h];
       }
-      const da = daScheduleDay(highs, s, p, prices);
-      if (!da) daSkippedDays.push(rtDay.date);
-      days.push({
-        date: rtDay.date,
-        revenue: r.revenue,
-        grossRevenue: r.grossRevenue,
-        degradationCost: r.degradationCost,
-        energyChargedMwh: r.energyChargedMwh,
-        energyDischargedMwh: r.energyDischargedMwh,
-        cycles: r.cycles,
-        usedMilp: r.usedMilp,
-        intervals: prices.length,
-        daRtRevenue: da?.revenueAtRt ?? null,
-        daDaRevenue: da?.revenueAtDa ?? null,
-        daCycles: da?.cycles ?? null,
-      });
     }
-  });
-  onProgress?.({ month: slices[slices.length - 1]?.rtDay.date.slice(0, 7) ?? '', daysDone: slices.length, daysTotal: slices.length });
+  }
   if (!days.length) throw new Error('no complete days in the selected range');
+  if (adjustDays) days = adjustDays(days);
 
   // Annualization follows model/metrics.py: a full calendar year is not scaled;
   // anything shorter (or a range that isn't one calendar year) scales by 365 / days covered.
