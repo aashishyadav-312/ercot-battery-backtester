@@ -22,13 +22,15 @@ interface Props {
   controls?: ReactNode;
   /** Text for screen readers; defaults to the title and subtitle. */
   label?: string;
+  /** Called for a click on a chart element (echarts' event payload). */
+  onClick?: (params: { componentType?: string; seriesType?: string; data?: unknown }) => void;
 }
 
 /**
  * A chart in a card: title, a one-line "what this shows", the chart, an optional caveat, and a small toolbar to take the numbers
  * (Download CSV) or the picture (Download PNG) away. Wraps the existing Card and Chart, so it looks and behaves like every other card.
  */
-export function ChartCard({ title, subtitle, note, option, csv, height = 320, controls, label }: Props) {
+export function ChartCard({ title, subtitle, note, option, csv, height = 320, controls, label, onClick }: Props) {
   const chart = useRef<ECharts | null>(null);
   const build = typeof option === 'function' ? option : () => option;
   const toolbar = (
@@ -57,7 +59,7 @@ export function ChartCard({ title, subtitle, note, option, csv, height = 320, co
       {(expanded) => (
         <>
           {controls && <Group gap="sm" mb="sm" wrap="wrap" align="flex-end">{controls}</Group>}
-          <Chart build={build} height={expanded ? 560 : height} label={label ?? `${title}. ${subtitle}`} onChartReady={(c) => { chart.current = c; }} />
+          <Chart build={build} height={expanded ? 560 : height} label={label ?? `${title}. ${subtitle}`} onClick={onClick} onChartReady={(c) => { chart.current = c; }} />
         </>
       )}
     </Card>
