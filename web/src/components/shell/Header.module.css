@@ -105,3 +105,10 @@
   border: 1px solid var(--line-2);
   border-radius: var(--r-pill);
 }
+
+/* Phone: search, Book a call and the theme toggle share the first row with the brand, so the Preview pill gives way. */
+@media (max-width: 430px) {
+  .preview { display: none; }
+  .actions { gap: 4px; }
+  .name { font-size: 18px; }
+}

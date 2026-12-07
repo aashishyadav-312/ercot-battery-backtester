@@ -140,7 +140,7 @@ export function HomeView({ index, nodes, locs, geo, live, search }: {
           </p>
           <div className={classes.ctas}>
             <a className={classes.primary} href="#/atlas">Explore the Atlas</a>
-            <a className={classes.secondary} href="#/studio/custom">Run your own battery</a>
+            <a className={classes.secondary} href="#/studio">Run your own battery</a>
           </div>
           {search && <div className={classes.heroSearch} data-testid="hero-search">{search}</div>}
           <LiveChip chip={chip} targetId="today-title" />
@@ -257,8 +257,8 @@ export function HomeView({ index, nodes, locs, geo, live, search }: {
         <ul className={classes.ways}>
           {[
             { n: '01', title: 'Atlas', href: '#/atlas', cta: 'Open Atlas', text: `Every node on the map. Revenue, ${TERMS.captureRate.label.toLowerCase()} and ${TERMS.top10DayShare.label.toLowerCase()} across ${m.nNodes} ERCOT resource nodes.` },
-            { n: '02', title: 'Studio', href: '#/studio/custom', cta: 'Open Studio', text: 'Run your own battery. Choose a location, duration and efficiency, and the model solves it in your browser.' },
-            { n: '03', title: 'Research', href: '#/research', cta: 'Read Research', text: 'Findings and method: perfect foresight vs day-ahead, ancillary services, and the real-time co-optimization change.' },
+            { n: '02', title: 'Studio', href: '#/studio', cta: 'Open Studio', text: 'Run your own battery. Choose a location, duration and efficiency, and the model solves it in your browser.' },
+            { n: '03', title: 'Research', href: '#/learn/findings', cta: 'Read Research', text: 'Findings and method: perfect foresight vs day-ahead, ancillary services, and the real-time co-optimization change.' },
             { n: '04', title: 'Learn', href: '#/learn', cta: 'Open Learn', text: 'New here? Start here. What each number means, how to read it, and where the model stops being realistic.' },
           ].map((w) => (
             <li key={w.title} className={classes.way}>
@@ -383,7 +383,7 @@ export function Today({ live }: { live: { load: LiveLoad | null; now: number } }
             : s.errors.length > 0 ? <>Some prices could not be updated. Showing the last good values from {ctTime(through)} CT.</>
             : <>Real-time prices through {ctTime(through)} CT, {ago(through, now)}.</>}
         </p>
-        <a className={classes.textLink} href="#/home/live">Today's charts and tomorrow's plan <span aria-hidden="true">→</span></a>
+        <a className={classes.textLink} href="#/markets/today">Today's charts and tomorrow's plan <span aria-hidden="true">→</span></a>
       </div>
       <ErrorDetails items={load.source === 'cache' ? [load.reason] : s.errors} />
     </>

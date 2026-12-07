@@ -38,7 +38,7 @@ describe('Site guide', () => {
     view(<SiteGuide />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Site guide');
     const cards = screen.getAllByRole('article');
-    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Research']);
+    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Findings']);
     for (const [i, c] of SITE_CARDS.entries()) {
       const img = cards[i].querySelector('img')!;
       expect(img.getAttribute('src')).toMatch(new RegExp(`images/site-guide/${c.page}\\.webp$`));
@@ -48,11 +48,12 @@ describe('Site guide', () => {
     }
   });
 
-  it('lists the Research and Atlas sub-tabs with a line each, and offers the tour', () => {
+  it('lists the views of Studio, Markets and Learn with a line each, and offers the tour', () => {
     view(<SiteGuide />);
     expect(SUB_TABS.map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([
-      ['Research', ['Findings', 'Revenue', 'Charging pattern', 'Reality check', 'Method']],
-      ['Atlas', ['All nodes', 'Study sites']],
+      ['Studio', ['Battery', 'Day', 'Economics']],
+      ['Markets', ['Prices', 'Trends', 'Today']],
+      ['Learn', ['Findings', 'Method']],
     ]);
     for (const g of SUB_TABS) {
       const box = screen.getByRole('heading', { name: `Inside ${g.group}` }).closest('section')!;

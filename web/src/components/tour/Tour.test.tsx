@@ -62,7 +62,7 @@ describe('tour rules', () => {
   });
 
   it('copy: six steps with the exact titles', () => {
-    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Welcome to Chargeline', 'Atlas', 'Studio', 'Research', 'Learn', 'Book a call']);
+    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Welcome to Chargeline', 'Atlas', 'Studio', 'Markets', 'Learn', 'Book a call']);
     expect(PHONE_MAX).toBe(640);
   });
 

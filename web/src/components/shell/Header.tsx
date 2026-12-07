@@ -1,8 +1,9 @@
-import type { Selection } from '../../data/types';
-import { buildHash, tabsFor, viewsOf, type Tab } from '../../shell/route';
+import { tabsFor, type Tab } from '../../shell/route';
 import type { Scheme } from '../../shell/scheme';
 import { IconMoon, IconSun } from '../Icons';
 import { BookCall } from '../../v6/contact/BookCall';
+import { ScenarioLink } from '../../v6/scenario/ScenarioLink';
+import { SearchButton } from '../../v6/search/SearchButton';
 import { IS_PREVIEW } from '../../v6/config/preview';
 import classes from './Header.module.css';
 
@@ -18,30 +19,30 @@ function Logo() {
 
 interface Props {
   active: Tab;
-  sel: Selection;
   scheme: Scheme;
   onToggleScheme: () => void;
 }
 
-/** Brand, the tabs (five, or four with V5) and the theme toggle. Tabs are real links; the current one carries aria-current. */
-export function Header({ active, sel, scheme, onToggleScheme }: Props) {
+/** Brand, the five tabs, search, Book a call and the theme toggle. Tabs are real links that carry the scenario; the current one carries aria-current. */
+export function Header({ active, scheme, onToggleScheme }: Props) {
   const next = scheme === 'dark' ? 'light' : 'dark';
   return (
     <header className={classes.header}>
       <div className={classes.inner}>
-        <a className={classes.brand} href={buildHash(viewsOf('home')[0].page, sel)} aria-label="Chargeline, home">
+        <ScenarioLink page="home" className={classes.brand} aria-label="Chargeline, home">
           <Logo />
           <span className={classes.name}>Chargeline</span>
           {IS_PREVIEW && <span className={classes.preview} title="A preview of the next version. The live site is unchanged.">Preview</span>}
-        </a>
+        </ScenarioLink>
         <nav className={classes.nav} aria-label="Primary">
           {tabsFor().map(({ tab, label, views }) => (
-            <a key={tab} className={classes.tab} data-tour={`tab-${tab}`} href={buildHash(views[0].page, sel)} aria-current={active === tab ? 'page' : undefined}>
+            <ScenarioLink key={tab} page={views[0].page} className={classes.tab} data-tour={`tab-${tab}`} aria-current={active === tab ? 'page' : undefined}>
               {label}
-            </a>
+            </ScenarioLink>
           ))}
         </nav>
         <div className={classes.actions}>
+          <SearchButton />
           <BookCall compact />
           <button type="button" className={classes.toggle} onClick={onToggleScheme} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
             {scheme === 'dark' ? <IconSun /> : <IconMoon />}

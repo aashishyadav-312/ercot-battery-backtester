@@ -1,7 +1,5 @@
 // First-visit tour: copy, "seen" memory and placement. Pure functions and one tiny event, so the rules are testable
 // without the DOM (the component in Tour.tsx only wires them up).
-import { V5_RESEARCH_IN_LEARN } from '../../shell/route';
-
 export interface TourStep {
   /** Matches a `data-tour` attribute on the element the step points at. */
   anchor: string;
@@ -13,23 +11,18 @@ export const TOUR_STEPS: TourStep[] = [
   { anchor: 'hero', title: 'Welcome to Chargeline', body: 'Chargeline replays real ERCOT prices through a battery to show where in Texas it earns the most. Prices in the top bar are live.' },
   { anchor: 'tab-atlas', title: 'Atlas', body: 'Every hub and node on one map. Click any dot to see what a battery there would have earned.' },
   { anchor: 'tab-studio', title: 'Studio', body: 'Run your own battery. Pick a place, size and year; anything new solves in your browser.' },
-  { anchor: 'tab-research', title: 'Research', body: 'What the replay found, how far a real schedule falls short, and how the model works.' },
-  { anchor: 'tab-learn', title: 'Learn', body: 'New to ERCOT? Start here. You will also find the glossary and who built this.' },
+  { anchor: 'tab-markets', title: 'Markets', body: 'The prices themselves: by hour and month, over the years, and live today.' },
+  { anchor: 'tab-learn', title: 'Learn', body: 'New to ERCOT? Start here. Learn also holds the research findings, the method, the glossary and who built this.' },
   { anchor: 'book-call', title: 'Book a call', body: 'Working on a site in ERCOT, or have a question about a result? Book a call with the creator.' },
 ];
 
 /** With V4 on, the Atlas stop also tells the visitor about site search. The step count and anchors stay the same. */
 const ATLAS_SITE_BODY = 'Every hub and node on one map. Click a dot to see what a battery there would have earned, or search a county or city to see what one is worth at a site.';
-/** With V5 on, Research is not a tab any more, so its stop goes and the Learn stop says where it went. The hero stop now points at the site search. */
-const V5_LEARN_BODY = 'New to ERCOT? Start here. Learn also holds the research findings, the glossary and who built this.';
+/** With V5 on, the hero stop points at the site search. */
 const V5_HERO_BODY = 'Search a county, city, or lat, lon to screen a site. Chargeline replays real ERCOT prices through a battery there. Prices in the top bar are live.';
 export const tourSteps = (v4: boolean, v5 = false): TourStep[] => {
   const base = v4 ? TOUR_STEPS.map((s) => (s.anchor === 'tab-atlas' ? { ...s, body: ATLAS_SITE_BODY } : s)) : TOUR_STEPS;
-  if (!v5) return base;
-  if (!V5_RESEARCH_IN_LEARN) return base.map((s) => (s.anchor === 'hero' ? { ...s, body: V5_HERO_BODY } : s));
-  return base
-    .filter((s) => s.anchor !== 'tab-research')
-    .map((s) => (s.anchor === 'tab-learn' ? { ...s, body: V5_LEARN_BODY } : s.anchor === 'hero' ? { ...s, body: V5_HERO_BODY } : s));
+  return v5 ? base.map((s) => (s.anchor === 'hero' ? { ...s, body: V5_HERO_BODY } : s)) : base;
 };
 
 /** Finishing the tour (Done) is remembered for good. */

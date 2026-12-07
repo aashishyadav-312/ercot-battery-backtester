@@ -25,26 +25,32 @@ export const SITE_CARDS: SiteCard[] = [
   { page: 'home', title: 'Home', answers: 'What could a battery have earned in ERCOT? The headline answer, the latest prices and a short tour.', alt: 'The top of Home: the headline answer and a map of Texas.' },
   { page: 'atlas', title: 'Atlas', answers: 'Where in Texas did the money come from? Every node with complete prices, on a map and in a table.', alt: 'The top of Atlas: a map of Texas with nodes coloured by revenue.' },
   { page: 'studio', title: 'Studio', answers: 'What would your own battery earn? Choose a size, a place and dates, and it runs on real prices in your browser.', alt: 'The top of Studio: the battery settings and a preset run.' },
-  { page: 'research', title: 'Research', answers: 'What did the backtest find, and can it be trusted? The findings, and the pages behind them.', alt: 'The top of Research: the list of findings.' },
+  { page: 'research', title: 'Findings', answers: 'What did the backtest find, and can it be trusted? The findings, and how the model works.', alt: 'The top of Findings: the list of findings.' },
 ];
 
-/** The sub-tabs of Research and Atlas, one line each. */
+/** The views of the tabs that have more than one, one line each. */
 export const SUB_TABS: { group: string; items: { label: string; page: Page; line: string }[] }[] = [
   {
-    group: 'Research',
+    group: 'Studio',
     items: [
-      { label: 'Findings', page: 'research', line: 'The main results, one at a time.' },
-      { label: 'Revenue', page: 'revenue', line: 'Revenue for the battery chosen in the top bar, and when it came in.' },
-      { label: 'Charging pattern', page: 'dispatch', line: 'When in the day the battery charges and discharges.' },
-      { label: 'Reality check', page: 'realism', line: `How much of the ${TERMS.perfectForesight.label.toLowerCase()} revenue the ${TERMS.dayAheadPlan.label.toLowerCase()} keeps.` },
-      { label: 'Method', page: 'method', line: 'The assumptions in plain words, and a check against real fleet revenue.' },
+      { label: 'Battery', page: 'studio', line: 'Your battery at any node: revenue, when it came in and how it charged.' },
+      { label: 'Day', page: 'day', line: 'Replay one day: prices, charging and discharging, and state of charge.' },
+      { label: 'Economics', page: 'economics', line: 'What the revenue means for a project: cost, financing and payback.' },
     ],
   },
   {
-    group: 'Atlas',
+    group: 'Markets',
     items: [
-      { label: 'All nodes', page: 'atlas', line: 'Every node with complete prices, on a map and in a table.' },
-      { label: 'Study sites', page: 'map', line: 'The hubs and nodes with a full run for every year and battery length.' },
+      { label: 'Prices', page: 'prices', line: 'The prices themselves, by hour and month, and the spread a battery lives on.' },
+      { label: 'Trends', page: 'trends', line: 'How prices and battery value moved from year to year.' },
+      { label: 'Today', page: 'live', line: 'Live prices, today\'s charts and tomorrow\'s plan.' },
+    ],
+  },
+  {
+    group: 'Learn',
+    items: [
+      { label: 'Findings', page: 'research', line: 'The main results, one at a time.' },
+      { label: 'Method', page: 'method', line: 'The assumptions in plain words, and a check against real fleet revenue.' },
     ],
   },
 ];
@@ -72,7 +78,7 @@ export function SiteGuide() {
   return (
     <Stack gap="xl" maw={1040}>
       <PageHeader title="Site guide">
-        <Lede>Each page answers one question. Links open the page for a 2-hour battery at Houston Hub in 2025. On the run pages you can change the location, length, year and degradation cost in the bar at the top.</Lede>
+        <Lede>Each page answers one question. Links open the page for a 2-hour battery at Houston Hub in 2025. On Studio, Day and Markets you can change the place, the battery and the year.</Lede>
       </PageHeader>
       <div><Button variant="default" size="md" onClick={requestTour}>Take the tour</Button></div>
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
@@ -126,7 +132,7 @@ export function Limits() {
         ))}
       </Stack>
       <Text size="md" lh={1.55}>
-        <Anchor href="#/research/method" onClick={(e) => { e.preventDefault(); go('method'); }} fw={600}>Read the full list on the Method page {'→'}</Anchor>
+        <Anchor href="#/learn/method" onClick={(e) => { e.preventDefault(); go('method'); }} fw={600}>Read the full list on the Method page {'→'}</Anchor>
       </Text>
     </Stack>
   );
@@ -205,7 +211,7 @@ export function About() {
             Apache ECharts.
           </List.Item>
           <List.Item>
-            <b>Published benchmarks</b> used for the check on the <Anchor size="sm" href="#/research/method">Method</Anchor> page are cited there.
+            <b>Published benchmarks</b> used for the check on the <Anchor size="sm" href="#/learn/method">Method</Anchor> page are cited there.
           </List.Item>
         </List>
       </Section>
