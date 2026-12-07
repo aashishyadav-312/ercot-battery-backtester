@@ -198,6 +198,24 @@ describe('Site Value card', () => {
     expect(screen.getByTestId('near-list').textContent).toContain(dc.get('node')!);
   });
 
+  it('Studio opens at the nearest node itself when that node has a price file, with no note about the nearest of ten', async () => {
+    const src: SiteSource = { ...siteSource(), priceLocations: async () => [...NODES.nodes.map((n) => n.code), 'HB_NORTH'] };
+    const { box } = setup(src);
+    await pin(box, 'Jack County');
+    await screen.findByTestId('site-range');
+    const first = within(screen.getByTestId('near-list')).getAllByRole('button')[0].querySelector('span:nth-child(2) > span')!.textContent!;
+    expect(new URLSearchParams((screen.getByTestId('site-studio') as HTMLAnchorElement).getAttribute('href')!.split('?')[1]).get('loc')).toBe(first);
+    expect(screen.queryByTestId('site-priced')).toBeNull();
+  });
+
+  it('says so when the nearest node has no price file and Studio opens another place', async () => {
+    const { box } = setup();
+    await pin(box, 'Jack County');
+    await screen.findByTestId('site-range');
+    const first = within(screen.getByTestId('near-list')).getAllByRole('button')[0].querySelector('span:nth-child(2) > span')!.textContent!;
+    expect(screen.getByTestId('site-priced').textContent).toBe(`${first} has no price file yet, so Studio opens ${new URLSearchParams((screen.getByTestId('site-studio') as HTMLAnchorElement).getAttribute('href')!.split('?')[1]).get('loc')}, the nearest place that does.`);
+  });
+
   it('keeps working when the result files do not load', async () => {
     const dead: SiteSource = { ...siteSource(), nodesManifest: async () => { throw new Error('x'); }, runs: async () => { throw new Error('x'); }, stackIndex: async () => { throw new Error('x'); }, priceLocations: async () => { throw new Error('x'); } };
     const { box } = setup(dead);

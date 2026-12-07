@@ -76,7 +76,7 @@ describe('Atlas shows the loaded numbers', () => {
     expect(list().map((b) => b.textContent)).toEqual(byRev.map((n, i) => expect.stringContaining(`${i + 1}${n.code}`)));
     expect(list()[0].textContent).toContain(usd(byRev[0].rev, 1));
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'Map metric' })).getByRole('button', { name: 'Capture rate' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Map metric' }), { target: { value: 'capture' } });
     const byCap = [...NODES.nodes].sort((a, b) => b.capture! - a.capture! || a.rank - b.rank).slice(0, 12);
     expect(list()[0].textContent).toContain(byCap[0].code);
     expect(list()[0].textContent).toContain(pct(byCap[0].capture));
