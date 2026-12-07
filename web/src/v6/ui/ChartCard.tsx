@@ -18,6 +18,8 @@ interface Props {
   /** The rows behind the chart. Return undefined while data is loading. Each row is one object; its keys are the column names. */
   csv?: () => CsvRow[] | undefined;
   height?: number;
+  /** Small controls above the chart (a switch, a picker). Drawn again in the expanded view. */
+  controls?: ReactNode;
   /** Text for screen readers; defaults to the title and subtitle. */
   label?: string;
 }
@@ -26,7 +28,7 @@ interface Props {
  * A chart in a card: title, a one-line "what this shows", the chart, an optional caveat, and a small toolbar to take the numbers
  * (Download CSV) or the picture (Download PNG) away. Wraps the existing Card and Chart, so it looks and behaves like every other card.
  */
-export function ChartCard({ title, subtitle, note, option, csv, height = 320, label }: Props) {
+export function ChartCard({ title, subtitle, note, option, csv, height = 320, controls, label }: Props) {
   const chart = useRef<ECharts | null>(null);
   const build = typeof option === 'function' ? option : () => option;
   const toolbar = (
@@ -52,7 +54,12 @@ export function ChartCard({ title, subtitle, note, option, csv, height = 320, la
       } : undefined}
       footer={toolbar}
     >
-      {(expanded) => <Chart build={build} height={expanded ? 560 : height} label={label ?? `${title}. ${subtitle}`} onChartReady={(c) => { chart.current = c; }} />}
+      {(expanded) => (
+        <>
+          {controls && <Group gap="sm" mb="sm" wrap="wrap" align="flex-end">{controls}</Group>}
+          <Chart build={build} height={expanded ? 560 : height} label={label ?? `${title}. ${subtitle}`} onChartReady={(c) => { chart.current = c; }} />
+        </>
+      )}
     </Card>
   );
 }
