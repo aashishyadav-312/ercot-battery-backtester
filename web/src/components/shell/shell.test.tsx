@@ -8,9 +8,8 @@ import { Header } from './Header';
 import { ViewBar } from './ViewBar';
 import { tickerModel } from '../../shell/ticker';
 import { TABS } from '../../shell/route';
+import { tourSteps } from '../tour/steps';
 import type { LiveState } from '../../live/live';
-
-vi.mock('../../config/features', async (orig) => ({ ...(await orig<typeof import('../../config/features')>()), V5: false })); // these tests describe the shell with V5 off
 
 afterEach(cleanup);
 
@@ -69,28 +68,40 @@ describe('Ticker', () => {
 });
 
 describe('Header', () => {
-  const sel = { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 };
   // The Support popover (About) is a Mantine Popover; the header shows Book a call instead.
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
   const wrapper = ({ children }: { children: ReactNode }) => <MantineProvider env="test">{children}</MantineProvider>;
+  const SCENARIO = 'loc=HB_WEST&mw=100&dur=4&rte=85&deg=10&soc=0&year=2025&from=2025-01-01&to=2025-12-31&strat=pf';
 
-  it('has the five tabs as real links, in order, with the current one marked', () => {
-    render(<Header active="research" sel={sel} scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+  afterEach(() => { window.location.hash = ''; });
+
+  it('has the five tabs as real links, in order, with no Research tab, and the current one marked', () => {
+    window.location.hash = '#/studio/day?loc=HB_WEST&dur=4&year=2025&deg=10';
+    render(<Header active="studio" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Research', 'Learn']);
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Markets', 'Learn']);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '#/home?loc=HB_WEST&dur=4&year=2025&deg=10',
-      '#/atlas?loc=HB_WEST&dur=4&year=2025&deg=10',
-      '#/studio?loc=HB_WEST&dur=4&year=2025&deg=10',
-      '#/research?loc=HB_WEST&dur=4&year=2025&deg=10',
-      '#/learn?loc=HB_WEST&dur=4&year=2025&deg=10',
+      `#/home?${SCENARIO}`, `#/atlas?${SCENARIO}`, `#/studio?${SCENARIO}`, `#/markets?${SCENARIO}`, `#/learn?${SCENARIO}`,
     ]);
-    expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Research']);
+    expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Studio']);
   });
 
-  it('shows Book a call instead of the Support button, opening in a new tab, and no Preview pill on a root build', () => {
-    render(<Header active="home" sel={sel} scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+  it('carries the whole scenario, what-if and compare list, and reads the address again when a link is used', () => {
+    window.location.hash = '#/studio?loc=HB_WEST&dur=4&year=2025&deg=10&ws=70&wd=5&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04';
+    render(<Header active="studio" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+    const markets = screen.getByRole('link', { name: 'Markets' });
+    expect(markets.getAttribute('href')).toBe(`#/markets?${SCENARIO}&ws=70&wd=5&cmp=HB_WEST%3A2025%3A2%2CKEECHI_U1%3A2025%3A4`);
+    // Studio rewrites the address without a navigation; the link is refreshed when the pointer arrives.
+    window.history.replaceState(null, '', '#/studio?loc=HB_NORTH&mw=250&dur=1.5&year=2024');
+    fireEvent.mouseEnter(markets);
+    expect(markets.getAttribute('href')).toContain('loc=HB_NORTH&mw=250&dur=1.5');
+    expect(markets.getAttribute('href')).toContain('year=2024');
+  });
+
+  it('shows search and Book a call, opening Book a call in a new tab, and no Preview pill on a root build', () => {
+    render(<Header active="home" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
     const call = screen.getByRole('link', { name: 'Book a call with Aashish' });
     expect(call.getAttribute('target')).toBe('_blank');
     expect(call.getAttribute('rel')).toBe('noopener');
@@ -101,29 +112,46 @@ describe('Header', () => {
 
   it('has a theme toggle that names the theme it switches to', () => {
     const on = vi.fn();
-    const { rerender } = render(<Header active="home" sel={sel} scheme="dark" onToggleScheme={on} />, { wrapper });
+    const { rerender } = render(<Header active="home" scheme="dark" onToggleScheme={on} />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
     expect(on).toHaveBeenCalledTimes(1);
-    rerender(<Header active="home" sel={sel} scheme="light" onToggleScheme={on} />);
+    rerender(<Header active="home" scheme="light" onToggleScheme={on} />);
     expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy();
   });
 });
 
 describe('ViewBar', () => {
-  const sel = { location: 'HB_HOUSTON', duration: 2, year: 2025, deg: 10 };
+  afterEach(() => { window.location.hash = ''; });
 
-  it('lists the pages of a multi-page tab and marks the current one', () => {
-    render(<ViewBar tab="research" page="dispatch" sel={sel} />);
-    const nav = screen.getByRole('navigation', { name: 'Research pages' });
-    const names = within(nav).getAllByRole('link').map((l) => l.textContent);
-    expect(names).toEqual(TABS.find((t) => t.tab === 'research')!.views.map((v) => v.label));
-    expect(within(nav).getByRole('link', { name: 'Charging pattern' }).getAttribute('aria-current')).toBe('page');
+  it('lists the views of a multi-view tab, marks the current one and carries the scenario', () => {
+    window.location.hash = '#/markets?loc=HB_WEST&dur=4';
+    render(<ViewBar tab="markets" page="trends" />);
+    const nav = screen.getByRole('navigation', { name: 'Markets pages' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(TABS.find((t) => t.tab === 'markets')!.views.map((v) => v.label));
+    expect(links.map((l) => l.textContent)).toEqual(['Prices', 'Trends', 'Today']);
+    expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('link', { name: 'Today' }).getAttribute('href')).toMatch(/^#\/markets\/today\?loc=HB_WEST&mw=100&dur=4&/);
   });
 
-  it('links the Atlas to its 10-location view, keeping the scenario in the query', () => {
-    render(<ViewBar tab="atlas" page="atlas" sel={sel} />);
-    const nav = screen.getByRole('navigation', { name: 'Atlas pages' });
-    expect(within(nav).getByRole('link', { name: 'All nodes' }).getAttribute('aria-current')).toBe('page');
-    expect(within(nav).getByRole('link', { name: 'Study sites' }).getAttribute('href')).toBe('#/atlas/sites?loc=HB_HOUSTON&dur=2&year=2025&deg=10');
+  it('lists Studio as Battery, Day and Economics', () => {
+    render(<ViewBar tab="studio" page="studio" />);
+    const nav = screen.getByRole('navigation', { name: 'Studio pages' });
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Battery', 'Day', 'Economics']);
+    expect(within(nav).getByRole('link', { name: 'Day' }).getAttribute('href')).toMatch(/^#\/studio\/day\?/);
+  });
+
+  it('shows nothing for a tab with one view', () => {
+    const { container } = render(<ViewBar tab="atlas" page="atlas" />);
+    expect(container.textContent).toBe('');
+  });
+});
+
+describe('tour', () => {
+  it('points at the five tabs of v6: Markets replaces Research', () => {
+    const anchors = tourSteps(true, true).map((s) => s.anchor);
+    expect(anchors).toEqual(['hero', 'tab-atlas', 'tab-studio', 'tab-markets', 'tab-learn', 'book-call']);
+    expect(anchors).not.toContain('tab-research');
+    for (const tab of ['atlas', 'studio', 'markets', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
   });
 });

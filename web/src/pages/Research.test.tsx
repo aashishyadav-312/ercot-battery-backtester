@@ -27,7 +27,7 @@ describe('Research shows the loaded numbers', () => {
       const card = screen.getByTestId(`finding-${f.n}`);
       expect(within(card).getByRole('heading', { level: 3 }).textContent).toBe(title(f.n));
       expect(screen.getByTestId(`teaser-${f.n}`).textContent).toBe(f.teaser(DATA));
-      expect(within(card).getByRole('link').getAttribute('href')).toBe(`#/research?f=${f.n}`);
+      expect(within(card).getByRole('link').getAttribute('href')).toBe(`#/learn/findings?f=${f.n}`);
     }
     expect(screen.getAllByTestId(/^finding-/)).toHaveLength(FINDINGS.length);
   });
@@ -87,7 +87,7 @@ describe('Research shows the loaded numbers', () => {
   it('points the "leaves out" note at the ancillary finding', () => {
     view();
     const n = FINDINGS.find((f) => f.key === 'ancillary')!.n;
-    expect(screen.getByRole('link', { name: `finding ${n}` }).getAttribute('href')).toBe(`#/research?f=${n}`);
+    expect(screen.getByRole('link', { name: `finding ${n}` }).getAttribute('href')).toBe(`#/learn/findings?f=${n}`);
   });
 
   it('shows the findings and a loading note, not made-up numbers, while the big files are still loading', () => {
@@ -133,9 +133,9 @@ describe('one finding, rendered from FINDINGS.md', () => {
     expect(within(tables[0]).getByRole('columnheader', { name: 'Mean |RT − DA| ($/MWh)' })).toBeTruthy();
     expect(within(tables[0]).getByRole('cell', { name: 'HB_HOUSTON' })).toBeTruthy();
     expect(reader.textContent).toContain('RTC+B caused it');
-    expect(within(reader).getByRole('link', { name: /All eleven findings/ }).getAttribute('href')).toBe('#/research');
+    expect(within(reader).getByRole('link', { name: /All eleven findings/ }).getAttribute('href')).toBe('#/learn/findings');
     const pager = within(reader).getByRole('navigation', { name: 'Other findings' });
-    expect(within(pager).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#/research?f=7', '#/research?f=9']);
+    expect(within(pager).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#/learn/findings?f=7', '#/learn/findings?f=9']);
     // Wide tables scroll inside their own box, which can be reached by keyboard.
     expect(within(reader).getAllByRole('region', { name: /scrolls sideways/ }).length).toBe(tables.length);
   });
@@ -151,11 +151,11 @@ describe('one finding, rendered from FINDINGS.md', () => {
   it('has no previous link on the first finding and no next link on the last', () => {
     view(DATA, 1);
     const first = within(screen.getByTestId('reader')).getByRole('navigation', { name: 'Other findings' });
-    expect(within(first).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#/research?f=2']);
+    expect(within(first).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#/learn/findings?f=2']);
     cleanup();
     view(DATA, FINDINGS.length);
     const last = within(screen.getByTestId('reader')).getByRole('navigation', { name: 'Other findings' });
-    expect(within(last).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual([`#/research?f=${FINDINGS.length - 1}`]);
+    expect(within(last).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual([`#/learn/findings?f=${FINDINGS.length - 1}`]);
   });
 
   it('shows the list again for a finding number that does not exist', () => {

@@ -1,0 +1,66 @@
+.button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.button:hover { background: var(--track); }
+.button:active { transform: scale(0.97); }
+
+.field { display: flex; align-items: center; gap: 10px; padding: 4px 4px 12px; border-bottom: 1px solid var(--line); }
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.input::placeholder { color: var(--faint); }
+.list { margin: 8px 0 0; padding: 0; list-style: none; max-height: min(60vh, 460px); overflow-y: auto; }
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-input);
+  cursor: pointer;
+}
+.row[aria-selected='true'] { background: var(--track); }
+.main { min-width: 0; }
+.label { color: var(--text); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+}
+.action:hover { color: var(--text); background: var(--track); }
+.action[data-default='true'] { color: var(--on-accent); background: var(--amber); border-color: var(--amber); }
+.group { padding: 10px 10px 2px; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.empty { padding: 16px 10px; color: var(--muted); font-size: 14px; }
+.hint { margin-top: 10px; padding: 0 10px; color: var(--faint); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+  .button:active { transform: none; }
+}

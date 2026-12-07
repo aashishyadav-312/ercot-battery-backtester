@@ -10,39 +10,40 @@ import { ViewBar } from './components/shell/ViewBar';
 import { Footer } from './components/shell/Footer';
 import { Tour } from './components/tour/Tour';
 import { useScheme } from './components/shell/SchemeProvider';
-import { tabsFor } from './shell/route';
+import { tabsFor, type RoutedPage } from './shell/route';
+import { GlobalSearch } from './v6/search/GlobalSearch';
 import Guide from './pages/Guide';
 import { About, Glossary, Limits, SiteGuide } from './pages/Learn';
 import Home from './pages/Home';
 import HomeV5 from './pages/HomeV5';
 import { V5 } from './config/features';
 const Atlas = lazy(() => import('./pages/Atlas'));
-const MapPage = lazy(() => import('./pages/Map')); // pulls in echarts' geo component; other pages don't need it
-import Revenue from './pages/Revenue';
-import Dispatch from './pages/Dispatch';
-import Realism from './pages/Realism';
 import Economics from './pages/Economics';
 const Studio = lazy(() => import('./pages/Studio')); // the solver and worker load only when someone opens this page
 const Live = lazy(() => import('./pages/Live')); // likewise the solver, and the live fetch runs only on this page
 import Method from './pages/Method';
 const SiteReport = lazy(() => import('./v5/site/SiteReport')); // V5 site report: its geo and result loaders come with the chunk
 const Research = lazy(() => import('./pages/Research')); // the findings text and the hub run files load only when someone opens this page
-import type { Page } from './state';
+const DayPage = lazy(() => import('./v6/day/DayPage')); // Step 5 fills it
+const PricesPage = lazy(() => import('./v6/markets/PricesPage')); // Step 6 fills it
+const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fills it
 import classes from './App.module.css';
 
-/** Pages without the scenario selectors (they have none, or their own inputs). */
-const OWN_INPUTS: Page[] = ['site', 'home', 'atlas', 'studio', 'research', 'learn', 'siteguide', 'limits', 'glossary', 'author', 'method', 'live'];
+/** Pages that still show the top-bar scenario selectors. Economics keeps them until Step 9 gives it its own inputs. */
+const SELECTOR_PAGES: RoutedPage[] = ['economics'];
 
 /** Run pages whose cards sit directly under the h1. */
-const FLAT_HEADINGS: Page[] = ['revenue', 'dispatch', 'realism', 'live'];
+const FLAT_HEADINGS: RoutedPage[] = ['live'];
 
-const VIEWS: Record<Page, React.ComponentType> = {
-  site: SiteReport, home: V5 ? HomeV5 : Home, atlas: Atlas, studio: Studio, research: Research, learn: Guide, siteguide: SiteGuide, limits: Limits, glossary: Glossary, author: About, map: MapPage, revenue: Revenue, dispatch: Dispatch,
-  realism: Realism, economics: Economics, live: Live, method: Method,
+const VIEWS: Record<RoutedPage, React.ComponentType> = {
+  site: SiteReport, home: V5 ? HomeV5 : Home, atlas: Atlas, studio: Studio, day: DayPage, economics: Economics,
+  prices: PricesPage, trends: TrendsPage, live: Live,
+  learn: Guide, siteguide: SiteGuide, research: Research, method: Method, limits: Limits, glossary: Glossary, author: About,
 };
 
 export default function App() {
-  const { page, tab, sel, error, index } = useApp();
+  const { tab, sel, error, index } = useApp();
+  const page = useApp().page as RoutedPage; // a route never names a retired page
   const { scheme, toggle } = useScheme();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -64,16 +65,16 @@ export default function App() {
   }, [page, title]);
 
   const Page = VIEWS[page];
-  const selectors = !OWN_INPUTS.includes(page);
+  const selectors = SELECTOR_PAGES.includes(page);
   return (
     <div className={classes.app}>
       <a className={classes.skip} href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
       <Ticker />
-      <Header active={tab} sel={sel} scheme={scheme} onToggleScheme={toggle} />
+      <Header active={tab} scheme={scheme} onToggleScheme={toggle} />
       <main id="main" ref={main} tabIndex={-1} className={classes.main}>
         {/* Home is the landing page: no sub-navigation above the hero. Its "Live prices" view links back to it. */}
         {page !== 'home' && page !== 'site' && (
-          <ViewBar tab={tab} page={page} sel={sel}>
+          <ViewBar tab={tab} page={page}>
             {selectors && <Group visibleFrom="md"><Selectors /></Group>}
           </ViewBar>
         )}
@@ -86,6 +87,7 @@ export default function App() {
       </main>
       <Footer index={index} sel={sel} />
       <Tour />
+      <GlobalSearch />
     </div>
   );
 }

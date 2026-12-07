@@ -23,13 +23,18 @@ export function yearLabel(y: number) {
 export const durLabel = (h: number) => `${h}h`;
 export const degLabel = (d: number) => (d === 0 ? '$0/MWh' : `$${d}/MWh`);
 
-/** Download a table as CSV (RFC 4180 quoting). */
-export function downloadCsv(filename: string, headers: string[], rows: (string | number | null)[][]) {
+/** A table as CSV text (RFC 4180 quoting). */
+export function csvText(headers: string[], rows: (string | number | null)[][]): string {
   const esc = (v: string | number | null) => {
     const s = v == null ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const text = [headers, ...rows].map((r) => r.map(esc).join(',')).join('\n') + '\n';
+  return [headers, ...rows].map((r) => r.map(esc).join(',')).join('\n') + '\n';
+}
+
+/** Download a table as CSV (RFC 4180 quoting). */
+export function downloadCsv(filename: string, headers: string[], rows: (string | number | null)[][]) {
+  const text = csvText(headers, rows);
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;

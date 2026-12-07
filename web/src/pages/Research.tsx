@@ -80,7 +80,7 @@ function useResearchData(index: IndexRun[] | null) {
   return { data, doc: base && 'doc' in base ? base.doc : null, error: base && 'error' in base ? base.error : null };
 }
 
-/** The finding number in the hash (`#/research?f=4`), kept in step with Back and Forward. */
+/** The finding number in the hash (`#/learn/findings?f=4`), kept in step with Back and Forward. */
 function useFinding(): number | null {
   const read = () => {
     const n = Number(hashParam(window.location.hash, 'f'));
@@ -182,7 +182,7 @@ function Overview({ data, sections, head }: { data: ResearchData; sections: Map<
                 </div>
                 <h3 className={classes.cardTitle}>{s.title}</h3>
                 <p className={classes.teaser} data-testid={`teaser-${f.n}`}>{f.teaser(data)}</p>
-                <a className={classes.read} href={`#/research?f=${f.n}`}>
+                <a className={classes.read} href={`#/learn/findings?f=${f.n}`}>
                   Read finding <span className={classes.sr}>{f.n}, {s.title}</span><span aria-hidden="true"> →</span>
                 </a>
               </li>
@@ -247,10 +247,10 @@ function Overview({ data, sections, head }: { data: ResearchData; sections: Map<
             <h3 id="leaves-title" className={classes.panelTitle}>What this model leaves out</h3>
             <p className={classes.panelText}>
               Forecast error in the perfect-foresight case, transmission and interconnection costs, and capacity fade. The base energy-only results leave out ancillary
-              services; <a href={`#/research?f=${ancN}`}>finding {ancN}</a> adds them as a separate screen, with limits.
+              services; <a href={`#/learn/findings?f=${ancN}`}>finding {ancN}</a> adds them as a separate screen, with limits.
             </p>
           </div>
-          <a className={classes.secondary} href="#/research/method">Full method <span aria-hidden="true">→</span></a>
+          <a className={classes.secondary} href="#/learn/method">Full method <span aria-hidden="true">→</span></a>
         </div>
       </section>
 
@@ -260,9 +260,7 @@ function Overview({ data, sections, head }: { data: ResearchData; sections: Map<
           Pick a location, year, duration and degradation cost and read the same run in detail.
         </p>
         <ul className={classes.explore}>
-          <li><a href="#/research/revenue">Revenue</a></li>
-          <li><a href="#/research/charging">Charging pattern</a></li>
-          <li><a href="#/research/reality">Reality check</a></li>
+          <li><a href="#/studio">Open Studio</a></li>
         </ul>
       </section>
     </div>
@@ -280,14 +278,14 @@ function Reader({ n, section, head }: { n: number; section: Section; head: React
   return (
     <article className={classes.page} aria-labelledby="finding-title" data-testid="reader">
       <div className={classes.readerTop}>
-        <a className={classes.back} href="#/research"><span aria-hidden="true">←</span> All {countWord(FINDINGS.length).toLowerCase()} findings</a>
+        <a className={classes.back} href="#/learn/findings"><span aria-hidden="true">←</span> All {countWord(FINDINGS.length).toLowerCase()} findings</a>
         <p className={classes.eyebrow}>Finding {pad(n)} · {topicLabel(def.topic)}</p>
         <h1 id="finding-title" ref={head} tabIndex={-1} className={classes.h1Reader}>{section.title}</h1>
       </div>
       <Markdown blocks={section.body} />
       <nav className={classes.pager} aria-label="Other findings">
-        {prev ? <a href={`#/research?f=${prev.n}`}><span aria-hidden="true">← </span>Finding {pad(prev.n)}</a> : <span />}
-        {next ? <a href={`#/research?f=${next.n}`}>Finding {pad(next.n)}<span aria-hidden="true"> →</span></a> : <span />}
+        {prev ? <a href={`#/learn/findings?f=${prev.n}`}><span aria-hidden="true">← </span>Finding {pad(prev.n)}</a> : <span />}
+        {next ? <a href={`#/learn/findings?f=${next.n}`}>Finding {pad(next.n)}<span aria-hidden="true"> →</span></a> : <span />}
       </nav>
     </article>
   );
