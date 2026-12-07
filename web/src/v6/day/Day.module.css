@@ -1,0 +1,56 @@
+.page { display: flex; flex-direction: column; gap: 20px; }
+.dateRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.dateField { width: 168px; }
+.spacer { flex: 1; }
+.lede { margin: 0; max-width: 46em; font-size: 16px; line-height: 1.55; color: var(--text); text-wrap: pretty; }
+.note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* Year strip: one thin cell per day. Colour is the day's revenue, mixed into the panel colour. */
+.stripWrap { overflow-x: auto; padding-bottom: 4px; }
+.strip { display: flex; height: 44px; min-width: 100%; width: max-content; }
+.cell {
+  flex: 1 1 0;
+  min-width: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: var(--line);
+  cursor: pointer;
+}
+.cell:hover { outline: 1px solid var(--text); outline-offset: -1px; }
+.cell:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; z-index: 1; }
+.cell[aria-current='date'] { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
+.cell[data-empty] { background: transparent; border-bottom: 1px dashed var(--line-2); cursor: default; }
+.months { display: flex; margin-top: 4px; min-width: 100%; width: max-content; font-size: 11px; color: var(--muted); }
+.months span { overflow: hidden; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chipsLabel { margin-right: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.chip {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+  border: 1px solid var(--line-2); border-radius: var(--r-pill, 999px);
+  font-size: 13px; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.chip:hover { background: var(--panel-hi); }
+.chip[aria-current='date'] { border-color: var(--text); font-weight: 600; }
+
+/* Chart with its readout beside it */
+.replay { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .replay { grid-template-columns: minmax(0, 1fr); } }
+.readout { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg, 16px); background: var(--panel); }
+@media (max-width: 900px) { .readout { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .readout { grid-template-columns: minmax(0, 1fr); } }
+.readTime { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.statLabel { font-size: 12px; color: var(--muted); }
+.statValue { font-size: 26px; font-weight: 650; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+.statHint { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.transport { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.scrubber { flex: 1; min-width: 0; accent-color: var(--chart-blue); height: var(--tap, 44px); }
+
+.compare { width: 100%; max-width: 520px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.compare th, .compare td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; }
+.compare th:first-child, .compare td:first-child { text-align: left; }
+.compare thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
+.compare tbody th { font-weight: 500; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; }
+.visuallyHidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
