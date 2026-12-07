@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadIndex, loadNodesFile, loadNodesManifest, loadPriceIndex, loadStack, loadStackIndex } from '../../data/loader';
 import type { IndexRun, NodesFile } from '../../data/types';
+import { listLocations } from '../../v6/prices';
 import type { StackFile, StackMode } from '../stack';
 import { EMPTY_DATA, type Settings, type SiteData } from './siteValue';
 import { parseNodesManifest, parseStackIndex } from './stackIndex';
@@ -21,7 +22,8 @@ export const REAL_SITE_SOURCE: SiteSource = {
   runs: loadIndex,
   stackIndex: loadStackIndex,
   stackFile: loadStack,
-  priceLocations: () => loadPriceIndex().then((p) => [...new Set(p.files.map((f) => f.location))]),
+  // Every location with a price file: the built-in ten and, when this build has them, every node (v6).
+  priceLocations: () => listLocations().then((l) => l.map((x) => x.code), () => loadPriceIndex().then((p) => [...new Set(p.files.map((f) => f.location))])),
 };
 
 type Base = Pick<SiteData, 'manifest' | 'runs' | 'stackKeys'> & { priceLocations: Set<string> };

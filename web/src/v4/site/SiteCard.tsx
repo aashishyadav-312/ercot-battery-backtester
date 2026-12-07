@@ -149,7 +149,7 @@ export function SiteCard({ pin, near, counts, county, city, source, initial, onS
             <button type="button" className={classes.action} onClick={() => window.print()}>Print</button>
           </div>
           {studioLoc && studioLoc !== nearList[0]?.code && (
-            <p className={classes.priced}>Studio opens {studioLoc}: it has price files for {base.priceLocations.size} locations, and this is the nearest one.</p>
+            <p className={classes.priced} data-testid="site-priced">{nearList[0]?.code} has no price file yet, so Studio opens {studioLoc}, the nearest place that does.</p>
           )}
           <p className={classes.status} role="status" data-testid="site-status">{status}</p>
           <SitePrint
