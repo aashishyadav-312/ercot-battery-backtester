@@ -20,3 +20,6 @@ dist/
 .DS_Store
 .vscode/
 .idea/
+
+# Price files for every node: a worktree of the data-prices branch (v6)
+.data-prices/
