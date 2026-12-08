@@ -27,6 +27,8 @@ const REBUILT = [
   'v4/dc/ModeSwitch.tsx',
   'v4/method/V4Method.tsx',
   'v4/learn/Screening.tsx',
+  'v6/sizing/BestLength.tsx',
+  'v6/sizing/RangeCard.tsx',
 ];
 
 describe('no hardcoded decimal numbers in rebuilt screens', () => {
