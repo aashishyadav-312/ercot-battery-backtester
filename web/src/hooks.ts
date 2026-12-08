@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useRun } from './state';
-import { findRun, loadContext, loadLocations, loadTexas, loadWalkthrough } from './data/loader';
+import { findRun, loadContext, loadLocations, loadWalkthrough } from './data/loader';
 import { weatherCity, weatherOn } from './data/context';
 import type { Walkthrough } from './data/types';
 
@@ -45,8 +45,6 @@ function useLoaded<T>(load: () => Promise<T>) {
 
 /** Settlement points with coordinates for the Map page (results/locations.json). */
 export const useLocations = () => useLoaded(loadLocations);
-/** Texas outline and counties for the Map page; only fetched when the Map page opens. */
-export const useTexas = () => useLoaded(loadTexas);
 
 /** Fleet, queue, weather and fuel-mix context (results/context.json). Cached by the loader; a failure only hides the context layers. */
 export const useContextData = () => useLoaded(loadContext);

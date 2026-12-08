@@ -8,12 +8,9 @@
 // Power is not part of the match: revenue per kW does not depend on it, so a preset at 250 MW is the 100 MW file with
 // its dollar figures scaled (scaleRun).
 
-import { hubOf } from './analytics';
 import { fmtDate } from './format';
-import type { IndexRun, NodeSelection, Run } from './types';
+import type { IndexRun, Run } from './types';
 import { PRECOMPUTED, fitRange, parseForm, precomputedKey, type Coverage, type CustomForm } from '../custom/params';
-
-export type Source = 'preset' | 'solved';
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
@@ -216,48 +213,4 @@ export function durationTradeoff(index: IndexRun[], location: string, year: numb
     const r = index.find((x) => x.location === location && x.year === year && x.duration_h === h && x.deg_cost_per_mwh === deg);
     return r ? [{ hours: h, pf: r.revenue_per_kw_year, perKwh: r.revenue_per_kw_year / h, da: r.da_rt_revenue_per_kw_year ?? null, annualized: r.annualized }] : [];
   });
-}
-
-export interface CompareRow {
-  location: string;
-  type: 'hub' | 'node';
-  pf: number;
-  da: number | null;
-  kept: number | null;
-  top10: number | null;
-  /** For a resource node: its hub (node_selection.json) and node revenue divided by that hub's, same year and settings. */
-  hub: string | null;
-  vsHub: number | null;
-  firstDay: string;
-  lastDay: string;
-  annualized: boolean;
-}
-
-/**
- * Every precomputed location for one year, duration and degradation cost, ranked by perfect-foresight revenue. Node vs
- * hub divides two detailed runs (the hub run uses ERCOT's archive prices), as finding 6 does; the Atlas divides by the
- * all-node run's hub rows instead (finding 9), so the two can differ in the second decimal.
- */
-export function compareRows(index: IndexRun[], nodes: NodeSelection | null, year: number, duration: number, deg: number): CompareRow[] {
-  const rows = index.filter((r) => r.year === year && r.duration_h === duration && r.deg_cost_per_mwh === deg && near(r.rte * 100, PRECOMPUTED.rtePct));
-  const byLoc = new Map(rows.map((r) => [r.location, r]));
-  return rows
-    .map((r) => {
-      const hub = r.location_type === 'node' ? hubOf(r.location, nodes ?? undefined) ?? null : null;
-      const h = hub ? byLoc.get(hub) : undefined;
-      return {
-        location: r.location,
-        type: r.location_type,
-        pf: r.revenue_per_kw_year,
-        da: r.da_rt_revenue_per_kw_year ?? null,
-        kept: r.capture_rate ?? null,
-        top10: r.top10_day_share,
-        hub,
-        vsHub: h ? r.revenue_per_kw_year / h.revenue_per_kw_year : null,
-        firstDay: r.first_day,
-        lastDay: r.last_day,
-        annualized: r.annualized,
-      };
-    })
-    .sort((a, b) => b.pf - a.pf);
 }

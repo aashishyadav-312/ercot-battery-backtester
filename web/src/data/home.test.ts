@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { VIEW_H, VIEW_W, buildHome, durationStory, headlinePct, heroComparison, mapDots, project, yearSpan, type Metric } from './home';
+import { VIEW_H, VIEW_W, buildHome, headlinePct, heroComparison, mapDots, project, yearSpan, type Metric } from './home';
 import type { IndexRun, NodesFile } from './types';
 
 // The real results files, so these tests fail if the page ever stops matching the data.
@@ -60,13 +60,6 @@ describe('buildHome', () => {
     expect(m.nPlaced + m.nUnplaced).toBe(m.nNodes);
   });
 
-  it('reads Houston revenue for every duration, and derives the per-kWh story', () => {
-    expect(m.durations.map((d) => d.pf)).toEqual(m.durations.map((d) => run('HB_HOUSTON', d.h).revenue_per_kw_year));
-    const s = durationStory(m);
-    expect(s.perKwh.map((d) => d.v)).toEqual(m.durations.map((d) => d.pf / d.h));
-    const [a, b] = m.durations.slice(-2);
-    expect(s.step!.revenue).toBeCloseTo(b.pf / a.pf - 1, 12);
-  });
 });
 
 describe('map', () => {

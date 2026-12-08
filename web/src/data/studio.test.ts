@@ -2,15 +2,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  applyPatch, compareRows, durationTradeoff, initialForm, money, monthlyBars, presetFor, presetGaps, resultKey, scaleRun, totals, yearRange,
+  applyPatch, durationTradeoff, initialForm, money, monthlyBars, presetFor, presetGaps, resultKey, scaleRun, totals, yearRange,
 } from './studio';
 import { FORM_DEFAULTS, type Coverage } from '../custom/params';
-import type { IndexRun, NodeSelection, Run } from './types';
+import type { IndexRun, Run } from './types';
 
 // Real results files, as the page loads them. Tests run from web/, so results/ is one level up.
 const read = <T,>(f: string): T => JSON.parse(readFileSync(resolve(process.cwd(), '../results', f), 'utf8'));
 const INDEX = read<{ runs: IndexRun[] }>('index.json').runs;
-const NODES = read<NodeSelection>('node_selection.json');
 const COVERAGE: Coverage[] = read<{ files: { location: string; year: number; rt_first_day: string; rt_last_day: string }[] }>('prices/index.json')
   .files.map((f) => ({ location: f.location, year: f.year, first: f.rt_first_day, last: f.rt_last_day }));
 const row = (loc: string, year: number, h: number, deg: number) =>
@@ -124,15 +123,4 @@ describe('charts', () => {
     }
   });
 
-  it('compares every location for the same battery, ranked, with node vs hub from the same detailed runs', () => {
-    const rows = compareRows(INDEX, NODES, 2025, 2, 10);
-    const want = INDEX.filter((r) => r.year === 2025 && r.duration_h === 2 && r.deg_cost_per_mwh === 10);
-    expect(rows).toHaveLength(want.length);
-    expect(rows.map((r) => r.pf)).toEqual([...want].map((r) => r.revenue_per_kw_year).sort((a, b) => b - a));
-    const russ = rows.find((r) => r.location === 'RUSSEKST_RN')!;
-    const hub = NODES.nodes.find((n) => n.location === 'RUSSEKST_RN')!.nearest_hub;
-    expect(russ.hub).toBe(hub);
-    expect(russ.vsHub).toBeCloseTo(row('RUSSEKST_RN', 2025, 2, 10).revenue_per_kw_year / row(hub, 2025, 2, 10).revenue_per_kw_year, 12);
-    expect(rows.find((r) => r.location === 'HB_WEST')!.vsHub).toBeNull();
-  });
 });

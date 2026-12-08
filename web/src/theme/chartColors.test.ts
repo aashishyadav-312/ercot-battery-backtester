@@ -30,7 +30,11 @@ const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/
 describe('chart colours come from tokens', () => {
   it('finds the chart components', () => {
     const names = named.map(([n]) => n);
-    for (const f of ['components/Chart.tsx', 'components/cards.tsx', 'components/realism.tsx', 'components/Ancillary.tsx', 'components/ContextSection.tsx', 'components/map/TexasMap.tsx', 'components/map/scale.ts', 'pages/Live.tsx', 'pages/Economics.tsx']) {
+    // Step 11 removed the retired Ancillary, ContextSection and map drawers; the v6 charts that replaced them are listed instead.
+    for (const f of [
+      'components/Chart.tsx', 'components/cards.tsx', 'components/realism.tsx', 'pages/Live.tsx', 'pages/Economics.tsx',
+      'v6/studio/Sections.tsx', 'v6/compare/CompareSection.tsx', 'v6/whatif/CumulativeBoth.tsx', 'v6/home/MiniCharts.tsx',
+    ]) {
       expect(names).toContain(f);
     }
   });

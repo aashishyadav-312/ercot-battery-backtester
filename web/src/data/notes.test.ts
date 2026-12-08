@@ -1,16 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { degNote, economicsVerdict, topNodeLine, yearNote } from './notes';
-import { mapLede, heroFor } from './hero';
+import { degNote, economicsVerdict, yearNote } from './notes';
+import { heroFor } from './hero';
 import { fmtDate } from './format';
 import { compute, DEFAULTS } from './economics';
-import type { IndexRun, LocationsFile } from './types';
+import type { IndexRun } from './types';
 
 // Tests run from web/, so results/ is one level up.
 const INDEX = (JSON.parse(readFileSync(resolve(process.cwd(), '../results/index.json'), 'utf8')) as { runs: IndexRun[] }).runs;
-const LOCS = (JSON.parse(readFileSync(resolve(process.cwd(), '../results/locations.json'), 'utf8')) as LocationsFile).locations;
-const hubOf = (c: string) => LOCS.find((l) => l.code === c)?.nearest_hub;
 
 describe('year note', () => {
   const partial = INDEX.filter((r) => r.annualized);
@@ -54,10 +52,5 @@ describe('study sites hero', () => {
     const ratio = Math.max(...rev) / Math.min(...rev);
     const h = heroFor('map', undefined, sel, INDEX)!;
     expect(h.plain).toBe(`Same battery, ${ratio.toFixed(1)}× the revenue. Location decides.`);
-  });
-  it('subhead names a node and its hub, or falls back to best and weakest', () => {
-    const line = mapLede(sel, INDEX, hubOf)!;
-    expect(line).toMatch(/earned \$[\d,]+\/kW-yr/);
-    expect(topNodeLine(rows, () => null)).toBeNull();
   });
 });

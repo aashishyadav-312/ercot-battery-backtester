@@ -9,7 +9,6 @@ const REBUILT = [
   'pages/Home.tsx',
   'pages/HomeV5.tsx',
   'v5/siteTarget.ts',
-  'v5/advanced.ts',
   'v5/tcos.ts',
   'v5/TcosBlock.tsx',
   'v5/site/SiteReport.tsx',

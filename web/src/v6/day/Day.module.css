@@ -53,4 +53,3 @@
 .compare thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
 .compare tbody th { font-weight: 500; }
 .links { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; }
-.visuallyHidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

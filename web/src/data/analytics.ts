@@ -1,5 +1,5 @@
 import dataNotes from './data-notes.json';
-import type { IndexRun, NodeSelection, Run } from './types';
+import type { IndexRun, Run } from './types';
 
 export const TOP_DAY_WARN = 0.2;
 
@@ -25,11 +25,6 @@ const NOTES: Record<string, Record<string, string>> = dataNotes.notes;
 export const dataNote = (location: string, year: number): string | undefined => NOTES[location]?.[String(year)];
 
 export const kw = (run: Run) => run.meta.power_mw * 1000;
-
-export function hubOf(location: string, sel: NodeSelection | undefined): string | undefined {
-  if (location.startsWith('HB_')) return location;
-  return sel?.nodes.find((n) => n.location === location)?.nearest_hub;
-}
 
 export function locationGroups(index: IndexRun[]) {
   const hubs = new Set<string>();

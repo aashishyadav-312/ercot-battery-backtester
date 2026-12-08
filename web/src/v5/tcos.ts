@@ -8,9 +8,6 @@ export { TCOS_LABEL } from '../v4/revenueSource';
 export const TCOS_SHORT: Record<Tcos, string> = { '4cp': '4CP', '12cp': '12CP' };
 export const TCOS_ORDER: Tcos[] = ['4cp', '12cp'];
 
-/** `tcos=12cp` means 12CP; anything else, or nothing, is 4CP. */
-export const parseTcos = (v: string | null | undefined): Tcos => (v === '12cp' ? '12cp' : '4cp');
-
 export const outcomeOf = (c: TwelveCpComparison, t: Tcos): CpOutcome => (t === '12cp' ? c.twelveCp : c.fourCp);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

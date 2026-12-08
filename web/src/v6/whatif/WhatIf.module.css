@@ -30,9 +30,6 @@
 .chip[data-dir='down'] { color: var(--down); border-color: currentColor; }
 .chip[data-dir='up'] { color: var(--mint-text); border-color: currentColor; }
 
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; }
-.pair > :first-child { min-width: 0; }
-
 .menuWrap { position: relative; }
 .menu {
   position: absolute; z-index: 20; top: calc(100% + 6px); right: 0;

@@ -119,8 +119,8 @@ cd web && npx vitest run src/custom   # highs-js port + parity test
 - **Solver:** [web/src/custom/dispatch.ts](web/src/custom/dispatch.ts) ports `optimize_day` to
   [highs-js](https://github.com/lovasoa/highs-js), including the MILP fallback (0.01% gap, 10 s limit). highs-js 1.15.4
   bundles HiGHS 1.15.1, the same version `highspy` uses here, and the model is passed in PuLP's column and row order.
-  [runner.ts](web/src/custom/runner.ts) ports `run_year`, `run_da_schedule` and the metrics; it runs in a Web Worker
-  ([worker.ts](web/src/custom/worker.ts)) and reports progress after each month. Energy only: no ancillary services yet.
+  [runner.ts](web/src/custom/runner.ts) ports `run_year`, `run_da_schedule` and the metrics; it runs on a pool of Web Workers
+  ([web/src/v6/solve/pool.ts](web/src/v6/solve/pool.ts), [worker.ts](web/src/v6/solve/worker.ts)), one month per task. Energy only: no ancillary services yet.
 - **Parity:** [parity.test.ts](web/src/custom/parity.test.ts) runs three full years (HB_HOUSTON 2025 2h $10/MWh;
   HB_PAN 2024 1h $0, the run with the most MILP-fallback days; RUSSEKST_RN 2025 4h $10) plus a MILP-fallback day and both
   2025 DST days (92 and 100 intervals), and requires every metric within 0.5% of Python on the same files.

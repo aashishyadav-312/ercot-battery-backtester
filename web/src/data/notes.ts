@@ -3,7 +3,6 @@
 import type { IndexRun } from './types';
 import type { Outputs } from './economics';
 import { fmtDate, usd } from './format';
-import { locFull } from './site';
 
 /** "2026 = Jan 1, 2026 to Mar 14, 2026, scaled to a full year. Updated monthly." for a partial year; null for a full one. */
 export function yearNote(index: IndexRun[] | null, year: number): string | null {
@@ -31,19 +30,4 @@ export function economicsVerdict(out: Outputs, ctx: { source?: 'energy' | 'stack
     return `At these inputs, ${what} does not pay back the battery (${npv}). Try a lower installed cost or add a tax credit.${next}`;
   }
   return `At these inputs, ${what} pays back the battery (${npv}). Raise the installed cost or the haircut to see where that stops.`;
-}
-
-/** Study sites subhead: the best node among the study sites and the hub it sits in, both for the chosen scenario. */
-export function topNodeLine(
-  rows: IndexRun[], hubOf: (code: string) => string | null | undefined,
-): string | null {
-  const nodes = rows.filter((r) => r.location_type === 'node').sort((a, b) => b.revenue_per_kw_year - a.revenue_per_kw_year);
-  for (const n of nodes) {
-    const hub = hubOf(n.location);
-    const h = hub ? rows.find((r) => r.location === hub) : undefined;
-    if (h) {
-      return `${locFull(n.location)} earned ${usd(n.revenue_per_kw_year, 0)}/kW-yr; its hub, ${locFull(h.location)}, earned ${usd(h.revenue_per_kw_year, 0)}/kW-yr.`;
-    }
-  }
-  return null;
 }

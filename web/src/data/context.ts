@@ -100,7 +100,3 @@ export function avgShareByHour(grid: (number | null)[][], months: number[]): (nu
 // ------------------------------------------------------------ interconnection queue
 /** Match key for county names: us-atlas writes "McLennan", the ERCOT report "Mclennan". */
 export const countyKey = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
-
-export function queueByKey(counties: Record<string, QueueCounty>): Map<string, QueueCounty & { name: string }> {
-  return new Map(Object.entries(counties).map(([name, c]) => [countyKey(name), { ...c, name }]));
-}

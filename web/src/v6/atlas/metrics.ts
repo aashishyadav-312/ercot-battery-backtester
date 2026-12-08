@@ -1,6 +1,6 @@
 // The Atlas metric menu: what each option measures, how a node's value is read, and how it is written. Pure functions, so the
 // tests can rebuild every figure on the map from the same files the page loads.
-import { MONTHS, pct, usd } from '../../data/format';
+import { pct, usd } from '../../data/format';
 import { TERMS } from '../../copy/terms';
 import { project, type MapDot, type Tier } from '../../data/home';
 import { ratioOf } from '../../data/atlas';
@@ -75,15 +75,6 @@ export function fmtValue(id: AtlasMetric, v: number | null | undefined): string 
     case 'vsHub': return `${v.toFixed(2)}x`;
     case 'mean': case 'vol': return usd(v, 1);
   }
-}
-
-export const monthName = (m: number) => MONTHS[m];
-
-/** What the dots are sized and shaded by, in words, for the labels. */
-export function describe(id: AtlasMetric, month: number | null, stackOn: boolean): string {
-  const d = metricDef(id);
-  const base = stackOn ? 'full stack revenue' : d.label.toLowerCase();
-  return month != null && d.monthly ? `${base} in ${MONTHS[month]}` : base;
 }
 
 // ------------------------------------------------------------ dots

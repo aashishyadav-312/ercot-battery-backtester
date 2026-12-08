@@ -78,9 +78,6 @@ export function rankingDurations(index: IndexRun[], year: number, deg: number): 
   return DURATIONS.filter((h) => HUBS.every((c) => index.some((r) => r.location === c && r.year === year && r.duration_h === h && r.deg_cost_per_mwh === deg)));
 }
 
-/** True when the year is year to date only (its revenue is scaled up to 365 days). */
-export const isPartialYear = (index: IndexRun[], year: number): boolean => index.some((r) => r.year === year && r.annualized);
-
 /** Hubs ranked by the chosen plan, highest first. A plan with no day-ahead figure ranks last. */
 export function hubRanking(index: IndexRun[], year: number, durationH: number, deg: number, strategy: RankStrategy, rtePct: number): RankRow[] {
   const rows: RankRow[] = [];
