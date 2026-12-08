@@ -12,13 +12,19 @@ import { usd } from '../data/format';
 import { setDcCase } from '../v4/dc/dcCase';
 
 vi.mock('../v4/flag', () => ({ V4: true }));
-let duration = 2; // the selection bar's duration
-vi.mock('../state', () => ({ useApp: () => ({ sel: { location: 'HB_HOUSTON', duration, year: 2025, deg: 10 } }) }));
+// v6 Step 9: the scenario comes from the address (ScenarioBar) and its revenue from v6/sizing/runs, mocked here with the same row.
+vi.mock('../state', () => ({ useApp: () => ({ index: [] }) }));
 const ENERGY = 20; // $/kW-yr, low enough that NPV is negative at the default cost
-const ROW = { location: 'HB_HOUSTON', duration_h: 2, revenue_per_kw_year: ENERGY, da_rt_revenue_per_kw_year: 10, cycles_per_year: 300, annualized: false };
-vi.mock('../hooks', () => ({ useSelectedRun: () => ({ row: ROW, run: { metrics: { da_cycles_per_year: 250 } } }) }));
+const REVENUE = { pf: ENERGY, da: 10, cyclesPf: 300, cyclesDa: 250, annualized: false, first: '2025-01-01', last: '2025-12-31' };
+vi.mock('../v6/sizing/runs', () => ({
+  SOLVE_POWER_MW: 100,
+  useCoverage: () => [{ location: 'HB_HOUSTON', year: 2025, first: '2025-01-01', last: '2025-12-31' }],
+  useScenarioRevenue: () => ({ status: 'done', progress: 1, stale: false, source: 'preset', revenue: REVENUE }),
+  useRuns: (list: unknown[] | null) => ({ results: (list ?? []).map(() => REVENUE), done: list?.length ?? 0, total: list?.length ?? 0, running: false }),
+}));
+vi.mock('../v6/scenario/ScenarioBar', () => ({ ScenarioBar: () => null }));
 vi.mock('./RunHeader', () => ({ PageHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, RunStatus: () => null }));
-vi.mock('../components/Chart', () => ({ Chart: () => null, axisBase: () => ({}), tooltipBase: () => ({}) }));
+vi.mock('../components/Chart', () => ({ Chart: () => null, axisBase: () => ({}), tooltipBase: () => ({}), legendBase: () => ({}) }));
 vi.mock('../components/Info', () => ({ Info: () => null }));
 
 let stackAvailable = true;
@@ -42,7 +48,7 @@ beforeAll(() => {
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
   window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
 });
-beforeEach(() => { duration = 2; stackAvailable = true; setDcCase(null); window.history.replaceState(null, '', HASH); });
+beforeEach(() => { stackAvailable = true; setDcCase(null); window.history.replaceState(null, '', HASH); });
 afterEach(cleanup);
 
 describe('Revenue pill', () => {
@@ -135,9 +141,11 @@ describe('Data Center site', () => {
     window.history.replaceState(null, '', `${HASH}&rev=dc&dc=88.5&dcd=4`);
     const { rerender } = wrap();
     await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(88.5, 4), 0)}/kW`));
-    duration = 1; // the user picks another duration in the selection bar
-    rerender(<MantineProvider><Economics /></MantineProvider>); // a new element, so React renders again
-    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(ENERGY), 0)}/kW`));
+    // The user picks another duration in the scenario bar, which writes the address.
+    window.history.replaceState(null, '', HASH.replace('dur=2', 'dur=1') + '&rev=dc&dc=88.5&dcd=4');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    rerender(<MantineProvider><Economics /></MantineProvider>);
+    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(ENERGY, 1), 0)}/kW`)); // back on Energy, costed at the new 1 h
     expect(window.location.hash).not.toContain('rev=dc');
     expect(window.location.hash).not.toContain('dcd');
     expect((screen.getByLabelText('Energy') as HTMLInputElement).checked).toBe(true);
