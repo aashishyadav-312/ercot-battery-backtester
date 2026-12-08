@@ -60,6 +60,12 @@ describe('ScenarioBar text', () => {
   it('shows the dates of a part year', () => {
     expect(scenarioSummary({ ...FORM_DEFAULTS, startDate: '2025-06-01', endDate: '2025-08-31' })).toContain('2025-06-01 to 2025-08-31');
   });
+  it('says a whole year is year to date when its prices stop early', () => {
+    const f = { ...FORM_DEFAULTS, startDate: '2026-01-01', endDate: '2026-12-31' };
+    expect(scenarioSummary(f, '2026-12-05')).toContain('2026 YTD, to 2026-12-05');
+    expect(scenarioSummary(f, '2026-12-31')).toContain(' · 2026 · ');
+    expect(scenarioSummary(f)).toContain(' · 2026 · ');
+  });
   it('offers the years a place has, newest first, and always the current one', () => {
     expect(yearChoices([2024, 2025], 2025)).toEqual([2025, 2024]);
     expect(yearChoices(undefined, 2025)).toEqual([2025]);

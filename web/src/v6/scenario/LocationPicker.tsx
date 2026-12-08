@@ -12,6 +12,8 @@ const SHOWN = 80;
 interface Props {
   value: string;
   onChange: (code: string) => void;
+  /** Shown while no location is picked. */
+  placeholder?: string;
   label?: string;
   size?: 'xs' | 'sm' | 'md';
   w?: number | string;
@@ -23,7 +25,7 @@ interface Props {
  * Searchable list of every location from `listLocations()`: Hubs, Load zones, Nodes. Each row shows the load zone and county where
  * they are known. Type a code, a zone or a county to filter.
  */
-export function LocationPicker({ value, onChange, label = 'Location', size = 'sm', w, locations }: Props) {
+export function LocationPicker({ value, onChange, label = 'Location', size = 'sm', w, locations, placeholder }: Props) {
   const loaded = useCatalog();
   const list = locations ?? loaded;
   const byCode = useMemo(() => new Map((list ?? []).map((l) => [l.code, l])), [list]);
@@ -39,7 +41,7 @@ export function LocationPicker({ value, onChange, label = 'Location', size = 'sm
 
   return (
     <Select
-      size={size} w={w} label={label} aria-label={label} searchable allowDeselect={false} limit={SHOWN}
+      size={size} w={w} label={label} aria-label={label} placeholder={placeholder} searchable allowDeselect={false} limit={SHOWN}
       comboboxProps={{ withinPortal: true }}
       data={data} value={value || null} onChange={(v) => v && onChange(v)}
       nothingFoundMessage={list ? 'No location matches' : 'Loading locations'}

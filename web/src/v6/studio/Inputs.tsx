@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 import { NumberInput, TextInput } from '@mantine/core';
 import { fmtDate } from '../../data/format';
 import { INPUT_STEP, presetGaps, pricesEnd, yearRange } from '../../data/studio';
-import { degNote, yearNote } from '../../data/notes';
+import { degNote } from '../../data/notes';
 import type { IndexRun } from '../../data/types';
 import { FORM_DEFAULTS, LIMITS, PRECOMPUTED, type Coverage, type CustomForm } from '../../custom/params';
 import { revealFocused } from '../../shell/panelScroll';
 import { LocationPicker } from '../scenario/LocationPicker';
 import { ScenarioLink } from '../scenario/ScenarioLink';
 import { Choice, Num } from './parts';
-import { yearsOf, type Example } from './model';
+import { isPartYear, yearsOf, type Example } from './model';
 import classes from '../../pages/Studio.module.css';
 
 /** A number field and a slider that edit one value, with the same bounds. */
@@ -77,9 +77,13 @@ export function Inputs({ form, coverage, index, set, preset, examples, children 
         <span className={classes.label}>Year</span>
         <Choice
           label="Year" name="year" value={year} onPick={(y) => { const r = yearRange(form.location, y, index, coverage); if (r) set(r); }}
-          options={years.map((y) => ({ value: y, label: String(y) }))}
+          options={years.map((y) => ({ value: y, label: isPartYear(form.location, y, coverage) ? `${y} YTD` : String(y) }))}
         />
-        {yearNote(index, year) && <p className={classes.hint} data-testid="year-note">{yearNote(index, year)}</p>}
+        {cov && isPartYear(form.location, year, coverage) && (
+          <p className={classes.hint} data-testid="year-note">
+            {year} is year to date: prices for {form.location} run to {fmtDate(cov.last)}. A part year is scaled to 365 days.
+          </p>
+        )}
       </div>
 
       <div className={classes.dates}>

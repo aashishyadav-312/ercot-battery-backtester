@@ -71,7 +71,7 @@ export function CompareSection({ form, cmp, whatIf, coverage, mainRun, onRemove,
       legend: { ...legendBase(t), data: ready.map(label) },
       tooltip: { ...tooltipBase(t), trigger: 'axis' },
       xAxis: { type: 'category', data: axis.map(axisLabel), boundaryGap: false, ...axisBase(t), splitLine: { show: false } },
-      yAxis: { type: 'value', ...axisBase(t), axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' }, name: '$/kW', nameGap: 8 },
+      yAxis: { type: 'value', ...axisBase(t), axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' }, name: '$/kW', nameGap: 14 },
       series: ready.map((x, i) => ({
         name: label(x), type: 'line', showSymbol: axis.length < 20, symbolSize: 6, connectNulls: true,
         lineStyle: { width: x.main ? 3 : 2, color: colors[i % colors.length] }, itemStyle: { color: colors[i % colors.length] },

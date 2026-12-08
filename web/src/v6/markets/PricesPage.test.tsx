@@ -29,6 +29,7 @@ const loadPrices = vi.fn(async (code: string, _year: number) => {
 });
 vi.mock('../prices', () => ({
   loadPrices: (code: string, year: number) => loadPrices(code, year),
+  loadNodesIndex: async () => null,
   listLocations: async () => [
     { code: 'HB_NORTH', kind: 'hub', years: [2025], builtIn: true },
     { code: 'HB_WEST', kind: 'hub', years: [2025], builtIn: true },

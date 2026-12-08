@@ -34,6 +34,12 @@ export function buildCoverage(builtIn: PriceIndex, nodes: NodesIndex | null): Co
 export const yearsOf = (location: string, coverage: Coverage[]): number[] =>
   coverage.filter((c) => c.location === location).map((c) => c.year).sort((a, b) => a - b);
 
+/** True when a location's prices for a year stop before December 31: a year to date, whose figures are scaled to 365 days. */
+export function isPartYear(location: string, year: number, coverage: Coverage[]): boolean {
+  const c = coverage.find((x) => x.location === location && x.year === year);
+  return !!c && c.last < `${year}-12-31`;
+}
+
 /* ------------------------------------------------------------------ address */
 
 /** Parameters the scenario owns; every other parameter in the address (`date`, `b`, `mode`) is left as it is. */

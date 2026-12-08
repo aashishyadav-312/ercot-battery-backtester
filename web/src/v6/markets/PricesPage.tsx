@@ -173,7 +173,7 @@ function computeStats(g: PriceGrids, durationH: number) {
 function SecondLocation({ location, b }: { location: string; b: string | null }) {
   return (
     <Group gap="sm" align="flex-end" wrap="wrap" data-testid="second-location">
-      <LocationPicker label="Compare with" value={b ?? ''} onChange={(code) => writeParam('b', code)} w={280} />
+      <LocationPicker label="Compare with" placeholder="Search a hub, zone or node" value={b ?? ''} onChange={(code) => writeParam('b', code)} w={280} />
       {b && <Button variant="default" size="sm" onClick={() => writeParam('b', '')} style={{ minHeight: 'var(--tap)' }}>Clear comparison</Button>}
       {!b && <Text size="sm" c="dimmed" maw={420}>Pick a second location to see how far {location} sits above or below it.</Text>}
     </Group>

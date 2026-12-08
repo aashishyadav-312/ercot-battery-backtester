@@ -88,7 +88,7 @@ export function TotalsCard({ run, powerMw, chips }: { run: Run; powerMw: number;
   );
 }
 
-export function DurationCard({ index, form, onPick }: { index: IndexRun[]; form: CustomForm; onPick: (h: number) => void }) {
+export function DurationCard({ index, form, onPick, whatIf = false }: { index: IndexRun[]; form: CustomForm; onPick: (h: number) => void; whatIf?: boolean }) {
   const year = Number(form.startDate.slice(0, 4));
   const deg = nearest(form.degCost, PRECOMPUTED.degs);
   const rows = durationTradeoff(index, form.location, year, deg);
@@ -114,6 +114,7 @@ export function DurationCard({ index, form, onPick }: { index: IndexRun[]; form:
       <p className={classes.small}>
         Longer batteries earn more per kW and less per kWh of storage. Pick a row to load it.
         {differs && ` These rows are the precomputed runs (${PRECOMPUTED.rtePct}% round trip, empty start, ${usd(deg, 0)}/MWh), not your other inputs.`}
+        {whatIf && ' They are on the real prices, without the what-if.'}
       </p>
     </section>
   );

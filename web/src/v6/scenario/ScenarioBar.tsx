@@ -4,13 +4,18 @@ import { LIMITS, type CustomForm } from '../../custom/params';
 import { LocationPicker } from './LocationPicker';
 import { useCatalog } from './catalog';
 import { useScenario } from './useScenario';
+import { useCoverage } from './useCoverage';
 import classes from './ScenarioBar.module.css';
 
-/** "HB_WEST · 2025 · 100 MW / 2 h · 85% · $10/MWh". A partial year shows its dates instead of the year. */
-export function scenarioSummary(f: CustomForm): string {
+/**
+ * "HB_WEST · 2025 · 100 MW / 2 h · 85% · $10/MWh". A part of a year shows its dates instead of the year, and a whole year whose
+ * prices stop early (`last`, the last day with prices) says it is year to date.
+ */
+export function scenarioSummary(f: CustomForm, last?: string): string {
   const year = f.startDate.slice(0, 4);
   const full = f.startDate === `${year}-01-01` && f.endDate === `${year}-12-31`;
-  return [f.location, full ? year : `${f.startDate} to ${f.endDate}`, `${f.powerMw} MW / ${f.durationH} h`, `${f.rtePct}%`, `$${f.degCost}/MWh`].join(' · ');
+  const period = !full ? `${f.startDate} to ${f.endDate}` : last && last < f.endDate ? `${year} YTD, to ${last}` : year;
+  return [f.location, period, `${f.powerMw} MW / ${f.durationH} h`, `${f.rtePct}%`, `$${f.degCost}/MWh`].join(' · ');
 }
 
 /** Years to offer for a location, newest first; the scenario's own year is always among them. */
@@ -27,6 +32,8 @@ const num = (v: string | number, fallback: number) => (typeof v === 'number' && 
 export function ScenarioBar() {
   const { form, set } = useScenario();
   const catalog = useCatalog();
+  const coverage = useCoverage();
+  const last = coverage?.find((c) => c.location === form.location && c.year === Number(form.startDate.slice(0, 4)))?.last;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(form);
   const year = Number(draft.startDate.slice(0, 4));
@@ -46,7 +53,7 @@ export function ScenarioBar() {
 
   return (
     <div className={classes.bar} data-testid="scenario-bar">
-      <span className={classes.summary}>{scenarioSummary(form)}</span>
+      <span className={classes.summary}>{scenarioSummary(form, last)}</span>
       <Popover opened={open} onChange={setOpen} position="bottom-end" width={320} trapFocus withArrow shadow="md">
         <Popover.Target>
           <Button variant="default" size="sm" onClick={toggle} aria-expanded={open} aria-haspopup="dialog" className={classes.edit}>Edit</Button>

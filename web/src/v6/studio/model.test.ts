@@ -5,7 +5,7 @@ import type { PriceIndex } from '../../data/loader';
 import type { IndexRun, NodesFile, Run } from '../../data/types';
 import { FORM_DEFAULTS, parseForm, type Coverage } from '../../custom/params';
 import type { NodesIndex } from '../prices';
-import { SECTIONS, buildCoverage, calendarCells, dayHref, exampleChips, headline, studioQuery, yearsOf } from './model';
+import { SECTIONS, buildCoverage, calendarCells, dayHref, exampleChips, headline, isPartYear, studioQuery, yearsOf } from './model';
 
 const RESULTS = resolve(process.cwd(), '../results');
 const read = <T,>(f: string): T => JSON.parse(readFileSync(resolve(RESULTS, f), 'utf8'));
@@ -37,6 +37,18 @@ describe('coverage', () => {
       { location: 'KEECHI_U1', year: 2026, first: '2026-01-01', last: '2026-10-24' },
     ]);
     expect(yearsOf('KEECHI_U1', c)).toEqual([2025, 2026]);
+  });
+});
+
+describe('year to date', () => {
+  const cov: Coverage[] = [
+    { location: 'A_RN', year: 2025, first: '2025-01-01', last: '2025-12-31' },
+    { location: 'A_RN', year: 2026, first: '2026-01-01', last: '2026-12-05' },
+  ];
+  it('marks a year whose prices stop before December 31', () => {
+    expect(isPartYear('A_RN', 2026, cov)).toBe(true);
+    expect(isPartYear('A_RN', 2025, cov)).toBe(false);
+    expect(isPartYear('B_RN', 2026, cov)).toBe(false);
   });
 });
 

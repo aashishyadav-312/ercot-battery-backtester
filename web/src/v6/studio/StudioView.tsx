@@ -202,7 +202,7 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
           {view && display ? (
             <div className={classes.sections} data-stale={dimmed || undefined} aria-busy={running || undefined} data-testid="results">
               <Results
-                run={view} base={baseRun} form={display.form} index={index} query={query}
+                run={view} base={baseRun} whatIf={whatIfOn} form={display.form} index={index} query={query}
                 onDuration={(durationH) => set({ durationH })} onStrategy={(strategy) => set({ strategy })}
               />
             </div>

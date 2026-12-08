@@ -34,12 +34,13 @@ function Section({ id, title, sub, children }: { id: SectionId; title: string; s
   );
 }
 
-/** The sentence at the top of the page, with its one figure in the accent colour. */
-function Headline({ run, form }: { run: Run; form: CustomForm }) {
+/** The sentence at the top of the page, with its one figure in the accent colour. Under a what-if it says so first. */
+function Headline({ run, form, whatIf }: { run: Run; form: CustomForm; whatIf: boolean }) {
   const h = headline(run, form);
   if (!h) return null;
   return (
     <p className={classes.headline} data-testid="headline">
+      {whatIf && 'What-if: '}
       {h.parts.map((p, i) => (typeof p === 'string' ? <Fragment key={i}>{p}</Fragment> : <span key={i} className={classes.headlineEm}>{p.em}</span>))}
     </p>
   );
@@ -63,7 +64,7 @@ function MonthsCard({ run, base }: { run: Run; base?: Run }) {
         `<b>${MONTHS[months[ps[0].dataIndex] - 1]}</b>` + ps.map((p) => `<br/>${p.seriesName}: ${p.value == null ? 'no days' : `${usd(p.value, 2)} per kW`}`).join(''),
     },
     xAxis: { type: 'category', data: months.map((m) => MONTHS[m - 1].slice(0, 3)), ...axisBase(t) },
-    yAxis: { type: 'value', ...axisBase(t), axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' }, name: '$/kW', nameGap: 8 },
+    yAxis: { type: 'value', ...axisBase(t), axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' }, name: '$/kW', nameGap: 14 },
     series: [
       { name: tag + TERMS.perfectForesight.label, type: 'bar', barMaxWidth: 22, itemStyle: { color: t.foresight, borderRadius: [4, 4, 0, 0] }, data: pf.map((b) => b.value) },
       { name: tag + TERMS.dayAheadPlan.label, type: 'bar', barMaxWidth: 22, itemStyle: { color: t.plan, borderRadius: [4, 4, 0, 0] }, data: da.map((b) => b.value) },
@@ -164,7 +165,7 @@ function CalendarCard({ run, form, query }: { run: Run; form: CustomForm; query:
 
 /* ------------------------------------------------------------------ stack */
 
-function StackSection({ form, onStrategy }: { form: CustomForm; onStrategy: (s: 'pf' | 'da') => void }) {
+function StackSection({ form, whatIf, onStrategy }: { form: CustomForm; whatIf: boolean; onStrategy: (s: 'pf' | 'da') => void }) {
   const year = formYear(form);
   const mode = stackModeOf(form.strategy);
   const { set, loading } = useStackSet(form.durationH, year ? [year] : [], V4);
@@ -177,6 +178,7 @@ function StackSection({ form, onStrategy }: { form: CustomForm; onStrategy: (s: 
           options={[{ value: 'pf', label: TERMS.perfectForesight.label }, { value: 'da', label: TERMS.dayAheadPlan.label }]}
         />
       </div>
+      {whatIf && <p className={classes.small} data-testid="stack-whatif">The stack is precomputed on the real prices. The what-if does not change it.</p>}
       {loading ? <p className={classes.small}>Loading the revenue stack…</p>
         : row ? <StackNote form={form} />
         : <p className={classes.small} data-testid="stack-none">The revenue stack is precomputed for hubs and for all nodes in the years on file, not for this location and year.</p>}
@@ -186,18 +188,19 @@ function StackSection({ form, onStrategy }: { form: CustomForm; onStrategy: (s: 
 
 /* ------------------------------------------------------------------ all sections */
 
-export function Results({ run, base, form, index, query, onDuration, onStrategy }: {
+export function Results({ run, base, whatIf = false, form, index, query, onDuration, onStrategy }: {
   run: Run; /** The base run, while a what-if is on and both have finished. */ base?: Run;
+  /** True while a what-if is on (the base run may still be on its way). */ whatIf?: boolean;
   form: CustomForm; index: IndexRun[]; query: string; onDuration: (h: number) => void; onStrategy: (s: 'pf' | 'da') => void;
 }) {
   const chips = useMemo(() => kpiChips(run, base), [run, base]);
   return (
     <>
       <Section id="summary" title="Summary" sub="What this battery would have earned, and how it operated.">
-        <Headline run={run} form={form} />
+        <Headline run={run} form={form} whatIf={whatIf} />
         <TotalsCard run={run} powerMw={form.powerMw} chips={chips} />
         <OperatedCard run={run} chips={chips} />
-        <DurationCard index={index} form={form} onPick={onDuration} />
+        <DurationCard index={index} form={form} onPick={onDuration} whatIf={whatIf} />
         <DataQuality run={run} />
         <p className={classes.small}>
           Price-taking battery, energy arbitrage only: no ancillary services, and forecast error only in the day-ahead strategy.
@@ -224,7 +227,7 @@ export function Results({ run, base, form, index, query, onDuration, onStrategy 
         <MonthlyRealismCard run={run} />
       </Section>
       <Section id="stack" title="Stack" sub="Energy plus ancillary services, from the precomputed stack files.">
-        <StackSection form={form} onStrategy={onStrategy} />
+        <StackSection form={form} whatIf={whatIf} onStrategy={onStrategy} />
       </Section>
     </>
   );

@@ -1,7 +1,7 @@
 // Studio > Day (#/studio/day): replay one day of the scenario. A year strip to pick the day, then the day's prices, what the
 // battery does and its state of charge on one time axis, with a cursor that plays across the day or follows a scrubber.
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, SegmentedControl, Skeleton, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Anchor, Button, SegmentedControl, Skeleton, Stack, Text, TextInput } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
 import { toParams } from '../../custom/params';
 import { fmtDate, num, usd } from '../../data/format';
@@ -204,8 +204,8 @@ export default function DayPage() {
       )}
 
       <nav className={classes.links} aria-label="Related pages">
-        <ScenarioLink page="studio">Open the year in Studio</ScenarioLink>
-        <ScenarioLink page="prices">Prices for this location</ScenarioLink>
+        <Anchor component={ScenarioLink} page="studio">Open the year in Studio</Anchor>
+        <Anchor component={ScenarioLink} page="prices">Prices for this location</Anchor>
       </nav>
     </div>
   );
