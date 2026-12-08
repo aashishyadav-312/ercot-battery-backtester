@@ -57,14 +57,14 @@ export default function Method() {
       <PageHeader title="Method">
         <Text size="lg" c="dimmed" maw={680} lh={1.5}>
           What the model does, what it assumes and what it leaves out. Every number on the other pages comes from the committed
-          JSON files in <code>results/</code>.
+          files in <code>results/</code>, or is solved in your browser from ERCOT price files with the same model.
         </Text>
       </PageHeader>
 
       <Section title="What the model does">
         <Text size="sm">
           It models one battery, one day at a time. For each 15-minute interval, a linear program picks how much to charge and
-          discharge to maximise revenue. The battery starts and ends every day empty.
+          discharge to maximise revenue. Each day starts and ends at the same charge: empty in the precomputed runs, your choice in Studio.
         </Text>
       </Section>
 
@@ -91,19 +91,27 @@ export default function Method() {
         </Text>
         <Text size="sm">
           <b>{TERMS.dayAheadPlan.label}</b> plans the day on day-ahead prices and is paid at real-time prices. It is closer to what
-          an operator can do. The {link('Reality check', 'realism')} page compares the two.
+          an operator can do. Studio’s Plan vs perfect section compares the two.
         </Text>
       </Section>
 
       {V4 && <Suspense fallback={<Text size="sm" c="dimmed">Loading the stack and Data Center method…</Text>}><V4Method /></Suspense>}
       {V5 && <Suspense fallback={<Text size="sm" c="dimmed">Loading the 12CP and storage method…</Text>}><V5Method /></Suspense>}
 
+      <Section title="What-ifs and ranges">
+        <Text size="sm">
+          Studio can scale each day’s price spread, remove the best days or run your own prices. Economics can show the range
+          across past years. Each one re-runs past prices and sits beside the unchanged result: a what-if, never a forecast.
+          The Technical notes give the exact rules.
+        </Text>
+      </Section>
+
       <Section title="What it leaves out">
         <List size="sm" spacing={4}>
           <List.Item>Forecast error beyond the day-ahead plan.</List.Item>
           <List.Item>Ancillary services in the base results. A separate screen adds them; see {link('Findings', 'research')}.</List.Item>
           <List.Item>Transmission and interconnection costs.</List.Item>
-          <List.Item>Capacity fade. Degradation is a flat cost per MWh discharged.</List.Item>
+          <List.Item>Capacity fade in the backtest. Degradation is a flat cost per MWh discharged.</List.Item>
           <List.Item>Market impact. The battery is a price taker.</List.Item>
         </List>
       </Section>
@@ -120,7 +128,7 @@ export default function Method() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        <List size="sm" spacing={4}>
+        <List size="sm" spacing={4} styles={{ itemWrapper: { display: 'inline' } }}>
           {MODO_LINKS.map((l) => (
             <List.Item key={l.href}><Anchor href={l.href} target="_blank" rel="noreferrer">{l.text}</Anchor>{l.note}</List.Item>
           ))}
@@ -130,7 +138,7 @@ export default function Method() {
       <Section title="Locations and data">
         <Text size="sm">
           {nodes ? locationSentences(nodes, HUBS.length).join(' ') : ''}{' '}
-          {link('Atlas › Study sites', 'map')} shows them on a map.
+          Studio, Day replay and Markets also run any node with prices on file. The {link('Atlas', 'atlas')} maps every node.
         </Text>
       </Section>
 
@@ -138,7 +146,7 @@ export default function Method() {
         <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 20, fontWeight: 600, letterSpacing: '-0.014em' }}>Technical notes<span aria-hidden="true">{notesOpen ? '−' : '+'}</span></summary>
         <Stack gap="lg" mt="sm">
           <Sub title="Energy plus ancillary services">
-            <Text size="sm">The separate strategy comparison on Revenue and Reality check co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in the new card use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
+            <Text size="sm">The separate energy plus ancillary screen in Findings co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
             <Text size="sm">The new screen uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>
             {anc && (
               <Table.ScrollContainer {...scroller('Reserve backing table, scrolls sideways when it does not fit', 480)}>
@@ -168,16 +176,39 @@ export default function Method() {
           <Sub title="Cycles and custom runs">
             <Text size="sm">Cycles are MWh discharged divided by MWh of energy capacity, summed over the year. Also left out: state-of-charge limits from market rules, and revenue from capacity or other programs.</Text>
             <Text size="sm">
-              Studio solves the same daily model in your browser (HiGHS{anc?.software?.highspy ? ` ${anc.software.highspy}` : ''} compiled to WebAssembly, the version the Python pipeline uses), including the MILP re-solve, on published price files for the {HUBS.length + (nodes?.nodes.length ?? 0)} detailed locations. A parity test holds it within 0.5% of the Python results. A range shorter than a calendar year is scaled to 365 days and labeled <Badge size="sm" variant="dot" color="yellow">Annualized</Badge>. Energy arbitrage only.
+              Studio solves the same daily model in your browser (HiGHS{anc?.software?.highspy ? ` ${anc.software.highspy}` : ''} compiled to WebAssembly, the version the Python pipeline uses), including the MILP re-solve, on published price files: the {HUBS.length + (nodes?.nodes.length ?? 0)} detailed locations, plus every resource node, hub and load zone in the node price files. A parity test holds it within 0.5% of the Python results. A range shorter than a calendar year is scaled to 365 days and labeled <Badge size="sm" variant="dot" color="yellow">Annualized</Badge>. Energy arbitrage only.
+            </Text>
+            <Text size="sm">
+              The year is split into calendar months and solved on a pool of background workers (one fewer than your processor’s cores, at most six), so charts fill in as months finish. The months are joined with the same summary code as a single run, and a test holds the two equal. Results stay in memory while the page is open, so moving a slider back is instant. Precomputed runs still load at once when the inputs match one.
+            </Text>
+          </Sub>
+
+          <Sub title="What-ifs, your prices and the range">
+            <Text size="sm">
+              <b>Daily price spreads.</b> For each local day every price becomes the day’s mean plus the chosen scale times its distance from that mean.
+              Real-time and day-ahead prices are each scaled around their own mean. At 100% the run is exactly the base run.
+            </Text>
+            <Text size="sm">
+              <b>Remove the best days.</b> After solving, the days with the highest perfect-foresight revenue earn nothing in both strategies. The day
+              count stays the same, so a year is still a year. Day replay applies the spread scale but shows a removed day as it was solved.
+            </Text>
+            <Text size="sm">
+              <b>Your own prices.</b> One CSV of hourly or 15-minute prices for one year, starting January 1 at 00:00 Central. Hourly prices are held
+              flat across each hour, and the day-ahead series is the hourly mean of the upload. The file stays in your browser tab and is not put in the address.
+            </Text>
+            <Text size="sm">
+              <b>Range across years.</b> Economics runs the same battery and place in every year that has prices, then takes the lowest, middle and highest
+              year (with an even count, the middle is the mean of the two middle years). A year to date is scaled to 365 days and labelled. It is a range
+              of past years, not a probability. Capacity fade in Economics shrinks revenue by a fixed share each year, as a simplification.
             </Text>
           </Sub>
 
           <Sub title="Context layers">
             <Text size="sm">
-              Revenue (fleet capacity), Study sites (planned storage), Charging pattern (solar and wind share) and the ten best days (weather) show public data beside the results.
-              They come from EIA-860M, ERCOT’s interconnection queue report, Open-Meteo and ERCOT’s Fuel Mix Report; none of it enters the optimizer.
+              Markets Trends (battery fleet capacity), the Atlas battery layers (operating and planned storage) and Studio’s charging pattern (solar and wind share) show public data beside the results.
+              They come from EIA-860M and ERCOT’s Fuel Mix Report; none of it enters the optimizer.
               The wording describes what moved together and never says one caused the other.
-              Queued projects may never be built, and weather is reanalysis at a hub city, not at the node.
+              Planned projects may never be built.
             </Text>
           </Sub>
 

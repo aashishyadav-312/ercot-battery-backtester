@@ -23,7 +23,7 @@ export function CumulativeBoth({ run, base }: { run: Run; base: Run }) {
       formatter: (ps: { seriesName: string; value: [string, number] }[]) => `<b>${fmtDate(ps[0].value[0])}</b>` + ps.map((p) => `<br/>${p.seriesName}: ${usd(p.value[1], 2)} per kW`).join(''),
     },
     xAxis: { type: 'time', ...axisBase(t), splitLine: { show: false } },
-    yAxis: { type: 'value', ...axisBase(t), axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' }, name: '$/kW', nameGap: 8 },
+    yAxis: { type: 'value', ...axisBase(t), axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' }, name: '$/kW', nameGap: 14 },
     series: [
       { name: 'What-if', type: 'line', showSymbol: false, lineStyle: { width: 3, color: t.orange }, itemStyle: { color: t.orange }, data: run.daily.date.map((d, i) => [d, w[i]]) },
       { name: 'Base', type: 'line', showSymbol: false, lineStyle: { width: 2, type: 'dashed', color: t.blue }, itemStyle: { color: t.blue }, data: base.daily.date.map((d, i) => [d, b[i]]) },

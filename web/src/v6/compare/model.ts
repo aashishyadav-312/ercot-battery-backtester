@@ -68,7 +68,8 @@ export const COMPARE_ROWS: CompareRow[] = [
   { id: 'spread', label: 'Spread captured, $/MWh', value: (r) => usd(r.metrics.avg_spread_captured, 0), raw: (r) => r.metrics.avg_spread_captured },
 ];
 
-export const periodText = (run: Run) => `${fmtDate(run.meta.first_day)} to ${fmtDate(run.meta.last_day)}`;
+/** The days a column covers; a part year says its $/kW-yr figures are scaled up to 365 days. */
+export const periodText = (run: Run) => `${fmtDate(run.meta.first_day)} to ${fmtDate(run.meta.last_day)}${run.metrics.annualized ? ', annualized' : ''}`;
 
 /* ------------------------------------------------------------------ overlay charts */
 

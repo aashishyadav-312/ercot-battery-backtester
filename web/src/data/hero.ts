@@ -1,8 +1,6 @@
 import type { IndexRun, Run, Selection } from './types';
-import { num, pct, usd } from './format';
+import { num, pct } from './format';
 import type { Page } from '../state';
-import { locFull } from './site';
-import { topNodeLine } from './notes';
 
 /** A sentence split into plain text and the one figure to emphasise. */
 export type Part = string | { em: string };
@@ -69,17 +67,6 @@ function mapSpread(sel: Selection, index: IndexRun[]): Hero | null {
   return make(['Same battery, ', { em: `${num(ratio, 1)}×` }, ' the revenue. Location decides.']);
 }
 
-/** Map page subhead: the top node and its hub with both values; the best and weakest site when no node has a hub row. */
-export function mapLede(sel: Selection, index: IndexRun[] | null, hubOf: (code: string) => string | null | undefined): string | null {
-  if (!index) return null;
-  const rows = mapRows(sel, index);
-  if (rows.length < 2) return null;
-  const line = topNodeLine(rows, hubOf);
-  if (line) return line;
-  const [best, worst] = [rows[0], rows[rows.length - 1]];
-  return `${locFull(best.location)} earned ${usd(best.revenue_per_kw_year, 0)}/kW-yr; ${locFull(worst.location)} earned ${usd(worst.revenue_per_kw_year, 0)}/kW-yr.`;
-}
-
 export function heroFor(page: Page, run: Run | undefined, sel: Selection, index: IndexRun[] | null): Hero | null {
   if (page === 'map') return index ? mapSpread(sel, index) : null;
   if (!run) return null;
@@ -87,17 +74,4 @@ export function heroFor(page: Page, run: Run | undefined, sel: Selection, index:
   if (page === 'revenue') return bestMonth(run) ?? concentration(run);
   if (page === 'dispatch') return dispatchShape(run) ?? concentration(run);
   return concentration(run);
-}
-
-/** One quiet line of context under the hero: what was modelled, and the headline $/kW-yr. */
-export function ledeFor(run: Run | undefined, page?: Page): string | null {
-  if (!run) return null;
-  const m = run.meta;
-  const r = run.metrics;
-  if (page === 'realism' && r.da_rt_revenue_per_kw_year != null) {
-    const ann = r.annualized ? ' (annualized)' : '';
-    return `A ${m.duration_h}-hour battery at ${locFull(m.location)} scheduled on day-ahead prices and paid real-time prices would have earned ${usd(r.da_rt_revenue_per_kw_year, 1)}/kW-yr${ann} in ${period(run)}, against ${usd(r.pf_revenue_per_kw_year_matched, 1)} with perfect foresight.`;
-  }
-  const amount = `${usd(r.revenue_per_kw_year, 1)}/kW-yr${r.annualized ? ' (annualized)' : ''}`;
-  return `A ${m.duration_h}-hour battery at ${locFull(m.location)} would have earned ${amount} in ${period(run)} arbitraging real-time prices with perfect foresight, net of $${m.deg_cost_per_mwh}/MWh degradation.`;
 }

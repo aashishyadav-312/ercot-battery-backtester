@@ -2,34 +2,22 @@
 // pool, the same rule Studio uses), price coverage for every location, and a batch of runs (the durations of Best length, the
 // years of the range). Every run goes through the pool, so a run Studio already made, or one made a minute ago, comes from memory.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadPriceIndex, loadRun } from '../../data/loader';
+import { loadRun } from '../../data/loader';
 import { presetFor } from '../../data/studio';
 import type { IndexRun } from '../../data/types';
-import { FORM_DEFAULTS, toParams, type Coverage, type CustomForm } from '../../custom/params';
+import { FORM_DEFAULTS, toParams, type CustomForm } from '../../custom/params';
 import type { CustomParams } from '../../custom/runner';
 import { getSolver, useRun, type WhatIf } from '../solve';
 import { NO_WHATIF, isBaseWhatIf } from '../solve/whatif';
 import { isAbort } from '../solve/pool';
 import type { RunSource } from '../solve/useRun';
-import { loadNodesIndex } from '../prices';
-import { buildCoverage } from '../studio/model';
 import { runRevenue, type RunRevenue } from './sizing';
 
 /** Runs are solved at this power; revenue per kW does not depend on it. */
 export const SOLVE_POWER_MW = FORM_DEFAULTS.powerMw;
 
 /** First and last day with prices for every location-year (built-in files, then node files when they exist). Null while loading. */
-export function useCoverage(): Coverage[] | null {
-  const [cov, setCov] = useState<Coverage[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    Promise.all([loadPriceIndex(), loadNodesIndex().catch(() => null)])
-      .then(([p, n]) => live && setCov(buildCoverage(p, n)))
-      .catch(() => live && setCov([]));
-    return () => { live = false; };
-  }, []);
-  return cov;
-}
+export { useCoverage } from '../scenario/useCoverage';
 
 export interface ScenarioRevenue {
   status: 'loading' | 'done' | 'error';

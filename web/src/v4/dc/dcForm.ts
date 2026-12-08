@@ -2,7 +2,7 @@
 // no fetches, so every rule here has a test. The engine itself is web/src/custom/datacenter.ts (Step 2).
 import rules from '../../custom/config/datacenter_rules.json';
 import {
-  DC_LIMITS, countedSpan, validateDataCenterInputs,
+  countedSpan, validateDataCenterInputs,
   type AsStack, type Breakdown, type DataCenterInputs, type DataCenterResult, type FourCpInterval, type FourCpYear,
 } from '../../custom/datacenter';
 import { centralHour } from '../../custom/prices';
@@ -84,9 +84,6 @@ export const DC_STEP = {
   siteLoadMw: 5, loadFactor: 0.05, batteryMw: 5, batteryMwh: 10, rte: 0.01, fourCpRatePerKw: 0.5,
   curtailmentHoursPerYear: 1, valueOfLostLoad: 1000,
 } as const;
-
-/** Round-trip efficiency shown as a share; the engine's limits. */
-export const DC_RTE_LIMITS = DC_LIMITS.rte;
 
 // ---------------------------------------------------------------- years and locations
 

@@ -6,11 +6,11 @@
 .note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 /* Year strip: one thin cell per day. Colour is the day's revenue, mixed into the panel colour. */
-.stripWrap { overflow-x: auto; padding-bottom: 4px; }
+.stripWrap { --cell-min: 3px; overflow-x: auto; padding-bottom: 4px; }
 .strip { display: flex; height: 44px; min-width: 100%; width: max-content; }
 .cell {
   flex: 1 1 0;
-  min-width: 3px;
+  min-width: var(--cell-min);
   padding: 0;
   border: 0;
   border-radius: 1px;
@@ -53,4 +53,3 @@
 .compare thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
 .compare tbody th { font-weight: 500; }
 .links { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; }
-.visuallyHidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

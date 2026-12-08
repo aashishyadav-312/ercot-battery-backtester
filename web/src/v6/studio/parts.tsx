@@ -3,10 +3,9 @@
 import { NumberInput } from '@mantine/core';
 import { fmtDate, num as fnum, pct, usd } from '../../data/format';
 import { locName } from '../../data/site';
-import type { IndexRun, NodeSelection, Run } from '../../data/types';
-import { compareRows, durationTradeoff, money, nearest, totals, batteryDiffers } from '../../data/studio';
+import type { IndexRun, Run } from '../../data/types';
+import { durationTradeoff, money, nearest, totals, batteryDiffers } from '../../data/studio';
 import { PRECOMPUTED, type CustomForm } from '../../custom/params';
-import { NodeHubCard } from '../../components/cards';
 import type { KpiChips } from '../whatif/delta';
 import { ChipView } from '../whatif/Chip';
 import { PER_KW_PER_YEAR, TERMS } from '../../copy/terms';
@@ -88,7 +87,7 @@ export function TotalsCard({ run, powerMw, chips }: { run: Run; powerMw: number;
   );
 }
 
-export function DurationCard({ index, form, onPick }: { index: IndexRun[]; form: CustomForm; onPick: (h: number) => void }) {
+export function DurationCard({ index, form, onPick, whatIf = false }: { index: IndexRun[]; form: CustomForm; onPick: (h: number) => void; whatIf?: boolean }) {
   const year = Number(form.startDate.slice(0, 4));
   const deg = nearest(form.degCost, PRECOMPUTED.degs);
   const rows = durationTradeoff(index, form.location, year, deg);
@@ -114,6 +113,7 @@ export function DurationCard({ index, form, onPick }: { index: IndexRun[]; form:
       <p className={classes.small}>
         Longer batteries earn more per kW and less per kWh of storage. Pick a row to load it.
         {differs && ` These rows are the precomputed runs (${PRECOMPUTED.rtePct}% round trip, empty start, ${usd(deg, 0)}/MWh), not your other inputs.`}
+        {whatIf && ' They are on the real prices, without the what-if.'}
       </p>
     </section>
   );
@@ -142,61 +142,6 @@ export function OperatedCard({ run, chips }: { run: Run; chips?: KpiChips | null
           </div>
         ))}
       </dl>
-    </section>
-  );
-}
-
-export function CompareSection({ index, nodes, form, onPick }: { index: IndexRun[]; nodes: NodeSelection | null; form: CustomForm; onPick: (loc: string) => void }) {
-  const year = Number(form.startDate.slice(0, 4));
-  const duration = nearest(form.durationH, PRECOMPUTED.durations);
-  const deg = nearest(form.degCost, PRECOMPUTED.degs);
-  const rows = compareRows(index, nodes, year, duration, deg);
-  const sel = { location: form.location, duration, year, deg };
-  const ends = [...new Set(rows.map((r) => r.lastDay))].sort();
-  return (
-    <section className={classes.section} aria-labelledby="compare-title">
-      <p className={classes.eyebrow}>Compare presets</p>
-      <h2 id="compare-title" className={classes.h2}>Every location with the same battery</h2>
-      <p className={classes.sub}>
-        {duration}-hour battery · {year}{rows.some((r) => r.annualized) ? ` (annualized, runs end ${ends.map(fmtDate).join(' or ')})` : ''} ·{' '}
-        {usd(deg, 0)}/MWh degradation · {PRECOMPUTED.rtePct}% round trip. Ranked by perfect foresight, {TERMS.revenueUnit.label}. Pick a location to load it.
-      </p>
-      <div className={classes.card}>
-        <div className={classes.tableBox} tabIndex={0} role="region" aria-label="Every-location comparison table, scrolls sideways when it does not fit">
-          <table className={classes.table} data-testid="compare-table">
-            <thead>
-              <tr>
-                <th scope="col">#</th><th scope="col">Location</th>
-                <th scope="col" className={classes.num}>{TERMS.perfectForesight.label}</th><th scope="col" className={classes.num}>{TERMS.dayAheadPlan.label}</th>
-                <th scope="col" className={classes.num}>{TERMS.captureRate.label}</th><th scope="col" className={classes.num}>{TERMS.top10DayShare.label}</th>
-                <th scope="col" className={classes.num}>vs its hub</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={r.location} data-on={r.location === form.location || undefined} data-testid={`cmp-${r.location}`}>
-                  <td className={classes.num}>{i + 1}</td>
-                  <th scope="row">
-                    <button type="button" className={classes.rowBtn} onClick={() => onPick(r.location)} aria-pressed={r.location === form.location}>
-                      <span>{locName(r.location)}</span> <span className={classes.code}>{r.location} · {r.type === 'hub' ? 'hub' : 'node'}</span>
-                    </button>
-                  </th>
-                  <td className={classes.num}>{usd(r.pf, 1)}</td>
-                  <td className={classes.num}>{usd(r.da, 1)}</td>
-                  <td className={classes.num}>{pct(r.kept)}</td>
-                  <td className={classes.num}>{pct(r.top10)}</td>
-                  <td className={classes.num}>{r.vsHub != null ? `${fnum(r.vsHub, 2)}x ${r.hub}` : '–'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className={classes.small}>
-          Node vs hub divides two detailed runs; the hub runs use ERCOT's archive prices, as in finding 6. The Atlas divides by the all-node
-          run's hub figures instead, so its ratios can differ slightly.
-        </p>
-      </div>
-      <div className={classes.full}><NodeHubCard sel={sel} index={index} nodes={nodes} /></div>
     </section>
   );
 }

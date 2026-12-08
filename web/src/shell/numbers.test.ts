@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // docs/REDESIGN.md, ground rule 2: no hardcoded result numbers in JSX. This is the grep from that rule
@@ -9,7 +9,6 @@ const REBUILT = [
   'pages/Home.tsx',
   'pages/HomeV5.tsx',
   'v5/siteTarget.ts',
-  'v5/advanced.ts',
   'v5/tcos.ts',
   'v5/TcosBlock.tsx',
   'v5/site/SiteReport.tsx',
@@ -31,8 +30,20 @@ const REBUILT = [
   'v6/sizing/RangeCard.tsx',
 ];
 
+// v6 (Step 11): every screen file under src/v6 is checked as well, so a new v6 screen is covered without being listed here. The few
+// files below have decimals that are styling only (line heights, stroke widths, an input step, an example coordinate in a hint).
+const V6_STYLE_ONLY = new Set([
+  'v6/ui/ChartCard.tsx', 'v6/search/GlobalSearch.tsx', 'v6/search/SearchButton.tsx', 'v6/scenario/ScenarioBar.tsx',
+  'v6/markets/TrendsPage.tsx', 'v6/markets/PricesPage.tsx', 'v6/home/MiniCharts.tsx', 'v6/contact/BookCall.tsx',
+]);
+const V6_SCREENS = (readdirSync(new URL('../v6', import.meta.url), { recursive: true }) as string[])
+  .map((f) => `v6/${f.split('\\').join('/')}`)
+  .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx') && !V6_STYLE_ONLY.has(f) && !REBUILT.includes(f))
+  .sort();
+
 describe('no hardcoded decimal numbers in rebuilt screens', () => {
-  it.each(REBUILT)('%s', (file) => {
+  it('checks the v6 screens too', () => expect(V6_SCREENS.length).toBeGreaterThan(10));
+  it.each([...REBUILT, ...V6_SCREENS])('%s', (file) => {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const hits = src.split('\n').map((line, i) => ({ line: i + 1, text: line.trim() })).filter((l) => /\$?[0-9]+\.[0-9]/.test(l.text));
     expect(hits).toEqual([]);

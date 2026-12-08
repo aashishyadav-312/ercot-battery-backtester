@@ -10,8 +10,6 @@ export type SolveTask =
   | { kind: 'chunk'; params: CustomParams; files: PriceFile[]; from: string; to: string; spreadScale: number }
   | { kind: 'day'; params: CustomParams; files: PriceFile[]; date: string; spreadScale: number };
 
-export type TaskResult<T extends SolveTask> = T extends { kind: 'chunk' } ? RunChunk : DayDetail;
-
 export function spreadTransform(s: number): PriceTransform | undefined {
   return s === 1 ? undefined : (prices) => scaleDay(prices, s);
 }

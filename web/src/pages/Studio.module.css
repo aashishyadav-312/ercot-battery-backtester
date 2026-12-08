@@ -142,7 +142,7 @@
 .error { margin: 12px 0 0; font-size: 14px; color: var(--down); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .actions:empty { display: none; }
-.primary, .secondary {
+.secondary {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
@@ -154,14 +154,11 @@
   cursor: pointer;
   transition: transform 160ms var(--ease), border-color 160ms var(--ease), opacity 160ms var(--ease);
 }
-.primary { border: 1px solid var(--amber); background: var(--amber); color: var(--on-accent); }
-.primary:disabled { opacity: 0.6; cursor: progress; }
 .secondary { border: 1px solid var(--line-2); background: transparent; color: var(--text); }
 .secondary:hover { border-color: var(--text); }
-.primary:active, .secondary:active, .choice:active, .durRow:active, .rowBtn:active { transform: scale(0.97); }
+.secondary:active, .choice:active, .durRow:active { transform: scale(0.97); }
 
 .progress { margin-top: 16px; }
-.progressHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; color: var(--text); }
 .track { position: relative; height: 10px; margin-top: 8px; background: var(--track); border-radius: var(--r-pill); overflow: hidden; }
 .progressFill { height: 100%; background: var(--amber); transform-origin: left; transition: transform 240ms var(--ease); }
 .track[data-indeterminate] .progressFill { width: 30%; transform: none !important; animation: slide 1.2s var(--ease-in-out) infinite; }
@@ -194,19 +191,7 @@
 .fill[data-tone='blue'] { background: var(--chart-blue); }
 .fill[data-tone='grey'] { background: var(--dot-low); }
 
-/* ------------------------------------------------ monthly bars */
-.vbars { display: flex; align-items: stretch; gap: 6px; height: 220px; margin: 28px 0 0; padding: 0; list-style: none; }
-.vbar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.vval { position: absolute; left: 0; right: 0; margin-bottom: 4px; text-align: center; font-family: var(--mantine-font-family-monospace); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vcol { position: relative; flex: 1; width: 100%; }
-.vfill { position: absolute; left: 0; right: 0; border-radius: 4px 4px 2px 2px; animation: grow-y 700ms var(--ease) both; }
-.vfill[data-tone='blue'] { background: var(--chart-blue); }
-.vfill[data-tone='green'] { background: var(--chart-green); }
-.vfill[data-neg] { background: var(--down); border-radius: 2px 2px 4px 4px; }
-.vlabel { font-family: var(--mantine-font-family-monospace); font-size: 12px; color: var(--faint); }
-
 @keyframes grow-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes grow-y { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* ------------------------------------------------ duration rows */
 .durList { margin: 4px 0 0; padding: 0; list-style: none; }
@@ -255,26 +240,7 @@
 .table th, .table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
 .table thead th { padding: 12px 8px; font-family: var(--mantine-font-family-monospace); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mantine-font-family-monospace); white-space: nowrap; }
-.table tr[data-on] td, .table tr[data-on] .rowBtn span:first-child { color: var(--amber-text); }
-.rowBtn {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  min-height: var(--tap);
-  padding: 4px 8px;
-  margin-left: -8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-input);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.rowBtn:hover { border-color: var(--line-2); }
-.rowBtn span:first-child { font-weight: 600; }
-.code { font-family: var(--mantine-font-family-monospace); font-size: 12px; color: var(--faint); }
+.table tr[data-on] td { color: var(--amber-text); }
 
 /* ------------------------------------------------ narrower screens stack */
 @media (max-width: 999px) {
@@ -287,17 +253,15 @@
   .card, .inputs { padding: 18px; }
   .totals { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vbars { gap: 3px; }
-  .vval { font-size: 10px; }
   .status { border-radius: var(--r-input); }
   .dates { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fill, .vfill { animation: none; transition: none; }
-  .stack, .pair, .full, .progressFill, .choice, .primary, .secondary, .durRow { transition: none; }
+  .fill { animation: none; transition: none; }
+  .stack, .pair, .full, .progressFill, .choice, .secondary, .durRow { transition: none; }
   .track[data-indeterminate] .progressFill { animation: none; width: 100%; opacity: 0.4; }
-  .primary:active, .secondary:active, .choice:active, .durRow:active, .rowBtn:active { transform: none; }
+  .secondary:active, .choice:active, .durRow:active { transform: none; }
 }
 
 /* ------------------------------------------------ v6 Step 4: live results as sections */

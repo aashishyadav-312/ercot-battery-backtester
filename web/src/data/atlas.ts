@@ -4,7 +4,6 @@
 // Hub-source rule (results/FINDINGS.md, section 9): every node-vs-hub ratio here divides by the hub row of the same
 // all-node file (bulk prices, same pipeline as the node), never by the detailed hub runs in results/index.json.
 
-import { metricValue, type Metric } from './home';
 import type { NodeRec, NodesFile } from './types';
 
 export { METRICS, mapDots, metricValue, outlinePath, project, VIEW_H, VIEW_W, type MapDot, type Metric } from './home';
@@ -34,14 +33,6 @@ export function hubRevenue(file: NodesFile): Map<string, number> {
 export function ratioOf(n: NodeRec, hubs: Map<string, number>): number | null {
   const h = n.hub ? hubs.get(n.hub) : undefined;
   return h && h > 0 ? n.rev / h : null;
-}
-
-/** The ranked list: the TOP_N highest values of the active metric, within one zone or all of them. */
-export function topNodes(nodes: NodeRec[], metric: Metric, zone: string | null, k = TOP_N): NodeRec[] {
-  return nodes
-    .filter((n) => (!zone || n.lz === zone) && metricValue(n, metric) != null)
-    .sort((a, b) => metricValue(b, metric)! - metricValue(a, metric)! || a.rank - b.rank)
-    .slice(0, k);
 }
 
 // ------------------------------------------------------------ node vs hub distribution

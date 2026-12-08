@@ -443,12 +443,6 @@ function solveSpec(highs: Highs, s: DaySpec, exclusive: boolean, withFree: boole
 
 const simultaneous = (r: DaySolution) => r.charge.some((c, t) => c > TOL && r.discharge[t] > TOL);
 
-/** The day's schedule with the site and 4CP constraints. */
-export function solveDaySpec(highs: Highs, s: DaySpec): DaySolution {
-  const [r] = solveSpec(highs, s, false, false);
-  return simultaneous(r) ? solveSpec(highs, s, true, false)[0] : r;
-}
-
 /** The day's schedule without ([0]) and with ([1]) the site and 4CP constraints. */
 export function solveDayPair(highs: Highs, s: DaySpec): [DaySolution, DaySolution] {
   let [free, site] = solveSpec(highs, s, false, true);

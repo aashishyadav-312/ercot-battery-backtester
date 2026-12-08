@@ -3,12 +3,16 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 
+const catalogAsked = vi.hoisted(() => [] as boolean[]);
 vi.mock('../scenario/catalog', async (orig) => ({
   ...(await orig<typeof import('../scenario/catalog')>()),
-  useCatalog: () => [
-    { code: 'HB_WEST', kind: 'hub', years: [2025], builtIn: true },
-    { code: 'KEECHI_U1', kind: 'node', zone: 'LZ_SOUTH', county: 'Hays', years: [2025], builtIn: false },
-  ],
+  useCatalog: (enabled = true) => {
+    catalogAsked.push(enabled);
+    return enabled ? [
+      { code: 'HB_WEST', kind: 'hub', years: [2025], builtIn: true },
+      { code: 'KEECHI_U1', kind: 'node', zone: 'LZ_SOUTH', county: 'Hays', years: [2025], builtIn: false },
+    ] : null;
+  },
 }));
 vi.mock('../../v4/geo/load', () => ({
   loadCountyIndex: () => Promise.resolve([{ name: 'Travis', lat: 30.33, lon: -97.78, fips: '48453' }]),
@@ -45,11 +49,22 @@ describe('which key presses open the search', () => {
 });
 
 describe('GlobalSearch', () => {
+  it('asks for the location list only once the panel opens, so a first load does not fetch it', async () => {
+    catalogAsked.length = 0;
+    mount();
+    expect(catalogAsked.length).toBeGreaterThan(0);
+    expect(catalogAsked.every((e) => !e)).toBe(true);
+    press({ key: '/' });
+    await screen.findByRole('combobox', { name: 'Search' });
+    expect(catalogAsked.at(-1)).toBe(true);
+  });
+
   it('opens with "/", lists the pages, and closes with Esc', async () => {
     mount();
     expect(screen.queryByRole('combobox')).toBeNull();
     press({ key: '/' });
     const box = await screen.findByRole('combobox', { name: 'Search' });
+    expect(screen.getByRole('dialog', { name: 'Search places and pages' })).toBeTruthy();
     expect(screen.getAllByRole('option').map((o) => o.firstElementChild?.firstElementChild?.textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Markets', 'Learn']);
     fireEvent.keyDown(box, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());

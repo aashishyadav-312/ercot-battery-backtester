@@ -139,17 +139,6 @@ export function yearSpan(index: IndexRun[]): [number, number] | null {
   return ys.length ? [Math.min(...ys), Math.max(...ys)] : null;
 }
 
-/** Revenue per kWh of storage for each duration, and what the longest-but-one to longest step adds. */
-export function durationStory(m: HomeModel) {
-  const perKwh = m.durations.map((d) => ({ h: d.h, v: d.pf / d.h }));
-  const flips = perKwh.length > 1 && perKwh.every((d, i) => i === 0 || d.v < perKwh[i - 1].v)
-    && m.durations.every((d, i) => i === 0 || d.pf > m.durations[i - 1].pf);
-  const a = m.durations.at(-2);
-  const b = m.durations.at(-1);
-  const step = a && b && a.pf > 0 ? { from: a.h, to: b.h, revenue: b.pf / a.pf - 1, energy: b.h / a.h - 1 } : null;
-  return { perKwh, flips, step };
-}
-
 // ------------------------------------------------------------ map
 
 /** Spec projection (docs/REDESIGN.md, "Map projection") on a VIEW_W x VIEW_H viewBox. */

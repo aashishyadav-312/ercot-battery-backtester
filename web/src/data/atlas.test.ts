@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  BUCKETS, TOP_N, geoNote, hubRevenue, percentile, percentileRows, placement, ratioBuckets, ratioOf, strayStory, topNodes, zonesOf,
+  BUCKETS, geoNote, hubRevenue, percentile, percentileRows, placement, ratioBuckets, ratioOf, strayStory, zonesOf,
 } from './atlas';
 import type { IndexRun, NodeRec, NodesFile } from './types';
 
@@ -80,21 +80,7 @@ describe('headline figures', () => {
   });
 });
 
-describe('ranked list', () => {
-  it(`gives the ${TOP_N} highest revenues, in order`, () => {
-    const top = topNodes(NODES.nodes, 'rev', null);
-    const expected = [...NODES.nodes].sort((a, b) => b.rev - a.rev).slice(0, TOP_N).map((n) => n.rev);
-    expect(top.map((n) => n.rev)).toEqual(expected);
-  });
-
-  it('follows the metric and the zone filter', () => {
-    const top = topNodes(NODES.nodes, 'capture', 'LZ_WEST');
-    expect(top.every((n) => n.lz === 'LZ_WEST')).toBe(true);
-    for (let i = 1; i < top.length; i++) expect(top[i - 1].capture!).toBeGreaterThanOrEqual(top[i].capture!);
-    const best = Math.max(...NODES.nodes.filter((n) => n.lz === 'LZ_WEST').map((n) => n.capture ?? -1));
-    expect(top[0].capture).toBe(best);
-  });
-
+describe('zones', () => {
   it('lists the load zones in the file, North to West', () => {
     expect(zonesOf(NODES.nodes)).toEqual(['LZ_NORTH', 'LZ_HOUSTON', 'LZ_SOUTH', 'LZ_WEST']);
   });
