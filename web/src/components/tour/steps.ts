@@ -8,22 +8,15 @@ export interface TourStep {
 }
 
 export const TOUR_STEPS: TourStep[] = [
-  { anchor: 'hero', title: 'Welcome to Chargeline', body: 'Chargeline replays real ERCOT prices through a battery to show where in Texas it earns the most. Prices in the top bar are live.' },
-  { anchor: 'tab-atlas', title: 'Atlas', body: 'Every hub and node on one map. Click any dot to see what a battery there would have earned.' },
-  { anchor: 'tab-studio', title: 'Studio', body: 'Run your own battery. Pick a place, size and year; anything new solves in your browser.' },
+  { anchor: 'hero-search', title: 'Search', body: 'Type a county, a city, a node or a latitude and longitude. Press / on any page to search from anywhere.' },
+  { anchor: 'tab-atlas', title: 'Atlas', body: 'Every node on one map. Click a dot to see what a battery there would have earned.' },
+  { anchor: 'card-studio', title: 'Studio sliders', body: 'Run your own battery at any node. Move the size, length, efficiency and year, and the answer solves again in your browser.' },
+  { anchor: 'card-day', title: 'Day replay', body: 'Pick one day and watch the prices, the charging and the discharging, and the state of charge, played across the day.' },
   { anchor: 'tab-markets', title: 'Markets', body: 'The prices themselves: by hour and month, over the years, and live today.' },
-  { anchor: 'tab-learn', title: 'Learn', body: 'New to ERCOT? Start here. Learn also holds the research findings, the method, the glossary and who built this.' },
-  { anchor: 'book-call', title: 'Book a call', body: 'Working on a site in ERCOT, or have a question about a result? Book a call with the creator.' },
 ];
 
-/** With V4 on, the Atlas stop also tells the visitor about site search. The step count and anchors stay the same. */
-const ATLAS_SITE_BODY = 'Every hub and node on one map. Click a dot to see what a battery there would have earned, or search a county or city to see what one is worth at a site.';
-/** With V5 on, the hero stop points at the site search. */
-const V5_HERO_BODY = 'Search a county, city, or lat, lon to screen a site. Chargeline replays real ERCOT prices through a battery there. Prices in the top bar are live.';
-export const tourSteps = (v4: boolean, v5 = false): TourStep[] => {
-  const base = v4 ? TOUR_STEPS.map((s) => (s.anchor === 'tab-atlas' ? { ...s, body: ATLAS_SITE_BODY } : s)) : TOUR_STEPS;
-  return v5 ? base.map((s) => (s.anchor === 'hero' ? { ...s, body: V5_HERO_BODY } : s)) : base;
-};
+/** Kept for callers that still pass the flags. The v6 tour is the same for everyone: five steps, search first. */
+export const tourSteps = (_v4 = true, _v5 = true): TourStep[] => TOUR_STEPS;
 
 /** Finishing the tour (Done) is remembered for good. */
 export const DONE_KEY = 'chargeline-tour-done';

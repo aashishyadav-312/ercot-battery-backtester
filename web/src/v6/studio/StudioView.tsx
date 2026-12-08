@@ -18,6 +18,7 @@ import { WhatIfCard } from '../whatif/WhatIfCard';
 import { OwnPricesCard } from '../whatif/OwnPricesCard';
 import { Toolbar } from '../whatif/Toolbar';
 import mine from '../whatif/WhatIf.module.css';
+import { useSectionJump } from '../home/sectionJump';
 import { Inputs } from './Inputs';
 import { Results } from './Sections';
 import { SECTIONS, exampleChips, studioQuery, withExtras } from './model';
@@ -143,6 +144,7 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
   const error = !preset && state.status === 'error' ? state.error ?? 'The run failed' : presetError;
   const view = useMemo(() => (display ? scaleRun(display.run, form.powerMw) : null), [display, form.powerMw]);
   const dimmed = !!display && !current;
+  useSectionJump(!!display && current); // `at=plan` in the address (a Home link) scrolls to that section once
   // The base run, only when both runs have finished, so a chip never compares two different inputs.
   const baseRun = whatIfOn && state.status === 'done' && baseState.status === 'done' && baseState.result ? named(baseState.result.run) : undefined;
 

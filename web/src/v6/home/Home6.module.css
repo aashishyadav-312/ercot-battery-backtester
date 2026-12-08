@@ -1,0 +1,96 @@
+/* Home, v6 additions: the hero search box, the three figure links, "Pick a tool", the ranking switches and the Book a call band.
+   Tokens only; the rest of Home keeps pages/Home.module.css. */
+
+/* ------------------------------------------------ hero search */
+.heroSearch { margin-top: 28px; max-width: 560px; }
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.searchBox:hover { border-color: var(--text); color: var(--text); }
+.searchBox:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.searchText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* ------------------------------------------------ the three figures are links */
+.keyLink { display: block; color: inherit; text-decoration: none; border-radius: var(--r-card); }
+.keyLink:hover .keyOpen, .keyLink:focus-visible .keyOpen { text-decoration: underline; }
+.keyLink:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
+.keyOpen { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text); text-underline-offset: 3px; }
+
+/* ------------------------------------------------ pick a tool */
+.tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.tool { display: flex; flex-direction: column; min-width: 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); }
+.toolTitle { margin: 0; font-family: var(--mantine-font-family-headings); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+.toolLine { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.toolChart { margin-top: 16px; min-height: 96px; }
+.toolChart svg { display: block; overflow: visible; }
+.toolCaption { flex: 1; margin: 8px 0 12px; font-family: var(--mantine-font-family-monospace); font-size: 12px; line-height: 1.45; color: var(--faint); }
+.toolWait { margin: 0; padding-top: 36px; font-size: 13px; color: var(--faint); }
+.toolLink { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-size: 14px; font-weight: 600; color: var(--text); text-underline-offset: 3px; }
+.toolLink:hover { text-decoration: underline; }
+
+/* ------------------------------------------------ hub ranking switches */
+.pills { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 16px; }
+.pillGroup { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 200ms var(--ease), color 200ms var(--ease), border-color 200ms var(--ease);
+}
+.pill:hover { color: var(--text); }
+.pill:focus-visible, .rowLink:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.pill[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.clickRow { cursor: pointer; }
+.clickRow:hover th, .clickRow:hover td { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.rowLink { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: var(--tap); }
+.rowLink:hover { text-decoration: underline; }
+
+/* ------------------------------------------------ book a call */
+.bookBand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-top: 64px;
+  padding: 28px 32px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.bookTitle { margin: 0; font-family: var(--mantine-font-family-headings); font-size: clamp(20px, 2.2vw, 26px); font-weight: 800; letter-spacing: -0.02em; color: var(--text); text-wrap: balance; }
+
+@media (max-width: 1000px) { .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .tools { grid-template-columns: minmax(0, 1fr); } .bookBand { padding: 20px; } }
+@media (prefers-reduced-motion: reduce) { .searchBox, .pill { transition: none; } }

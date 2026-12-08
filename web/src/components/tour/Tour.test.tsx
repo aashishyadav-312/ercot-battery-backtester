@@ -24,14 +24,16 @@ beforeEach(() => {
   const btn = document.createElement('button');
   btn.textContent = 'Outside';
   document.body.append(hero, btn);
-  for (const t of ['atlas', 'studio', 'research', 'learn']) {
+  for (const t of ['atlas', 'markets']) {
     const a = document.createElement('a');
     a.setAttribute('data-tour', `tab-${t}`);
     document.body.append(a);
   }
-  const support = document.createElement('button');
-  support.setAttribute('data-tour', 'book-call');
-  document.body.append(support);
+  for (const id of ['hero-search', 'card-studio', 'card-day']) {
+    const el = document.createElement('div');
+    el.setAttribute('data-tour', id);
+    document.body.append(el);
+  }
   window.innerWidth = 1280;
   window.scrollTo = vi.fn() as never;
 });
@@ -61,8 +63,8 @@ describe('tour rules', () => {
     set.mockRestore();
   });
 
-  it('copy: six steps with the exact titles', () => {
-    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Welcome to Chargeline', 'Atlas', 'Studio', 'Markets', 'Learn', 'Book a call']);
+  it('copy: five steps with the exact titles, search first', () => {
+    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Search', 'Atlas', 'Studio sliders', 'Day replay', 'Markets']);
     expect(PHONE_MAX).toBe(640);
   });
 
@@ -87,9 +89,9 @@ describe('tour rules', () => {
 describe('Tour', () => {
   it('shows on a first Home visit as a named, non-modal dialog and remembers Skip', async () => {
     await mount();
-    const d = screen.getByRole('dialog', { name: 'Welcome to Chargeline' });
+    const d = screen.getByRole('dialog', { name: 'Search' });
     expect(d.getAttribute('aria-modal')).toBeNull();
-    expect(screen.getByText('1 of 6')).toBeTruthy();
+    expect(screen.getByText('1 of 5')).toBeTruthy();
     expect(document.activeElement).toBe(d);
     fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -126,12 +128,12 @@ describe('Tour', () => {
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     fireEvent.click(next(), { detail: 0 }); // a keyboard activation has detail 0
     expect(screen.getByRole('dialog', { name: 'Atlas' }).hasAttribute('data-animate')).toBe(false);
-    expect(screen.getByText('2 of 6')).toBeTruthy();
+    expect(screen.getByText('2 of 5')).toBeTruthy();
     expect(document.querySelector('[data-tour="tab-atlas"]')!.hasAttribute('data-tour-active')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }), { detail: 0 });
-    expect(screen.getByRole('dialog', { name: 'Welcome to Chargeline' })).toBeTruthy();
-    for (let i = 0; i < 5; i++) fireEvent.click(next(), { detail: 0 });
-    expect(screen.getByRole('dialog', { name: 'Book a call' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Search' })).toBeTruthy();
+    for (let i = 0; i < 4; i++) fireEvent.click(next(), { detail: 0 });
+    expect(screen.getByRole('dialog', { name: 'Markets' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -155,7 +157,7 @@ describe('Tour', () => {
     expect(go).toHaveBeenCalledWith('home');
     rerender(<Tour />); // page is now home
     await act(async () => { await vi.advanceTimersByTimeAsync(400); });
-    expect(screen.getByRole('dialog', { name: 'Welcome to Chargeline' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Search' })).toBeTruthy();
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
   });
 });

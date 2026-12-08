@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../state';
 import { loadLocations, loadNodes, loadTexas } from '../data/loader';
-import { num, pct, usd } from '../data/format';
+import { pct, usd } from '../data/format';
 import { locName } from '../data/site';
 import {
-  METRICS, TIER_LABEL, buildHome, durationStory, heroComparison, hubPoint, mapDots, metricValue, outlinePath, project, yearSpan,
+  METRICS, TIER_LABEL, buildHome, heroComparison, hubPoint, mapDots, metricValue, outlinePath, project, yearSpan,
   type HomeModel, type HubRow, type Metric, type Tier,
 } from '../data/home';
 import type { LocationsFile, NodesFile, TexasGeo } from '../data/types';
@@ -17,6 +17,12 @@ import { useLiveFeed } from '../live/useLiveFeed';
 import { ago, ctTime, pricesThrough, type LiveLoad } from '../live/live';
 import classes from './Home.module.css';
 import { PER_KW_PER_YEAR, TERMS } from '../copy/terms';
+import { HeroSearch } from '../v6/home/HeroSearch';
+import { ToolCards } from '../v6/home/ToolCards';
+import { HubRanking } from '../v6/home/HubRanking';
+import { BookBand } from '../v6/home/BookBand';
+import { figureLinks } from '../v6/home/model';
+import v6 from '../v6/home/Home6.module.css';
 
 const zoneName = (lz: string | null) => (lz ? lz.replace(/^LZ_/, '').toLowerCase().replace(/^./, (c) => c.toUpperCase()) : null);
 
@@ -88,18 +94,16 @@ function useHomeData() {
   return data;
 }
 
-/** `search` (V5): the site search box, shown in the hero under the two buttons. Without it Home is exactly as before. */
-export default function Home({ search }: { search?: ReactNode } = {}) {
+export default function Home() {
   const { index } = useApp();
   const data = useHomeData();
   const feed = useLiveFeed();
   if (data && 'error' in data) return <p className={classes.lede}>Could not load the results for this page: {data.error}</p>;
   if (!index || !data) return <div className={classes.loading} aria-busy="true">Loading results…</div>;
-  return <HomeView index={index} nodes={data.nodes} locs={data.locs} geo={data.geo} live={feed} search={search} />;
+  return <HomeView index={index} nodes={data.nodes} locs={data.locs} geo={data.geo} live={feed} />;
 }
 
-export function HomeView({ index, nodes, locs, geo, live, search }: {
-  search?: ReactNode;
+export function HomeView({ index, nodes, locs, geo, live }: {
   index: Parameters<typeof buildHome>[0];
   nodes: NodesFile;
   locs: LocationsFile;
@@ -119,6 +123,7 @@ export function HomeView({ index, nodes, locs, geo, live, search }: {
   const mInfo = METRICS.find((x) => x.id === metric)!;
   const durH = `${m.durationH}-hour`;
   const top10 = [...dots].reverse().slice(0, 10);
+  const links = useMemo(() => figureLinks(m, index), [m, index]);
   const tiers = (['low', 'mid', 'top'] as Tier[]);
 
   return (
@@ -138,11 +143,11 @@ export function HomeView({ index, nodes, locs, geo, live, search }: {
               </>
             )}
           </p>
+          <HeroSearch />
           <div className={classes.ctas}>
             <a className={classes.primary} href="#/atlas">Explore the Atlas</a>
             <a className={classes.secondary} href="#/studio">Run your own battery</a>
           </div>
-          {search && <div className={classes.heroSearch} data-testid="hero-search">{search}</div>}
           <LiveChip chip={chip} targetId="today-title" />
         </div>
 
@@ -196,29 +201,32 @@ export function HomeView({ index, nodes, locs, geo, live, search }: {
         </div>
       </section>
 
-      {/* ------------------------------------------------ key numbers */}
+      {/* ------------------------------------------------ key numbers: each one opens the tool that reproduces it */}
       <section className={classes.band} aria-label="Key numbers">
         <div className={classes.keys}>
           {m.west && m.houston && (
-            <div className={classes.key}>
+            <a className={`${classes.key} ${v6.keyLink}`} href={links.west ?? '#/studio'} data-testid="key-west-link">
               <p className={classes.big} data-tone="amber" data-testid="key-west">{usd(m.west.pf, 1)}</p>
               <p className={classes.keyText}>{PER_KW_PER_YEAR} at the West hub, against {usd(m.houston.pf, 1)} at Houston</p>
               <p className={classes.meta}>{m.year} · {durH} battery · perfect foresight</p>
-            </div>
+              <span className={v6.keyOpen}>Compare them in Studio <span aria-hidden="true">→</span></span>
+            </a>
           )}
           {m.houston?.kept != null && (
-            <div className={classes.key}>
+            <a className={`${classes.key} ${v6.keyLink}`} href={links.kept ?? '#/studio'} data-testid="key-kept-link">
               <p className={classes.big} data-testid="key-kept">{pct(m.houston.kept)}</p>
               <p className={classes.keyText}>of perfect-foresight revenue kept by the day-ahead plan at Houston</p>
               <p className={classes.meta}>{m.year} · {durH} battery</p>
-            </div>
+              <span className={v6.keyOpen}>See plan against perfect <span aria-hidden="true">→</span></span>
+            </a>
           )}
           {m.best?.ratio != null && (
-            <div className={classes.key}>
+            <a className={`${classes.key} ${v6.keyLink}`} href={links.best ?? '#/atlas'} data-testid="key-ratio-link">
               <p className={classes.big} data-testid="key-ratio">{m.best.ratio.toFixed(1)}x</p>
               <p className={classes.keyText}>what the best of {m.nNodes} nodes earned compared with its hub</p>
               <p className={classes.meta}>{m.best.node.code} · one node, a ceiling not an average · all-node run</p>
-            </div>
+              <span className={v6.keyOpen}>Open the node on the Atlas <span aria-hidden="true">→</span></span>
+            </a>
           )}
         </div>
         <div className={classes.keyFoot}>
@@ -229,19 +237,18 @@ export function HomeView({ index, nodes, locs, geo, live, search }: {
         </div>
       </section>
 
-      {/* ------------------------------------------------ what a schedule keeps */}
-      <section className={classes.section} aria-labelledby="keeps-title">
-        <p className={classes.eyebrow}>What a schedule keeps</p>
-        <h2 id="keeps-title" className={classes.h2} data-testid="keeps-title">
-          {m.keptRange ? <>A real schedule keeps {pct(m.keptRange[0])} to {pct(m.keptRange[1])} of perfect foresight.</> : <>What a real schedule keeps.</>}
-        </h2>
-        <p className={classes.sub}>Houston and duration first, then all five hubs. Perfect foresight is an upper bound no operator can reach.</p>
+      {/* ------------------------------------------------ pick a tool */}
+      <section className={classes.section} aria-labelledby="tools-title">
+        <p className={classes.eyebrow}>Pick a tool</p>
+        <h2 id="tools-title" className={classes.h3}>Four tools, one battery</h2>
+        <ToolCards m={m} index={index} nodes={nodes} />
+      </section>
 
-        <div className={classes.pair}>
-          {m.houston && <GapCard h={m.houston} m={m} />}
-          {m.durations.length > 0 && <DurationCard m={m} />}
-        </div>
-        <HubTable m={m} />
+      {/* ------------------------------------------------ hub ranking */}
+      <section className={classes.section} aria-labelledby="ranking-title">
+        <p className={classes.eyebrow}>Hubs</p>
+        <h2 id="ranking-title" className={classes.h3}>Which hub earned the most</h2>
+        <HubRanking m={m} index={index} />
       </section>
 
       {/* ------------------------------------------------ today */}
@@ -251,111 +258,9 @@ export function HomeView({ index, nodes, locs, geo, live, search }: {
         <Today live={live} />
       </section>
 
-      {/* ------------------------------------------------ four ways in */}
-      <section className={classes.section} aria-labelledby="ways-title">
-        <h2 id="ways-title" className={classes.eyebrow}>Four ways in</h2>
-        <ul className={classes.ways}>
-          {[
-            { n: '01', title: 'Atlas', href: '#/atlas', cta: 'Open Atlas', text: `Every node on the map. Revenue, ${TERMS.captureRate.label.toLowerCase()} and ${TERMS.top10DayShare.label.toLowerCase()} across ${m.nNodes} ERCOT resource nodes.` },
-            { n: '02', title: 'Studio', href: '#/studio', cta: 'Open Studio', text: 'Run your own battery. Choose a location, duration and efficiency, and the model solves it in your browser.' },
-            { n: '03', title: 'Research', href: '#/learn/findings', cta: 'Read Research', text: 'Findings and method: perfect foresight vs day-ahead, ancillary services, and the real-time co-optimization change.' },
-            { n: '04', title: 'Learn', href: '#/learn', cta: 'Open Learn', text: 'New here? Start here. What each number means, how to read it, and where the model stops being realistic.' },
-          ].map((w) => (
-            <li key={w.title} className={classes.way}>
-              <span className={classes.wayNum} aria-hidden="true">{w.n}</span>
-              <h3 className={classes.wayTitle}>{w.title}</h3>
-              <p>{w.text}</p>
-              <a className={classes.textLink} href={w.href}>{w.cta} <span aria-hidden="true">→</span></a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* ------------------------------------------------ book a call */}
+      <BookBand />
     </div>
-  );
-}
-
-function Bar({ label, value, share, tone }: { label: string; value: string; share: number; tone: 'green' | 'blue' }) {
-  return (
-    <div className={classes.hbar}>
-      <div className={classes.hbarHead}><span>{label}</span><span className={classes.mono} data-tone={tone}>{value}</span></div>
-      <div className={classes.track}><div className={classes.fill} data-tone={tone} style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} /></div>
-    </div>
-  );
-}
-
-function GapCard({ h, m }: { h: HubRow; m: HomeModel }) {
-  return (
-    <article className={classes.card}>
-      <h3 className={classes.cardTitle}>The gap that matters</h3>
-      <p className={classes.meta}>Houston hub · {m.year} · {m.durationH}-hour battery · {TERMS.revenueUnit.label}</p>
-      <p className={classes.look}>The blue bar is what a real schedule keeps. The gap is the cost of not knowing prices in advance.</p>
-      <Bar label={`${TERMS.perfectForesight.label} (upper bound)`} value={num(h.pf, 1)} share={1} tone="green" />
-      {h.da != null && <Bar label={`${TERMS.dayAheadPlan.label}, real-time settled`} value={num(h.da, 1)} share={h.da / h.pf} tone="blue" />}
-      {h.gap != null && <p className={classes.meta} data-testid="gap">{num(h.gap, 1)} {TERMS.revenueUnit.label} left on the table</p>}
-      <p className={classes.cardText}>
-        {h.kept != null && <>The day-ahead plan keeps {pct(h.kept)} of what perfect foresight would earn. </>}
-        {h.top10 != null && <>The 10 best days alone made {pct(h.top10)} of the perfect-foresight total.</>}
-      </p>
-    </article>
-  );
-}
-
-function DurationCard({ m }: { m: HomeModel }) {
-  const story = durationStory(m);
-  const max = Math.max(...m.durations.map((d) => d.pf));
-  return (
-    <article className={classes.card}>
-      <h3 className={classes.cardTitle}>Longer earns more per kW</h3>
-      <p className={classes.meta}>Houston hub · {m.year} · {TERMS.revenueUnit.label}</p>
-      <p className={classes.look}>Each bar is one battery length. The blue bar is the {m.durationH}-hour battery used across this page.</p>
-      <ol className={classes.vbars} aria-label="Perfect-foresight revenue by battery duration">
-        {m.durations.map((d) => (
-          <li key={d.h} className={classes.vbar}>
-            <span className={classes.mono}>{num(d.pf, 1)}</span>
-            <span className={classes.vfill} data-on={d.h === m.durationH || undefined} style={{ height: `${(d.pf / max) * 100}%` }} />
-            <span className={classes.vlabel}>{d.h}h</span>
-          </li>
-        ))}
-      </ol>
-      <p className={classes.cardText} data-testid="duration-story">
-        Per kWh of storage {story.flips ? 'the order flips' : 'it reads'}: {story.perKwh.map((d) => usd(d.v, 1)).join(', ')} a year.
-        {story.step && <> Doubling from {story.step.from}h to {story.step.to}h adds {pct(story.step.revenue)} revenue for {pct(story.step.energy)} more energy capacity.</>}
-      </p>
-    </article>
-  );
-}
-
-export function HubTable({ m }: { m: HomeModel }) {
-  const max = Math.max(...m.hubs.map((h) => h.pf));
-  return (
-    <article className={classes.card}>
-      <h3 className={classes.cardTitle}>Hub revenue, ranked</h3>
-      <p className={classes.meta}>{m.year} · {m.durationH}-hour battery · {usd(m.deg, 0)}/MWh degradation · {TERMS.revenueUnit.label}</p>
-      <p className={classes.look}>Longer bars earned more. {TERMS.captureRate.label} is how much of that a day-ahead plan keeps.</p>
-      <div className={classes.tableBox} tabIndex={0} role="region" aria-label="Hub revenue table, scrolls sideways when it does not fit">
-        <table className={classes.table}>
-          <thead>
-            <tr><th scope="col">{TERMS.hub.label}</th><th scope="col" className={classes.num}>{TERMS.perfectForesight.label}</th><th scope="col" className={classes.num}>{TERMS.dayAheadPlan.label}</th><th scope="col" className={classes.num}>{TERMS.captureRate.label}</th></tr>
-          </thead>
-          <tbody>
-            {m.hubs.map((h, i) => (
-              <tr key={h.code} data-first={i === 0 || undefined} data-testid={`hub-${h.code}`}>
-                <th scope="row" className={classes.mono}>{h.code}</th>
-                <td className={classes.num}>
-                  <span className={classes.pfCell}>
-                    <span className={classes.miniTrack} aria-hidden="true"><span className={classes.miniFill} style={{ width: `${(h.pf / max) * 100}%` }} /></span>
-                    {num(h.pf, 1)}
-                  </span>
-                </td>
-                <td className={classes.num}>{num(h.da, 1)}</td>
-                <td className={classes.num} data-kept>{pct(h.kept)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className={classes.small}>Ranked by perfect-foresight revenue. {TERMS.captureRate.definition} Detailed hub runs.</p>
-    </article>
   );
 }
 

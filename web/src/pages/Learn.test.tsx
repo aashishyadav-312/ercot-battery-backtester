@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import Guide from './Guide';
-import { About, Glossary, LIMITS, Limits, SITE_CARDS, SUB_TABS, SiteGuide } from './Learn';
+import { About, GUIDE_PATHS, Glossary, LIMITS, Limits, SITE_CARDS, SUB_TABS, SiteGuide, WHAT_IF_NOTE } from './Learn';
 import { Footer } from '../components/shell/Footer';
 import { Markdown } from '../components/Markdown';
 import { parseDoc } from '../data/markdown';
@@ -72,6 +72,31 @@ describe('Limits', () => {
     expect(document.body.textContent).toContain(`${TERMS.perfectForesight.label} is an upper bound`);
     fireEvent.click(screen.getByRole('link', { name: /Read the full list on the Method page/ }));
     expect(go).toHaveBeenCalledWith('method');
+  });
+});
+
+describe('v6 copy', () => {
+  it('Limits has one paragraph on what a what-if is and is not, with no number typed in', () => {
+    view(<Limits />);
+    const note = screen.getByTestId('what-if-note').textContent!;
+    expect(note).toBe(WHAT_IF_NOTE);
+    expect(note).toMatch(/not a forecast/);
+    expect(note).not.toMatch(/\d/);
+  });
+
+  it('the Site guide lists four ways to start, beginning with search', () => {
+    view(<SiteGuide />);
+    const paths = within(screen.getByTestId('guide-paths')).getAllByRole('listitem');
+    expect(paths).toHaveLength(GUIDE_PATHS.length);
+    expect(paths[0].textContent).toContain('Search a county, city, node or latitude and longitude');
+  });
+
+  it('the Glossary has basis, duration curve, daily spread, what-if and toll equivalent', () => {
+    view(<Glossary />);
+    const terms = [...document.querySelectorAll('dt')].map((t) => t.textContent);
+    for (const t of ['Basis', 'Duration curve', 'Daily spread', 'What-if', 'Toll equivalent']) expect(terms).toContain(t);
+    const def = (label: string) => [...document.querySelectorAll('dt')].find((x) => x.textContent === label)!.nextElementSibling!.textContent!;
+    expect(def('What-if')).toMatch(/not a forecast/);
   });
 });
 

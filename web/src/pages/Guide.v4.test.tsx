@@ -72,14 +72,10 @@ describe('Learn > Basics with V4 on', () => {
 });
 
 describe('tour', () => {
-  it('changes only the Atlas step, and only with V4 on', () => {
+  it('is the same five steps whatever the flags', () => {
     expect(tourSteps(false)).toEqual(TOUR_STEPS);
-    const on = tourSteps(true);
-    expect(on).toHaveLength(TOUR_STEPS.length);
-    expect(on.map((s) => s.title)).toEqual(TOUR_STEPS.map((s) => s.title));
-    expect(on.map((s) => s.anchor)).toEqual(TOUR_STEPS.map((s) => s.anchor));
-    const changed = on.filter((s, i) => s.body !== TOUR_STEPS[i].body);
-    expect(changed.map((s) => s.title)).toEqual(['Atlas']);
-    expect(changed[0].body).toMatch(/search/);
+    expect(tourSteps(true)).toEqual(TOUR_STEPS);
+    expect(tourSteps(true, true)).toEqual(TOUR_STEPS);
+    expect(TOUR_STEPS).toHaveLength(5);
   });
 });

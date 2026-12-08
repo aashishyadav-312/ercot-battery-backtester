@@ -24,6 +24,8 @@ import card from '../../v4/site/SiteCard.module.css';
 import { DEFAULT_RADIUS_KM, nearbyBatteries, type BatteriesFile } from '../nearby';
 import config from '../config.json';
 import { loadBatteries } from './loadBatteries';
+import { BookCall } from '../../v6/contact/BookCall';
+import { pricesHere } from './nextSteps';
 import { kmLabel, mwLabel, onlineLabel, readReport, releaseLabel, reportCsv, siteReportHash, statusLabel, storageLines, storageSheet } from './report';
 import classes from './SiteReport.module.css';
 
@@ -259,13 +261,22 @@ function Report({ site, initial, src }: { site: { lat: number; lon: number }; in
         <ul className={card.caveats}>{caveats.map((c) => <li key={c}>{c}</li>)}</ul>
         {stackFile && <StackNotes file={stackFile} />}
         <div className={card.actions}>
-          {studioLoc && <a className={card.action} href={studioHash(studioLoc, settings)} data-testid="site-studio">Open in Studio</a>}
+          {studioLoc && <a className={card.action} href={studioHash(studioLoc, settings)} data-testid="site-studio">Run a battery here</a>}
+          {studioLoc && <a className={card.action} href={pricesHere(studioLoc, settings)} data-testid="site-prices">Prices here</a>}
           <a className={card.action} href={`#/atlas?${new URLSearchParams({ lat: site.lat.toFixed(4), lon: site.lon.toFixed(4), dur: String(settings.durationH), year: String(settings.year) })}`} data-testid="site-atlas">Open on the Atlas</a>
           <button type="button" className={card.action} onClick={copy} data-testid="site-copy">Copy link</button>
           <button type="button" className={card.action} onClick={csv} disabled={!strip.length} data-testid="site-csv">Download CSV</button>
           <button type="button" className={card.action} onClick={() => window.print()} data-testid="site-print-btn">Print</button>
         </div>
         <p className={card.status} role="status" data-testid="site-status">{status}</p>
+        {studioLoc && (
+          <p className={classes.small} data-testid="site-next">
+            Run a battery here opens Studio at {studioLoc}, the nearest node with prices. Prices here opens Markets at the same node.
+          </p>
+        )}
+        <p className={classes.body} data-testid="site-book">
+          Working on a site in ERCOT? <BookCall variant="text" className={classes.link}>Book a call</BookCall> and talk it through.
+        </p>
       </section>
 
       <SitePrint

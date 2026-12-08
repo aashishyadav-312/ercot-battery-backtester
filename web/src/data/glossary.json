@@ -148,6 +148,26 @@
   "rtcb_v4": {
    "term": "RTC+B",
    "definition": "Real-Time Co-optimization plus Batteries, ERCOT’s real-time market design. It sets energy and ancillary service prices together and treats a battery as one resource that charges and discharges. It changed how batteries are paid for ancillary services."
+  },
+  "basis": {
+   "term": "Basis",
+   "definition": "The price at one place minus the price at another, usually a node minus its hub, in the same interval. A node with a high basis on average pays more than the hub; the daily swings in basis are part of why one node earns more than another."
+  },
+  "duration_curve": {
+   "term": "Duration curve",
+   "definition": "Every price of a year sorted from highest to lowest, so you can read how many intervals were above any level. A steep left end means a few very expensive intervals; a flat curve means prices stayed close together."
+  },
+  "daily_spread": {
+   "term": "Daily spread",
+   "definition": "For one day, the average of the highest prices minus the average of the lowest prices, in $/MWh. It is the room a battery has to charge cheap and sell dear that day. Markets shows it for every day of the year."
+  },
+  "what_if": {
+   "term": "What-if",
+   "definition": "A re-run of the same backtest on past prices after one change, such as spreads 30% smaller or the best days removed. It shows how much a result leans on those conditions. It is not a forecast of what prices will do."
+  },
+  "toll_equivalent": {
+   "term": "Toll equivalent",
+   "definition": "The flat monthly payment per kW that would give the same yearly revenue as the backtest: revenue per kW per year divided by 12. It lets you set trading revenue beside a fixed offer, such as a tolling agreement, in the same unit."
   }
  }
 }

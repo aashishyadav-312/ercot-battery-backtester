@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../../state';
 import { PHONE_MAX, tourSteps, markTourSeen, onTourRequest, placePopover, shouldAutoStart, type Placement } from './steps';
-import { V4, V5 } from '../../config/features';
 import classes from './Tour.module.css';
 
-const STEPS = tourSteps(V4, V5);
+const STEPS = tourSteps();
 
 const anchorOf = (id: string) => document.querySelector<HTMLElement>(`[data-tour="${id}"]`);
 
@@ -78,14 +77,19 @@ export function Tour() {
     const vp = { width: window.innerWidth, height: window.innerHeight };
     const anchor = STEPS[step].anchor;
     const el = anchorOf(anchor);
-    // On a phone only the first step docks to the bottom; the tab steps sit under their tab, which stays put in the sticky header.
-    const docked = vp.width < PHONE_MAX && anchor === 'hero';
+    // On a phone only the first step docks to the bottom; the tab steps sit under their tab, which stays put in the sticky header. The two card steps scroll their card into view first.
+    const docked = vp.width < PHONE_MAX && anchor === 'hero-search';
     setPhone(docked);
     if (docked || !el) { setPlace(null); return; }
     const r = el.getBoundingClientRect();
     setPlace(placePopover({ left: r.left, top: r.top, width: r.width, height: r.height }, { width: d.offsetWidth, height: d.offsetHeight }, vp, (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + 8));
   }, [step]);
-  useLayoutEffect(reposition, [reposition]);
+  useLayoutEffect(() => {
+    const el = step === null ? null : anchorOf(STEPS[step].anchor);
+    // The tabs live in the sticky header; the cards are further down Home and need to be on screen.
+    if (el && !el.closest('header')) el.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+    reposition();
+  }, [reposition, step]);
   useEffect(() => {
     if (!open) return;
     window.addEventListener('resize', reposition);
