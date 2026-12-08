@@ -9,11 +9,18 @@ import { setDcCase } from '../v4/dc/dcCase';
 
 vi.mock('../v4/flag', () => ({ V4: true }));
 vi.mock('../config/features', async (orig) => ({ ...(await orig<typeof import('../config/features')>()), V5: true }));
-vi.mock('../state', () => ({ useApp: () => ({ sel: { location: 'HB_HOUSTON', duration: 2, year: 2025, deg: 10 } }) }));
-const ROW = { location: 'HB_HOUSTON', duration_h: 2, revenue_per_kw_year: 20, da_rt_revenue_per_kw_year: 10, cycles_per_year: 300, annualized: false };
-vi.mock('../hooks', () => ({ useSelectedRun: () => ({ row: ROW, run: { metrics: { da_cycles_per_year: 250 } } }) }));
+// v6 Step 9: the scenario comes from the address (ScenarioBar) and its revenue from v6/sizing/runs, mocked here with the same row.
+vi.mock('../state', () => ({ useApp: () => ({ index: [] }) }));
+const REVENUE = { pf: 20, da: 10, cyclesPf: 300, cyclesDa: 250, annualized: false, first: '2025-01-01', last: '2025-12-31' };
+vi.mock('../v6/sizing/runs', () => ({
+  SOLVE_POWER_MW: 100,
+  useCoverage: () => [{ location: 'HB_HOUSTON', year: 2025, first: '2025-01-01', last: '2025-12-31' }],
+  useScenarioRevenue: () => ({ status: 'done', progress: 1, stale: false, source: 'preset', revenue: REVENUE }),
+  useRuns: (list: unknown[] | null) => ({ results: (list ?? []).map(() => REVENUE), done: list?.length ?? 0, total: list?.length ?? 0, running: false }),
+}));
+vi.mock('../v6/scenario/ScenarioBar', () => ({ ScenarioBar: () => null }));
 vi.mock('./RunHeader', () => ({ PageHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, RunStatus: () => null }));
-vi.mock('../components/Chart', () => ({ Chart: () => null, axisBase: () => ({}), tooltipBase: () => ({}) }));
+vi.mock('../components/Chart', () => ({ Chart: () => null, axisBase: () => ({}), tooltipBase: () => ({}), legendBase: () => ({}) }));
 vi.mock('../components/Info', () => ({ Info: () => null }));
 vi.mock('../data/loader', async (orig) => ({ ...(await orig<typeof import('../data/loader')>()), loadStackIndex: () => Promise.reject(new Error('404')) }));
 

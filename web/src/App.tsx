@@ -18,7 +18,7 @@ import Home from './pages/Home';
 import HomeV5 from './pages/HomeV5';
 import { V5 } from './config/features';
 const Atlas = lazy(() => import('./pages/Atlas'));
-import Economics from './pages/Economics';
+const Economics = lazy(() => import('./pages/Economics')); // v6 Step 9: it runs the solver pool, so it loads only when opened
 const Studio = lazy(() => import('./pages/Studio')); // the solver and worker load only when someone opens this page
 const Live = lazy(() => import('./pages/Live')); // likewise the solver, and the live fetch runs only on this page
 import Method from './pages/Method';
@@ -30,7 +30,7 @@ const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fill
 import classes from './App.module.css';
 
 /** Pages that still show the top-bar scenario selectors. Economics keeps them until Step 9 gives it its own inputs. */
-const SELECTOR_PAGES: RoutedPage[] = ['economics'];
+const SELECTOR_PAGES: RoutedPage[] = []; // v6 Step 9: Economics reads the shared scenario (ScenarioBar) instead
 
 /** Run pages whose cards sit directly under the h1. */
 const FLAT_HEADINGS: RoutedPage[] = ['live'];

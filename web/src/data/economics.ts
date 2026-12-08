@@ -5,7 +5,11 @@
  * Basis: ONE kW of power capacity, in constant (real) dollars, annual end-of-year cash flows.
  *   year 0      : -installed cost x (1 - ITC)
  *   year t=1..N : revenue_t - fixed O&M, and in the augmentation year also - augmentation cost
- *   revenue_t   = base revenue x (1 - haircut) x (1 - decline)^(t-1)
+ *   revenue_t   = base revenue x (1 - haircut) x (1 - decline)^(t-1) x capacity_t
+ * v6 Step 9 adds two optional inputs that are 0 when left out, so every existing input gives the same outputs as before:
+ *   installed cost = energy cost ($/kWh) x duration + power cost ($/kW)
+ *   capacity_t     = (1 - fade)^(years since the start or since the augmentation), a stated simplification: revenue (and the
+ *                    energy discharged, for LCOS) falls in proportion to the capacity left, and augmentation restores it.
  * No debt, no income tax, no depreciation, no inflation, no salvage value, no charging-cost line (the energy
  * revenue is already net of charging). The tax credit is a plain percentage of installed cost, taken in year 0.
  * It is a screening model: good for "which knob matters", not for a financing decision.
@@ -31,6 +35,10 @@ export interface Assumptions {
   haircut: number;
   /** Revenue decline per year as a fraction (0.03 = revenue shrinks 3% each year). */
   decline: number;
+  /** v6: power-related installed cost, $ per kW, added to the energy cost x duration. Missing means 0. */
+  powerCostPerKw?: number;
+  /** v6: capacity fade per year as a fraction (0.02 = 2% of capacity lost each year). Missing means 0. */
+  fade?: number;
 }
 
 /** What the selected backtest run supplies. */
@@ -85,6 +93,8 @@ export function sanitize(a: Assumptions): Assumptions {
     itc: clamp(a.itc, 0, 0.9),
     haircut: clamp(a.haircut, 0, 1),
     decline: clamp(a.decline, 0, 0.5),
+    ...(a.powerCostPerKw != null ? { powerCostPerKw: clamp(a.powerCostPerKw, 0, 5000) } : {}),
+    ...(a.fade != null ? { fade: clamp(a.fade, 0, 0.2) } : {}),
   };
 }
 
@@ -93,11 +103,25 @@ export function revenueInYear(a: Assumptions, baseRevenue: number, t: number) {
   return baseRevenue * (1 - a.haircut) * Math.pow(1 - a.decline, t - 1);
 }
 
+/**
+ * Share of the starting capacity left in year t (t >= 1) under the fade input: 1 in year 1, then (1 - fade) less each year. An
+ * augmentation paid at the end of year k brings year k + 1 back to 1. With no fade this is 1 every year.
+ */
+export function capacityFactor(a: Assumptions, t: number): number {
+  const f = a.fade ?? 0;
+  if (!(f > 0)) return 1;
+  const aug = a.augYear >= 1 && a.augYear < t ? a.augYear : 0;
+  return Math.pow(1 - f, t - 1 - aug);
+}
+
+/** Installed cost before the tax credit, $/kW: energy cost x duration, plus the power cost. */
+export const installedPerKw = (a: Assumptions, durationH: number) => a.costPerKwh * durationH + (a.powerCostPerKw ?? 0);
+
 /** Cash flows for one kW; index 0 is the (negative) year-0 outlay after the tax credit. */
 export function cashFlows(a: Assumptions, r: Resource): number[] {
-  const flows = [-a.costPerKwh * r.durationH * (1 - a.itc)];
+  const flows = [-installedPerKw(a, r.durationH) * (1 - a.itc)];
   for (let t = 1; t <= a.lifeYears; t++) {
-    let cf = revenueInYear(a, r.revenuePerKwYr, t) - a.omPerKwYr;
+    let cf = revenueInYear(a, r.revenuePerKwYr, t) * capacityFactor(a, t) - a.omPerKwYr;
     if (t === a.augYear) cf -= a.augCostPerKwh * r.durationH;
     flows.push(cf);
   }
@@ -164,10 +188,13 @@ export function compute(input: Assumptions, r: Resource): Outputs {
   const augPv = a.augYear >= 1 && a.augYear <= a.lifeYears ? (a.augCostPerKwh * r.durationH) / Math.pow(1 + a.discountRate, a.augYear) : 0;
   const pvCosts = netCapex + a.omPerKwYr * annuityFactor(a.discountRate, a.lifeYears) + augPv;
   const dischargedKwhPerYr = r.cyclesPerYear * r.durationH;
-  const pvDischargedKwh = dischargedKwhPerYr * annuityFactor(a.discountRate, a.lifeYears);
+  // With fade, the energy discharged shrinks with the capacity left (v6); without it the old annuity is used unchanged.
+  const pvDischargedKwh = dischargedKwhPerYr * ((a.fade ?? 0) > 0 ? fadedAnnuity(a) : annuityFactor(a.discountRate, a.lifeYears));
 
-  // NPV is linear in installed cost: NPV = -c*d*(1-itc) + pvAfter, so the zero is exact.
+  // NPV is linear in the energy cost: NPV = -(c*d + p)*(1-itc) + pvAfter, so the zero is exact. With no power cost (p = 0)
+  // this is the old pvAfter / (d*(1-itc)).
   const denom = r.durationH * (1 - a.itc);
+  const power = (a.powerCostPerKw ?? 0) * (1 - a.itc);
 
   return {
     netCapex,
@@ -176,9 +203,22 @@ export function compute(input: Assumptions, r: Resource): Outputs {
     irr: irr(flows),
     paybackYears: simplePayback(flows),
     lcosPerMwh: pvDischargedKwh > 0 ? (pvCosts / pvDischargedKwh) * 1000 : null,
-    breakevenCapexPerKwh: denom > 0 ? pvAfter / denom : null,
+    breakevenCapexPerKwh: denom > 0 ? (power > 0 ? (pvAfter - power) / denom : pvAfter / denom) : null,
   };
 }
+
+/** Present value of the capacity left in each year 1..n (the annuity factor when there is no fade). */
+function fadedAnnuity(a: Assumptions) {
+  let v = 0;
+  for (let t = 1; t <= a.lifeYears; t++) v += capacityFactor(a, t) / Math.pow(1 + a.discountRate, t);
+  return v;
+}
+
+/**
+ * Toll equivalent (v6): year-one revenue spread evenly over twelve months, $ per kW-month. It is the flat monthly payment that
+ * would match the first year's revenue, not a quote for a tolling agreement (those price in risk, terms and operating limits).
+ */
+export const tollPerKwMonth = (yearOneRevenuePerKwYr: number) => yearOneRevenuePerKwYr / 12;
 
 // ------------------------------------------------------------------ sensitivity (tornado)
 
@@ -216,12 +256,19 @@ export function tornado(input: Assumptions, r: Resource, step = 0.2): TornadoRow
   };
 
   add('cost', `Installed cost ±${pctLabel}%`, ...rel(base.costPerKwh), (v) => ({ costPerKwh: v }), (v) => `${money(v)}/kWh`);
+  // v6 rows appear only when their input is set, so the chart for existing inputs is unchanged.
+  if ((base.powerCostPerKw ?? 0) > 0) {
+    add('power', `Power cost ±${pctLabel}%`, ...rel(base.powerCostPerKw!), (v) => ({ powerCostPerKw: v }), (v) => `${money(v)}/kW`);
+  }
   add('revenue', `Modeled revenue ±${pctLabel}%`, ...rel(r.revenuePerKwYr), () => ({}), (v) => `${money(v)}/kW-yr`, (v) => ({ ...r, revenuePerKwYr: v }));
   add('om', `Fixed O&M ±${pctLabel}%`, ...rel(base.omPerKwYr), (v) => ({ omPerKwYr: v }), (v) => `${money(v)}/kW-yr`);
   if (base.augCostPerKwh > 0 && base.augYear >= 1 && base.augYear <= base.lifeYears) {
     add('aug', `Augmentation cost ±${pctLabel}%`, ...rel(base.augCostPerKwh), (v) => ({ augCostPerKwh: v }), (v) => `${money(v)}/kWh`);
   }
   add('haircut', 'Revenue haircut ±10 pts', Math.max(0, base.haircut - 0.1), Math.min(1, base.haircut + 0.1), (v) => ({ haircut: v }), points);
+  if ((base.fade ?? 0) > 0) {
+    add('fade', 'Capacity fade ±1 pt/yr', Math.max(0, base.fade! - 0.01), Math.min(0.2, base.fade! + 0.01), (v) => ({ fade: v }), points);
+  }
   add('decline', 'Revenue decline ±2 pts/yr', Math.max(0, base.decline - 0.02), base.decline + 0.02, (v) => ({ decline: v }), points);
   add('discount', 'Discount rate ±2 pts', Math.max(0, base.discountRate - 0.02), base.discountRate + 0.02, (v) => ({ discountRate: v }), points);
   add('life', 'Project life ±5 years', Math.max(1, base.lifeYears - 5), base.lifeYears + 5, (v) => ({ lifeYears: v }), (v) => `${v} yr`);
