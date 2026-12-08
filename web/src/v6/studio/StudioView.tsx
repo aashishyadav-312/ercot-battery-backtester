@@ -9,12 +9,18 @@ import { applyPatch, initialForm, presetFor, resultKey, scaleRun } from '../../d
 import type { IndexRun, NodesFile, Run } from '../../data/types';
 import { FORM_DEFAULTS, toParams, type Coverage, type CustomForm } from '../../custom/params';
 import { useRun, type CustomRunResult, type WhatIf } from '../solve';
-import { isBaseWhatIf, parseWhatIf } from '../solve/whatif';
-import { hashQuery } from '../scenario/scenario';
+import { NO_WHATIF, isBaseWhatIf, parseWhatIf } from '../solve/whatif';
+import { hashQuery, parseCompare, scenarioQuery, type CompareEntry } from '../scenario/scenario';
+import { OWN_CODE, hasOwnPrices, isOwnCode, ownYear, setOwnPrices, solverLocation } from '../prices/own';
+import { CompareSection } from '../compare/CompareSection';
+import { addEntry, removeEntry, swapMain } from '../compare/model';
+import { WhatIfCard } from '../whatif/WhatIfCard';
+import { OwnPricesCard } from '../whatif/OwnPricesCard';
+import { Toolbar } from '../whatif/Toolbar';
+import mine from '../whatif/WhatIf.module.css';
 import { Inputs } from './Inputs';
-import { CompareSection } from './parts';
 import { Results } from './Sections';
-import { SECTIONS, exampleChips, studioQuery, type SectionId } from './model';
+import { SECTIONS, exampleChips, studioQuery, withExtras } from './model';
 import type { NodeSelection } from '../../data/types';
 import classes from '../../pages/Studio.module.css';
 
@@ -34,7 +40,12 @@ interface Shown {
 }
 
 const currentQuery = () => hashQuery(window.location.hash);
-const writeAddress = (f: CustomForm) => history.replaceState(null, '', `#/studio?${studioQuery(f, currentQuery())}`);
+/** The whole scenario goes in the address: the inputs, the what-if and the comparison. */
+const writeAddress = (f: CustomForm, w: WhatIf, c: CompareEntry[]) => history.replaceState(null, '', `#/studio?${studioQuery(f, withExtras(currentQuery(), w, c))}`);
+/** The solver's inputs for a form. My prices carry the revision of the upload, so a new upload never reuses old results. */
+const solveParams = (f: CustomForm) => { const p = toParams({ ...f, powerMw: SOLVE_POWER_MW }); return { ...p, location: solverLocation(p.location) }; };
+/** My prices are named plainly everywhere the run says where it is. */
+const named = (run: Run): Run => (isOwnCode(run.meta.location) ? { ...run, meta: { ...run.meta, location: OWN_CODE } } : run);
 
 interface Props {
   index: IndexRun[];
@@ -47,9 +58,17 @@ interface Props {
   loadAllNodes?: () => Promise<NodesFile>;
 }
 
-export function StudioView({ index, nodes, coverage, top, loadRun = loadRunFile, loadAllNodes = loadNodes }: Props) {
+export function StudioView({ index, coverage: builtCoverage, top, loadRun = loadRunFile, loadAllNodes = loadNodes }: Props) {
+  // My prices, once uploaded, are one more location with one year of prices. `ownRev` re-reads them when they change.
+  const [ownRev, setOwnRev] = useState(0);
+  const coverage = useMemo<Coverage[]>(() => {
+    const y = hasOwnPrices() ? ownYear() : null;
+    return y ? [...builtCoverage, { location: OWN_CODE, year: y, first: `${y}-01-01`, last: `${y}-12-31` }] : builtCoverage;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [builtCoverage, ownRev]);
   const [form, setForm] = useState<CustomForm>(() => initialForm(currentQuery(), coverage, index));
   const [whatIf, setWhatIf] = useState<WhatIf>(() => parseWhatIf(currentQuery()));
+  const [cmp, setCmp] = useState<CompareEntry[]>(() => parseCompare(new URLSearchParams(currentQuery()).get('cmp')));
   const [query, setQuery] = useState(currentQuery);
   const [presetRun, setPresetRun] = useState<{ key: string; run: Run; file: string } | null>(null);
   const [presetError, setPresetError] = useState<string | null>(null);
@@ -61,20 +80,19 @@ export function StudioView({ index, nodes, coverage, top, loadRun = loadRunFile,
 
   const set = useCallback((patch: Partial<CustomForm>) => {
     setForm((cur) => {
-      const next = applyPatch(cur, patch, index, coverage);
-      writeAddress(next); // replaceState: typing stays out of the history and fires no hashchange
-      setQuery(currentQuery());
-      return next;
+      return applyPatch(cur, patch, index, coverage);
     });
   }, [index, coverage]);
 
-  // The address names the page: write it on arrival, and read it again when a link or Back changes it.
-  useEffect(() => { writeAddress(form); setQuery(currentQuery()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The address names the page: write it on arrival and after every change (replaceState: typing stays out of the history and
+  // fires no hashchange), and read it again when a link or Back changes it.
+  useEffect(() => { writeAddress(form, whatIf, cmp); setQuery(currentQuery()); }, [form, whatIf, cmp]);
   useEffect(() => {
     const on = () => {
       if (!/^#\/(studio|custom|compare)(\/|\?|$)/.test(window.location.hash) || /^#\/studio\/(day|economics)/.test(window.location.hash)) return;
       setForm(initialForm(currentQuery(), coverage, index));
       setWhatIf(parseWhatIf(currentQuery()));
+      setCmp(parseCompare(new URLSearchParams(currentQuery()).get('cmp')));
       setQuery(currentQuery());
     };
     window.addEventListener('hashchange', on);
@@ -98,8 +116,12 @@ export function StudioView({ index, nodes, coverage, top, loadRun = loadRunFile,
   }, [preset?.file, key]);
 
   // Everything else runs on the pool: debounced, cancelling the run before it, charts filling in as months finish.
-  const params = useMemo(() => (preset ? null : toParams({ ...form, powerMw: SOLVE_POWER_MW })), [preset, form]);
+  const params = useMemo(() => (preset ? null : solveParams(form)), [preset, form, ownRev]); // eslint-disable-line react-hooks/exhaustive-deps
   const state = useRun(params, whatIf);
+  // While a what-if is on the base run goes beside it (the pool keeps both, so moving the slider back is instant).
+  const whatIfOn = !isBaseWhatIf(whatIf);
+  const baseParams = useMemo(() => (whatIfOn ? solveParams(form) : null), [whatIfOn, form, ownRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const baseState = useRun(baseParams, NO_WHATIF);
 
   // The result on screen. `current` is false while a new one is on its way and the last one is kept, dimmed.
   let shown: Shown | null = null;
@@ -111,7 +133,7 @@ export function StudioView({ index, nodes, coverage, top, loadRun = loadRunFile,
     }
   } else if (state.result && (state.status === 'done' || state.status === 'partial')) {
     const r: CustomRunResult = state.result;
-    shown = { source: 'solved', form, key, run: r.run, ms: state.ms, skippedDays: r.skippedDays, daSkippedDays: r.daSkippedDays };
+    shown = { source: 'solved', form, key, run: named(r.run), ms: state.ms, skippedDays: r.skippedDays, daSkippedDays: r.daSkippedDays };
     current = true;
   }
   if (shown && current) last.current = shown;
@@ -121,6 +143,8 @@ export function StudioView({ index, nodes, coverage, top, loadRun = loadRunFile,
   const error = !preset && state.status === 'error' ? state.error ?? 'The run failed' : presetError;
   const view = useMemo(() => (display ? scaleRun(display.run, form.powerMw) : null), [display, form.powerMw]);
   const dimmed = !!display && !current;
+  // The base run, only when both runs have finished, so a chip never compares two different inputs.
+  const baseRun = whatIfOn && state.status === 'done' && baseState.status === 'done' && baseState.result ? named(baseState.result.run) : undefined;
 
   const examples = useMemo(() => exampleChips(index, coverage, allNodes, form), [index, coverage, allNodes, form]);
 
@@ -138,36 +162,70 @@ export function StudioView({ index, nodes, coverage, top, loadRun = loadRunFile,
       </section>
 
       <div className={classes.layout}>
-        <Inputs form={form} coverage={coverage} index={index} set={set} preset={preset} examples={examples} />
+        <Inputs form={form} coverage={coverage} index={index} set={set} preset={preset} examples={examples}>
+          <WhatIfCard whatIf={whatIf} onChange={setWhatIf} />
+          <OwnPricesCard
+            year={Number(form.startDate.slice(0, 4))} active={form.location === OWN_CODE}
+            onLoaded={(file) => {
+              setOwnPrices(file);
+              setOwnRev((r) => r + 1);
+              const y = file.header.year;
+              setForm((cur) => ({ ...cur, location: OWN_CODE, startDate: `${y}-01-01`, endDate: `${y}-12-31` }));
+            }}
+            onUse={() => { const y = ownYear(); if (y) setForm((cur) => ({ ...cur, location: OWN_CODE, startDate: `${y}-01-01`, endDate: `${y}-12-31` })); }}
+            onClear={() => { setOwnPrices(null); setOwnRev((r) => r + 1); if (form.location === OWN_CODE) set({ location: FORM_DEFAULTS.location }); }}
+          />
+        </Inputs>
 
         <div className={classes.results}>
           <RunStatus
             form={form} display={display} current={current} running={running} progress={progress} error={error}
           />
+          {whatIfOn && (
+            <div className={mine.banner} role="note" data-testid="whatif-banner">
+              <p><strong>What-if on past prices, not a forecast.</strong> Each figure below is set against the same battery on the real prices.</p>
+              <button type="button" className={classes.quiet} onClick={() => setWhatIf(NO_WHATIF)} data-testid="banner-reset">Reset</button>
+            </div>
+          )}
+          <Toolbar
+            form={form} cmp={cmp} query={scenarioQuery(query)}
+            onAdd={() => setCmp((c) => addEntry(c, form))}
+            onLoad={(q) => { window.location.hash = `#/studio?${q}`; }}
+          />
           <nav className={classes.anchors} aria-label="Sections of this run" data-testid="anchors">
-            {SECTIONS.map((s) => (
+            {(cmp.length ? [...SECTIONS, { id: 'compare', label: 'Compare' }] : SECTIONS).map((s) => (
               <button key={s.id} type="button" className={classes.anchor} onClick={() => scrollToSection(s.id)} data-testid={`anchor-${s.id}`}>{s.label}</button>
             ))}
           </nav>
           {view && display ? (
             <div className={classes.sections} data-stale={dimmed || undefined} aria-busy={running || undefined} data-testid="results">
               <Results
-                run={view} form={display.form} index={index} query={query}
+                run={view} base={baseRun} form={display.form} index={index} query={query}
                 onDuration={(durationH) => set({ durationH })} onStrategy={(strategy) => set({ strategy })}
               />
             </div>
           ) : (
             <p className={classes.small} role="status" data-testid="waiting">{error ? '' : 'Loading the first result…'}</p>
           )}
+          {cmp.length > 0 && (
+            <CompareSection
+              form={form} cmp={cmp} whatIf={whatIf} coverage={coverage} mainRun={current && display ? display.run : null}
+              onRemove={(i) => setCmp((c) => removeEntry(c, i))}
+              onMakeMain={(i) => {
+                const { list, main } = swapMain(cmp, i, form);
+                setCmp(list);
+                const range = coverage.find((c) => c.location === main.location && c.year === main.year);
+                set({ location: main.location, durationH: main.durationH, ...(range ? { startDate: range.first, endDate: range.last } : {}) });
+              }}
+            />
+          )}
         </div>
       </div>
-
-      <CompareSection index={index} nodes={nodes} form={form} onPick={(location) => set({ location })} />
     </div>
   );
 }
 
-function scrollToSection(id: SectionId) {
+function scrollToSection(id: string) {
   const el = document.getElementById(`studio-${id}`);
   el?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }

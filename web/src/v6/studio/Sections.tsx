@@ -18,6 +18,8 @@ import { useStackSet } from '../../v4/useStack';
 import { V4 } from '../../v4/flag';
 import { TERMS } from '../../copy/terms';
 import { ChartCard } from '../ui/ChartCard';
+import { kpiChips } from '../whatif/delta';
+import { CumulativeBoth } from '../whatif/CumulativeBoth';
 import { DurationCard, OperatedCard, TotalsCard, Choice } from './parts';
 import { calendarCells, dayHref, headline, type SectionId } from './model';
 import classes from '../../pages/Studio.module.css';
@@ -45,9 +47,12 @@ function Headline({ run, form }: { run: Run; form: CustomForm }) {
 
 /* ------------------------------------------------------------------ months */
 
-function MonthsCard({ run }: { run: Run }) {
+function MonthsCard({ run, base }: { run: Run; base?: Run }) {
   const pf = useMemo(() => monthlyBars(run, 'pf'), [run]);
   const da = useMemo(() => monthlyBars(run, 'da'), [run]);
+  const bpf = useMemo(() => (base ? monthlyBars(base, 'pf') : null), [base]);
+  const bda = useMemo(() => (base ? monthlyBars(base, 'da') : null), [base]);
+  const tag = base ? 'What-if, ' : '';
   const months = pf.map((b) => b.month);
   const option = (t: ChartTheme) => ({
     grid: { left: 48, right: 12, top: 40, bottom: 28 },
@@ -60,15 +65,23 @@ function MonthsCard({ run }: { run: Run }) {
     xAxis: { type: 'category', data: months.map((m) => MONTHS[m - 1].slice(0, 3)), ...axisBase(t) },
     yAxis: { type: 'value', ...axisBase(t), axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' }, name: '$/kW', nameGap: 8 },
     series: [
-      { name: TERMS.perfectForesight.label, type: 'bar', barMaxWidth: 22, itemStyle: { color: t.foresight, borderRadius: [4, 4, 0, 0] }, data: pf.map((b) => b.value) },
-      { name: TERMS.dayAheadPlan.label, type: 'bar', barMaxWidth: 22, itemStyle: { color: t.plan, borderRadius: [4, 4, 0, 0] }, data: da.map((b) => b.value) },
+      { name: tag + TERMS.perfectForesight.label, type: 'bar', barMaxWidth: 22, itemStyle: { color: t.foresight, borderRadius: [4, 4, 0, 0] }, data: pf.map((b) => b.value) },
+      { name: tag + TERMS.dayAheadPlan.label, type: 'bar', barMaxWidth: 22, itemStyle: { color: t.plan, borderRadius: [4, 4, 0, 0] }, data: da.map((b) => b.value) },
+      // The base run, as dashed lines over the what-if bars.
+      ...(bpf && bda ? [
+        { name: `Base, ${TERMS.perfectForesight.label}`, type: 'line', symbol: 'circle', symbolSize: 7, lineStyle: { type: 'dashed', width: 2, color: t.text }, itemStyle: { color: t.text }, data: bpf.map((b) => b.value), z: 5 },
+        { name: `Base, ${TERMS.dayAheadPlan.label}`, type: 'line', symbol: 'diamond', symbolSize: 7, lineStyle: { type: 'dashed', width: 2, color: t.muted }, itemStyle: { color: t.muted }, data: bda.map((b) => b.value), z: 5 },
+      ] : []),
     ],
   });
   return (
     <ChartCard
       title="Revenue by month" subtitle="$ per kW of power capacity in each month, net of degradation cost. Perfect foresight next to the day-ahead plan."
       note="Months the day-ahead plan skipped count as zero." option={option} height={300}
-      csv={() => pf.map((b, i) => ({ month: MONTHS[b.month - 1], perfect_foresight_usd_per_kw: b.value, day_ahead_plan_usd_per_kw: da[i]?.value ?? null }))}
+      csv={() => pf.map((b, i) => ({
+        month: MONTHS[b.month - 1], perfect_foresight_usd_per_kw: b.value, day_ahead_plan_usd_per_kw: da[i]?.value ?? null,
+        ...(bpf && bda ? { base_perfect_foresight_usd_per_kw: bpf[i]?.value ?? null, base_day_ahead_plan_usd_per_kw: bda[i]?.value ?? null } : {}),
+      }))}
     />
   );
 }
@@ -173,15 +186,17 @@ function StackSection({ form, onStrategy }: { form: CustomForm; onStrategy: (s: 
 
 /* ------------------------------------------------------------------ all sections */
 
-export function Results({ run, form, index, query, onDuration, onStrategy }: {
-  run: Run; form: CustomForm; index: IndexRun[]; query: string; onDuration: (h: number) => void; onStrategy: (s: 'pf' | 'da') => void;
+export function Results({ run, base, form, index, query, onDuration, onStrategy }: {
+  run: Run; /** The base run, while a what-if is on and both have finished. */ base?: Run;
+  form: CustomForm; index: IndexRun[]; query: string; onDuration: (h: number) => void; onStrategy: (s: 'pf' | 'da') => void;
 }) {
+  const chips = useMemo(() => kpiChips(run, base), [run, base]);
   return (
     <>
       <Section id="summary" title="Summary" sub="What this battery would have earned, and how it operated.">
         <Headline run={run} form={form} />
-        <TotalsCard run={run} powerMw={form.powerMw} />
-        <OperatedCard run={run} />
+        <TotalsCard run={run} powerMw={form.powerMw} chips={chips} />
+        <OperatedCard run={run} chips={chips} />
         <DurationCard index={index} form={form} onPick={onDuration} />
         <DataQuality run={run} />
         <p className={classes.small}>
@@ -190,10 +205,10 @@ export function Results({ run, form, index, query, onDuration, onStrategy }: {
         </p>
       </Section>
       <Section id="months" title="Months" sub="Which months paid, and how much of it a day-ahead plan kept.">
-        <MonthsCard run={run} />
+        <MonthsCard run={run} base={base} />
       </Section>
       <Section id="days" title="Days" sub="The running total, the days that carried it, and every day of the period.">
-        <CumulativeCard run={run} />
+        {base ? <CumulativeBoth run={run} base={base} /> : <CumulativeCard run={run} />}
         <TopDaysTable run={run} form={form} query={query} />
         <CalendarCard run={run} form={form} query={query} />
       </Section>

@@ -1,5 +1,6 @@
 // The inputs panel of Studio (v6 Step 4): any location from the picker, the years that location has, and a slider with a number
 // field for every battery input. Power stays a number field with its slider, as before.
+import type { ReactNode } from 'react';
 import { NumberInput, TextInput } from '@mantine/core';
 import { fmtDate } from '../../data/format';
 import { INPUT_STEP, presetGaps, pricesEnd, yearRange } from '../../data/studio';
@@ -36,9 +37,11 @@ interface Props {
   set: (p: Partial<CustomForm>) => void;
   preset: IndexRun | null;
   examples: Example[];
+  /** More blocks at the end of the panel (the what-if and my-prices cards). */
+  children?: ReactNode;
 }
 
-export function Inputs({ form, coverage, index, set, preset, examples }: Props) {
+export function Inputs({ form, coverage, index, set, preset, examples, children }: Props) {
   const years = yearsOf(form.location, coverage);
   const year = Number(form.startDate.slice(0, 4));
   const cov = coverage.find((c) => c.location === form.location && c.year === year);
@@ -153,6 +156,7 @@ export function Inputs({ form, coverage, index, set, preset, examples }: Props) 
           </>
         )}
       </div>
+      {children}
     </section>
   );
 }

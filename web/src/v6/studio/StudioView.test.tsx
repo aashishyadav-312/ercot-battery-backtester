@@ -237,17 +237,15 @@ describe('inputs', () => {
   });
 });
 
-describe('Compare presets stays', () => {
-  it('ranks every precomputed location for the same battery and loads one on click', async () => {
-    const { loadRun } = view();
+describe('Compare presets and the hub card are gone (Step 8 replaces them)', () => {
+  it('shows neither the every-location table nor the node-versus-hub card', async () => {
+    view();
     await waitFor(() => screen.getByTestId('total-pf'));
-    const want = INDEX.filter((r) => r.year === 2025 && r.duration_h === 2 && r.deg_cost_per_mwh === 10).sort((a, b) => b.revenue_per_kw_year - a.revenue_per_kw_year);
-    const rows = within(screen.getByTestId('compare-table')).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(want.length);
-    expect(rows[0].textContent).toContain(usd(want[0].revenue_per_kw_year, 1));
-    await act(async () => { fireEvent.click(within(screen.getByTestId('cmp-HB_WEST')).getByRole('button')); });
-    await waitFor(() => expect(loadRun).toHaveBeenLastCalledWith(row('HB_WEST', 2025, 2, 10).file));
-    expect(screen.getByTestId('nodehub').textContent).toBe('HB_WEST');
+    expect(screen.queryByTestId('compare-table')).toBeNull();
+    expect(screen.queryByTestId('nodehub')).toBeNull();
+    expect(document.body.textContent).not.toContain('Compare presets');
     void MONTHS;
+    void act;
+    void usd;
   });
 });
