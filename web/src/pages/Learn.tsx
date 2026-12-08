@@ -22,10 +22,18 @@ interface SiteCard { page: Page; title: string; answers: string; alt: string }
 
 /** One card per page. The pictures in public/images/site-guide/ come from `npm run site-guide-images`, so they follow the UI. */
 export const SITE_CARDS: SiteCard[] = [
-  { page: 'home', title: 'Home', answers: 'What could a battery have earned in ERCOT? The headline answer, the latest prices and a short tour.', alt: 'The top of Home: the headline answer and a map of Texas.' },
+  { page: 'home', title: 'Home', answers: 'Where do I start? Search a county, city or node, or pick one of the four tools. Each headline figure opens the tool that reproduces it.', alt: 'The top of Home: the headline answer and a map of Texas.' },
   { page: 'atlas', title: 'Atlas', answers: 'Where in Texas did the money come from? Every node with complete prices, on a map and in a table.', alt: 'The top of Atlas: a map of Texas with nodes coloured by revenue.' },
-  { page: 'studio', title: 'Studio', answers: 'What would your own battery earn? Choose a size, a place and dates, and it runs on real prices in your browser.', alt: 'The top of Studio: the battery settings and a preset run.' },
+  { page: 'studio', title: 'Studio', answers: 'What would your own battery earn? Pick any node, then move the size, length, efficiency and year. Anything new solves again in your browser.', alt: 'The top of Studio: the battery settings and a preset run.' },
   { page: 'research', title: 'Findings', answers: 'What did the backtest find, and can it be trusted? The findings, and how the model works.', alt: 'The top of Findings: the list of findings.' },
+];
+
+/** The common routes through the site, one line each, for a first visit. */
+export const GUIDE_PATHS: { title: string; line: string }[] = [
+  { title: 'I have a place in mind.', line: 'Search a county, city, node or latitude and longitude (press / on any page). A site report shows what a battery there would have earned and who else is building nearby, then opens Studio or Markets at the nearest node.' },
+  { title: 'I want to see where the money was.', line: 'Open the Atlas. Pick a year and a measure, click a node, then run a battery there or pin it to compare.' },
+  { title: 'I want my own battery.', line: 'Open Studio. Choose a node and move the size, length, efficiency and year. Open Day to replay any one day, or Economics for what the revenue means for a project.' },
+  { title: 'I want to read the prices.', line: 'Open Markets. See prices by hour and month, how they moved from year to year, and what is happening today.' },
 ];
 
 /** The views of the tabs that have more than one, one line each. */
@@ -78,9 +86,18 @@ export function SiteGuide() {
   return (
     <Stack gap="xl" maw={1040}>
       <PageHeader title="Site guide">
-        <Lede>Each page answers one question. Links open the page for a 2-hour battery at Houston Hub in 2025. On Studio, Day and Markets you can change the place, the battery and the year.</Lede>
+        <Lede>Each page answers one question. Links open the page for a 2-hour battery at Houston Hub in 2025. On Studio, Day and Markets you can change the place, the battery and the year, and the address always holds your choices, so a copied link opens the same view.</Lede>
       </PageHeader>
       <div><Button variant="default" size="md" onClick={requestTour}>Take the tour</Button></div>
+      <Section title="Four ways to start">
+        <List size="sm" spacing={8} listStyleType="none" data-testid="guide-paths">
+          {GUIDE_PATHS.map((p) => (
+            <List.Item key={p.title}>
+              <Text span size="sm" fw={600}>{p.title}</Text>{' '}<Text span size="sm" c="dimmed">{p.line}</Text>
+            </List.Item>
+          ))}
+        </List>
+      </Section>
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
         {SITE_CARDS.map((c) => <SiteCardView key={c.page} card={c} />)}
       </SimpleGrid>
@@ -113,6 +130,9 @@ export const LIMITS: { title: string; body: string }[] = [
   { title: 'Market impact', body: 'The model assumes the battery does not move prices. A real fleet does, so this overstates what any one battery would see.' },
 ];
 
+/** What a what-if is and is not. One paragraph on Limits, beside the five points above. */
+export const WHAT_IF_NOTE = 'A what-if re-runs the same backtest on past prices after one change, such as smaller spreads, the best days removed or your own price curve. It shows how much a result leans on the conditions of that year. It is not a forecast: nothing in it says prices will look like that, and the answer is always shown beside the unchanged result so you can see the difference.';
+
 export function Limits() {
   const { go } = useApp();
   return (
@@ -131,6 +151,10 @@ export function Limits() {
           </Paper>
         ))}
       </Stack>
+      <Paper withBorder p={{ base: 'md', sm: 'lg' }}>
+        <Title order={3} fz={17} mb={4} style={{ letterSpacing: '-0.01em' }} component="h2">What a what-if is</Title>
+        <Text size="md" c="dimmed" lh={1.55} maw={760} data-testid="what-if-note">{WHAT_IF_NOTE}</Text>
+      </Paper>
       <Text size="md" lh={1.55}>
         <Anchor href="#/learn/method" onClick={(e) => { e.preventDefault(); go('method'); }} fw={600}>Read the full list on the Method page {'→'}</Anchor>
       </Text>

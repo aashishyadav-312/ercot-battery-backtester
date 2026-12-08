@@ -148,9 +148,9 @@ describe('ViewBar', () => {
 });
 
 describe('tour', () => {
-  it('points at the five tabs of v6: Markets replaces Research', () => {
-    const anchors = tourSteps(true, true).map((s) => s.anchor);
-    expect(anchors).toEqual(['hero', 'tab-atlas', 'tab-studio', 'tab-markets', 'tab-learn', 'book-call']);
+  it('points at the search box, the Atlas and Markets tabs and the Studio and Day cards', () => {
+    const anchors = tourSteps().map((s) => s.anchor);
+    expect(anchors).toEqual(['hero-search', 'tab-atlas', 'card-studio', 'card-day', 'tab-markets']);
     expect(anchors).not.toContain('tab-research');
     for (const tab of ['atlas', 'studio', 'markets', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
   });

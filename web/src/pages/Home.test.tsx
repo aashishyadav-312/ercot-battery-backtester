@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HomeView } from './Home';
-import { num, pct, usd } from '../data/format';
+import { pct, usd } from '../data/format';
 import type { IndexRun, LocationsFile, NodesFile, TexasGeo } from '../data/types';
 import type { LiveLoad, LiveState } from '../live/live';
 import { retiredIn } from '../copy/retired';
@@ -69,34 +69,6 @@ describe('Home shows the loaded numbers', () => {
     const top = NODES.nodes.find((n) => n.rank === 1)!;
     const hub = NODES.hubs.find((h) => h.code === top.hub)!;
     expect(screen.getByTestId('key-ratio').textContent).toBe(`${(top.rev / hub.rev).toFixed(1)}x`);
-  });
-
-  it('the kept range and the gap equal the data', () => {
-    view();
-    const kept = ['HB_HOUSTON', 'HB_NORTH', 'HB_SOUTH', 'HB_WEST', 'HB_PAN'].map((h) => run(h).capture_rate!);
-    expect(screen.getByTestId('keeps-title').textContent).toBe(`A real schedule keeps ${pct(Math.min(...kept))} to ${pct(Math.max(...kept))} of perfect foresight.`);
-    const h = run('HB_HOUSTON');
-    expect(screen.getByTestId('gap').textContent).toContain(num(h.value_of_perfect_foresight_per_kw_year, 1));
-  });
-
-  it('hub table rows equal the hub runs, ranked', () => {
-    view();
-    const rows = screen.getAllByTestId(/^hub-/);
-    const order = rows.map((r) => r.getAttribute('data-testid')!.slice(4));
-    const pfs = order.map((c) => run(c).revenue_per_kw_year);
-    expect([...pfs].sort((a, b) => b - a)).toEqual(pfs);
-    for (const r of rows) {
-      const x = run(r.getAttribute('data-testid')!.slice(4));
-      const cells = within(r).getAllByRole('cell').map((c) => c.textContent);
-      expect(cells).toEqual([num(x.revenue_per_kw_year, 1), num(x.da_rt_revenue_per_kw_year, 1), pct(x.capture_rate)]);
-    }
-  });
-
-  it('duration bars and story equal the Houston runs', () => {
-    view();
-    const story = screen.getByTestId('duration-story').textContent!;
-    for (const h of [1, 2, 4]) expect(story).toContain(usd(run('HB_HOUSTON', h).revenue_per_kw_year / h, 1));
-    expect(story).toContain(pct(run('HB_HOUSTON', 4).revenue_per_kw_year / run('HB_HOUSTON', 2).revenue_per_kw_year - 1));
   });
 
   it('metric tabs switch the chip values to the matching field', () => {

@@ -11,6 +11,7 @@ import { FORM_DEFAULTS, toParams, type Coverage, type CustomForm } from '../../c
 import { useRun, type CustomRunResult, type WhatIf } from '../solve';
 import { isBaseWhatIf, parseWhatIf } from '../solve/whatif';
 import { hashQuery } from '../scenario/scenario';
+import { useSectionJump } from '../home/sectionJump';
 import { Inputs } from './Inputs';
 import { CompareSection } from './parts';
 import { Results } from './Sections';
@@ -121,6 +122,7 @@ export function StudioView({ index, nodes, coverage, top, loadRun = loadRunFile,
   const error = !preset && state.status === 'error' ? state.error ?? 'The run failed' : presetError;
   const view = useMemo(() => (display ? scaleRun(display.run, form.powerMw) : null), [display, form.powerMw]);
   const dimmed = !!display && !current;
+  useSectionJump(!!display && current); // `at=plan` in the address (a Home link) scrolls to that section once
 
   const examples = useMemo(() => exampleChips(index, coverage, allNodes, form), [index, coverage, allNodes, form]);
 

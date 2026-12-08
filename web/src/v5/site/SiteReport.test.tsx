@@ -129,6 +129,20 @@ describe('site report', () => {
     expect(q.get('lon')).toBe('-98.2000');
   });
 
+  it('next steps: Run a battery here opens Studio, Prices here opens Markets at the same node, and Book a call ends the page', async () => {
+    open(JACK);
+    await screen.findByTestId('site-range');
+    const run = screen.getByTestId('site-studio') as HTMLAnchorElement;
+    const prices = screen.getByTestId('site-prices') as HTMLAnchorElement;
+    expect(run.textContent).toBe('Run a battery here');
+    expect(run.getAttribute('href')).toMatch(/^#\/studio\?/);
+    expect(prices.getAttribute('href')).toMatch(/^#\/markets\?/);
+    const loc = (a: HTMLAnchorElement) => new URLSearchParams(a.getAttribute('href')!.split('?')[1]).get('loc');
+    expect(loc(prices)).toBe(loc(run));
+    const book = within(screen.getByTestId('site-book')).getByRole('link', { name: 'Book a call' });
+    expect(book.getAttribute('target')).toBe('_blank');
+  });
+
   it('Limits lists the Site Value caveats, and Copy link and Print work', async () => {
     open(JACK);
     await screen.findByTestId('site-range');
