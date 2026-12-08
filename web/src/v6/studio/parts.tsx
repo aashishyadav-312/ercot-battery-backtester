@@ -7,6 +7,8 @@ import type { IndexRun, NodeSelection, Run } from '../../data/types';
 import { compareRows, durationTradeoff, money, nearest, totals, batteryDiffers } from '../../data/studio';
 import { PRECOMPUTED, type CustomForm } from '../../custom/params';
 import { NodeHubCard } from '../../components/cards';
+import type { KpiChips } from '../whatif/delta';
+import { ChipView } from '../whatif/Chip';
 import { PER_KW_PER_YEAR, TERMS } from '../../copy/terms';
 import classes from '../../pages/Studio.module.css';
 
@@ -54,7 +56,7 @@ function periodLabel(run: Run) {
   return !run.metrics.annualized && a.endsWith('01-01') && b.endsWith('12-31') ? `a year (${a.slice(0, 4)})` : `${fmtDate(a)} to ${fmtDate(b)}`;
 }
 
-export function TotalsCard({ run, powerMw }: { run: Run; powerMw: number }) {
+export function TotalsCard({ run, powerMw, chips }: { run: Run; powerMw: number; chips?: KpiChips | null }) {
   const t = totals(run, powerMw);
   const max = Math.max(t.pfYear, t.daYear ?? 0);
   const ann = t.annualized ? ' (annualized)' : '';
@@ -66,12 +68,14 @@ export function TotalsCard({ run, powerMw }: { run: Run; powerMw: number }) {
           <p className={classes.eyebrowMuted}>{TERMS.perfectForesight.label}, {periodLabel(run)}</p>
           <p className={classes.money} data-tone="green" data-testid="total-pf">{money(t.pf)}</p>
           <p className={classes.monoSmall}>{usd(t.pfYear, 1)} {PER_KW_PER_YEAR}{ann}</p>
+          <ChipView chip={chips?.pf} id="pf" />
           <p className={classes.small}>An upper bound no operator can reach.</p>
         </div>
         <div>
           <p className={classes.eyebrowMuted}>{TERMS.dayAheadPlan.label}, {periodLabel(run)}</p>
           <p className={classes.money} data-tone="blue" data-testid="total-da">{money(t.da)}</p>
           <p className={classes.monoSmall}>{usd(t.daYear, 1)} {PER_KW_PER_YEAR}{ann}{t.kept != null && <> · <span data-testid="kept">{pct(t.kept)}</span> {TERMS.captureRate.label.toLowerCase()}</>}</p>
+          <ChipView chip={chips?.da} id="da" />
           <p className={classes.small}>Planned the day before on day-ahead prices, settled in real time.</p>
         </div>
       </div>
@@ -115,15 +119,15 @@ export function DurationCard({ index, form, onPick }: { index: IndexRun[]; form:
   );
 }
 
-export function OperatedCard({ run }: { run: Run }) {
+export function OperatedCard({ run, chips }: { run: Run; chips?: KpiChips | null }) {
   const m = run.metrics;
-  const stats: { label: string; value: string; sub: string; id: string }[] = [
-    { id: 'cycles', label: 'Cycles a year', value: fnum(m.cycles_per_year, 0), sub: `full charge and discharge${m.annualized ? ', annualized' : ''}` },
-    { id: 'buy', label: 'Avg charge price', value: usd(m.avg_charge_price, 0), sub: 'per MWh' },
-    { id: 'sell', label: 'Avg discharge price', value: usd(m.avg_discharge_price, 0), sub: 'per MWh' },
-    { id: 'spread', label: 'Spread captured', value: usd(m.avg_spread_captured, 0), sub: 'per MWh, discharge minus charge' },
-    { id: 'top10', label: TERMS.top10DayShare.label, value: pct(m.top10_day_share), sub: "of the period's revenue" },
-    ...(m.da_losing_days != null ? [{ id: 'losing', label: 'Day-ahead losing days', value: fnum(m.da_losing_days), sub: `of ${fnum(m.da_days_matched)} scheduled` }] : []),
+  const stats: { label: string; value: string; sub: string; id: string; chip?: KpiChips[keyof KpiChips] }[] = [
+    { id: 'cycles', chip: chips?.cycles, label: 'Cycles a year', value: fnum(m.cycles_per_year, 0), sub: `full charge and discharge${m.annualized ? ', annualized' : ''}` },
+    { id: 'buy', chip: chips?.buy, label: 'Avg charge price', value: usd(m.avg_charge_price, 0), sub: 'per MWh' },
+    { id: 'sell', chip: chips?.sell, label: 'Avg discharge price', value: usd(m.avg_discharge_price, 0), sub: 'per MWh' },
+    { id: 'spread', chip: chips?.spread, label: 'Spread captured', value: usd(m.avg_spread_captured, 0), sub: 'per MWh, discharge minus charge' },
+    { id: 'top10', chip: chips?.top10, label: TERMS.top10DayShare.label, value: pct(m.top10_day_share), sub: "of the period's revenue" },
+    ...(m.da_losing_days != null ? [{ id: 'losing', chip: chips?.losing, label: 'Day-ahead losing days', value: fnum(m.da_losing_days), sub: `of ${fnum(m.da_days_matched)} scheduled` }] : []),
   ];
   return (
     <section className={classes.card} aria-labelledby="operated-title">
@@ -134,6 +138,7 @@ export function OperatedCard({ run }: { run: Run }) {
             <dt className={classes.eyebrowMuted}>{s.label}</dt>
             <dd className={classes.statValue} data-testid={`op-${s.id}`}>{s.value}</dd>
             <dd className={classes.statSub}>{s.sub}</dd>
+            {s.chip && <dd><ChipView chip={s.chip} id={s.id} /></dd>}
           </div>
         ))}
       </dl>

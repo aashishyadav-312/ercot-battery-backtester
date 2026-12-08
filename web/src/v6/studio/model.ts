@@ -7,7 +7,8 @@ import { locName } from '../../data/site';
 import type { IndexRun, NodesFile, Run } from '../../data/types';
 import { PRECOMPUTED, formQuery, type Coverage, type CustomForm } from '../../custom/params';
 import type { NodesIndex } from '../prices';
-import { scenarioQuery } from '../scenario/scenario';
+import { compareQuery, scenarioQuery, type CompareEntry } from '../scenario/scenario';
+import { whatIfQuery, type WhatIf } from '../solve/whatif';
 
 
 /* ------------------------------------------------------------------ coverage */
@@ -52,6 +53,16 @@ export function studioQuery(form: CustomForm, current: string): string {
   const out = new URLSearchParams(scenarioQuery(base.toString()));
   for (const [k, v] of cur) if (!SCENARIO_KEYS.has(k)) out.set(k, v);
   return out.toString();
+}
+
+/** The address query with `ws`, `wd` and `cmp` set to what the page holds (a default or empty value leaves the key out). */
+export function withExtras(current: string, whatIf: WhatIf, cmp: CompareEntry[]): string {
+  const q = new URLSearchParams(current);
+  for (const k of ['ws', 'wd', 'cmp']) q.delete(k);
+  for (const [k, v] of Object.entries(whatIfQuery(whatIf))) q.set(k, v);
+  const list = compareQuery(cmp);
+  if (list) q.set('cmp', list);
+  return q.toString();
 }
 
 /** `#/studio/day?<scenario>&date=2025-07-14`: where a day of the table or the calendar goes. */
