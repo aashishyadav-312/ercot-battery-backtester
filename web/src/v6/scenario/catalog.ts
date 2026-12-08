@@ -25,14 +25,18 @@ export function loadCatalog(): Promise<CatalogLocation[]> {
 /** Tests only. */
 export function resetCatalogForTests() { cached = null; }
 
-/** The catalog once it has loaded; null before that, and an empty list if the price index cannot be read. */
-export function useCatalog(): CatalogLocation[] | null {
+/**
+ * The catalog once it has loaded; null before that, and an empty list if the price index cannot be read. With `enabled` false it
+ * waits: the search panel sits on every page and passes false until it opens, so a first load does not fetch the node index.
+ */
+export function useCatalog(enabled = true): CatalogLocation[] | null {
   const [list, setList] = useState<CatalogLocation[] | null>(null);
   useEffect(() => {
+    if (!enabled || list) return;
     let live = true;
     loadCatalog().then((l) => live && setList(l)).catch(() => live && setList([]));
     return () => { live = false; };
-  }, []);
+  }, [enabled, list]);
   return list;
 }
 

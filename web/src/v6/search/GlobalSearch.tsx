@@ -36,7 +36,7 @@ export function GlobalSearch() {
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
   const [places, setPlaces] = useState<Awaited<typeof placeIndex>>(null);
-  const catalog = useCatalog();
+  const catalog = useCatalog(open);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
 

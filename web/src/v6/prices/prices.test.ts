@@ -83,6 +83,15 @@ describe('with node files', () => {
     expect(await priceFileUrl('ABC_RN', 2026)).toBe(`${BASE}nodes/2026/ABC_RN.ebp?v=${V}`);
     expect(await priceFileUrl('ABC_RN', 2024)).toBeNull();
   });
+
+  it('reads the node index only when the built-in ten do not have the file', async () => {
+    const fetchMock = stubFetch(NODES);
+    const nodeIndexFetches = () => fetchMock.mock.calls.filter(([u]) => String(u).includes('nodes/index.json')).length;
+    expect(await priceFileUrl('HB_WEST', 2025)).toBe(`${BASE}HB_WEST_2025.ebp?v=${V}`);
+    expect(nodeIndexFetches()).toBe(0);
+    expect(await priceFileUrl('ABC_RN', 2025)).toBe(`${BASE}nodes/2025/ABC_RN.ebp?v=${V}`);
+    expect(nodeIndexFetches()).toBe(1);
+  });
 });
 
 describe('loadPrices', () => {

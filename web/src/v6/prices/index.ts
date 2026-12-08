@@ -84,11 +84,15 @@ export async function listLocations(): Promise<PriceLocation[]> {
     .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
 }
 
-/** Address of the price file for a location-year: the built-in file first, then the node file; null if neither exists. */
+/**
+ * Address of the price file for a location-year: the built-in file first, then the node file; null if neither exists. The node
+ * index (about 140 kB) is read only when the built-in ten do not have the file, so a hub chart on Home does not fetch it.
+ */
 export async function priceFileUrl(code: string, year: number): Promise<string | null> {
-  const { builtIn, nodes } = await loadSources();
+  const builtIn = await loadPriceIndex();
   const own = builtIn.files.find((f) => f.location === code && f.year === year);
   if (own) return `${PRICES}${own.file}?v=${V}`;
+  const nodes = await loadNodesIndex();
   if (nodes?.years[String(year)]?.locations.some((l) => l.code === code)) return `${PRICES}nodes/${year}/${code}.ebp?v=${V}`;
   return null;
 }
