@@ -33,6 +33,37 @@ jobs:
         run: |
           npm ci
           npm run build
+      # The v6 preview at /v6/. Built from branch v6 when it exists; a failure here never stops the root site above.
+      - name: Check for the v6 branch
+        id: v6
+        run: |
+          if git ls-remote --exit-code --heads origin v6 > /dev/null; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+          if git ls-remote --exit-code --heads origin data-prices > /dev/null; then echo "prices=true" >> "$GITHUB_OUTPUT"; else echo "prices=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Check out v6
+        if: steps.v6.outputs.exists == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: v6
+          path: _v6
+      - name: Check out data-prices for the preview
+        if: steps.v6.outputs.exists == 'true' && steps.v6.outputs.prices == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: data-prices
+          path: _v6/.data-prices
+      - name: Build the v6 preview into /v6/
+        if: steps.v6.outputs.exists == 'true'
+        continue-on-error: true
+        working-directory: _v6/web
+        run: |
+          mkdir -p public/data
+          cp ../results/*.json public/data/
+          npm ci
+          VITE_BASE=/ercot-battery-backtester/v6/ npm run build
+          mkdir -p "$GITHUB_WORKSPACE/web/dist/v6"
+          cp -R dist/. "$GITHUB_WORKSPACE/web/dist/v6/"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
