@@ -91,7 +91,8 @@ export function YearStrip({ days, selected, onOpen, best, hrefFor, powerMw, stra
             })}
           </div>
           <div className={classes.months} aria-hidden="true">
-            {months.map((m, i) => <span key={i} style={{ flex: `${m.count} 0 0` }}>{m.count >= 12 ? m.label : ''}</span>)}
+            {/* min width keeps each label over its own days when the strip is wider than the screen and scrolls */}
+            {months.map((m, i) => <span key={i} style={{ flex: `${m.count} 0 0`, minWidth: `calc(${m.count} * var(--cell-min))` }}>{m.count >= 12 ? m.label : ''}</span>)}
           </div>
         </div>
       )}

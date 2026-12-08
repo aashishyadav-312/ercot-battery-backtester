@@ -6,11 +6,11 @@
 .note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 /* Year strip: one thin cell per day. Colour is the day's revenue, mixed into the panel colour. */
-.stripWrap { overflow-x: auto; padding-bottom: 4px; }
+.stripWrap { --cell-min: 3px; overflow-x: auto; padding-bottom: 4px; }
 .strip { display: flex; height: 44px; min-width: 100%; width: max-content; }
 .cell {
   flex: 1 1 0;
-  min-width: 3px;
+  min-width: var(--cell-min);
   padding: 0;
   border: 0;
   border-radius: 1px;

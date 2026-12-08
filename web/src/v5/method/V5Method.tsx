@@ -54,7 +54,7 @@ export default function V5Method() {
           <Text size="sm">{r.interval.text} <Cite citation={r.interval.citation} source={r.interval.source} /></Text>
           <Text size="sm">{r.status.text}</Text>
           <List size="sm" spacing={2}>
-            {r.status.sources.map((s) => <List.Item key={s}><Anchor size="sm" href={s} {...ext}>{s.replace(/^https:\/\/(www\.)?/, '')}</Anchor></List.Item>)}
+            {r.status.sources.map((s) => <List.Item key={s}><Anchor size="sm" href={s} {...ext} style={{ overflowWrap: 'anywhere' }}>{s.replace(/^https:\/\/(www\.)?/, '')}</Anchor></List.Item>)}
           </List>
           <Text size="xs" c="dimmed">Status checked {fmtDate(r.status.asOf)}, from <code>twelvecp_rules.json</code>.</Text>
         </Sub>

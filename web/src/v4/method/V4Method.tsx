@@ -154,7 +154,7 @@ export default function V4Method() {
             <Text size="sm" fw={600} mb={4}>4CP may change</Text>
             <Text size="sm">{review.text}</Text>
             <List size="sm" spacing={2} mt={6}>
-              {review.sources.map((s) => <List.Item key={s}><Anchor size="sm" href={s} {...ext}>{s}</Anchor></List.Item>)}
+              {review.sources.map((s) => <List.Item key={s}><Anchor size="sm" href={s} {...ext} style={{ overflowWrap: 'anywhere' }}>{s}</Anchor></List.Item>)}
             </List>
             <Text size="xs" c="dimmed" mt={6}>Status as of {review.asOf}, from <code>datacenter_rules.json</code>.</Text>
           </Paper>
