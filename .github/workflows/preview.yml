@@ -1,0 +1,20 @@
+name: Refresh the v6 preview
+
+# The /v6/ preview is built by deploy.yml on main (it checks out branch v6). A push to v6 re-runs that deploy so the
+# preview follows v6. The root site is rebuilt from main as before.
+on:
+  push:
+    branches: [v6]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the Pages deploy from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
