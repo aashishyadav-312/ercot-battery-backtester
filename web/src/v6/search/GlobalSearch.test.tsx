@@ -64,6 +64,7 @@ describe('GlobalSearch', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
     press({ key: '/' });
     const box = await screen.findByRole('combobox', { name: 'Search' });
+    expect(screen.getByRole('dialog', { name: 'Search places and pages' })).toBeTruthy();
     expect(screen.getAllByRole('option').map((o) => o.firstElementChild?.firstElementChild?.textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Markets', 'Learn']);
     fireEvent.keyDown(box, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());

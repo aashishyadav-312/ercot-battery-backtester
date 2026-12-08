@@ -80,45 +80,49 @@ export function GlobalSearch() {
 
   let lastGroup = '';
   return (
-    <Modal
-      opened={open} onClose={close} withCloseButton={false} size="lg" padding="md" radius="lg" yOffset="12vh"
-      aria-label="Search places and pages" trapFocus returnFocus
+    // The parts are spelled out so the name sits on the dialog itself (Modal puts aria-label on a plain div around it).
+    <Modal.Root
+      opened={open} onClose={close} size="lg" padding="md" radius="lg" yOffset="12vh" trapFocus returnFocus
       transitionProps={{ transition: 'fade', duration: 120 }} onEnterTransitionEnd={() => input.current?.focus()}
-      data-autofocus
     >
-      <div className={classes.field}>
-        <IconSearch />
-        <input
-          ref={input} className={classes.input} type="text" value={text} data-autofocus autoComplete="off" spellCheck={false}
-          placeholder="Node, hub, county, city, or lat, lon" aria-label="Search"
-          role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={results[picked] ? `${listId}-${picked}` : undefined} aria-autocomplete="list"
-          onChange={(e) => { setText(e.currentTarget.value); setActive(0); }} onKeyDown={onKey}
-        />
-      </div>
-      <ul id={listId} role="listbox" aria-label="Results" className={classes.list}>
-        {results.map((r, i) => {
-          const head = r.group !== lastGroup ? r.group : null;
-          lastGroup = r.group;
-          return (
-            <li key={r.id} role="presentation">
-              {head && <div className={classes.group} role="presentation">{text.trim() ? head : 'Go to'}</div>}
-              <div id={`${listId}-${i}`} role="option" aria-selected={i === picked} className={classes.row} onMouseMove={() => setActive(i)}>
-                <div className={classes.main}>
-                  <div className={classes.label}>{r.label}</div>
-                  <div className={classes.sub}>{r.sub}</div>
-                </div>
-                <div className={classes.actions}>
-                  {r.actions.map((a, k) => (
-                    <a key={a.label} className={classes.action} data-default={k === 0} href={a.href} onClick={close}>{a.label}</a>
-                  ))}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {text.trim() !== '' && results.length === 0 && <div className={classes.empty}>No match. Try a node code, a county, a city, or "30.2, -97.7".</div>}
-      <div className={classes.hint}>Enter runs the first action. Esc closes.</div>
-    </Modal>
+      <Modal.Overlay />
+      <Modal.Content radius="lg" aria-label="Search places and pages">
+        <Modal.Body>
+          <div className={classes.field}>
+            <IconSearch />
+            <input
+              ref={input} className={classes.input} type="text" value={text} data-autofocus autoComplete="off" spellCheck={false}
+              placeholder="Node, hub, county, city, or lat, lon" aria-label="Search"
+              role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={results[picked] ? `${listId}-${picked}` : undefined} aria-autocomplete="list"
+              onChange={(e) => { setText(e.currentTarget.value); setActive(0); }} onKeyDown={onKey}
+            />
+          </div>
+          <ul id={listId} role="listbox" aria-label="Results" className={classes.list}>
+            {results.map((r, i) => {
+              const head = r.group !== lastGroup ? r.group : null;
+              lastGroup = r.group;
+              return (
+                <li key={r.id} role="presentation">
+                  {head && <div className={classes.group} role="presentation">{text.trim() ? head : 'Go to'}</div>}
+                  <div id={`${listId}-${i}`} role="option" aria-selected={i === picked} className={classes.row} onMouseMove={() => setActive(i)}>
+                    <div className={classes.main}>
+                      <div className={classes.label}>{r.label}</div>
+                      <div className={classes.sub}>{r.sub}</div>
+                    </div>
+                    <div className={classes.actions}>
+                      {r.actions.map((a, k) => (
+                        <a key={a.label} className={classes.action} data-default={k === 0} href={a.href} onClick={close}>{a.label}</a>
+                      ))}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {text.trim() !== '' && results.length === 0 && <div className={classes.empty}>No match. Try a node code, a county, a city, or "30.2, -97.7".</div>}
+          <div className={classes.hint}>Enter runs the first action. Esc closes.</div>
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
