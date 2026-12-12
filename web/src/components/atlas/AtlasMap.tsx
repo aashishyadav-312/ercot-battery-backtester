@@ -62,7 +62,8 @@ export function AtlasMap({ outline, dots, metric, tone = 'amber', zoneOf, zone, 
           {batteries.map((b) => (
             <rect
               key={b.key} x={b.x - (b.size * k) / 2} y={b.y - (b.size * k) / 2} width={b.size * k} height={b.size * k}
-              className={classes.battery} data-status={b.status}
+              className={classes.battery} data-status={b.status} data-link={b.href ? '' : undefined}
+              onClick={b.href && !picking ? () => { window.location.hash = b.href!; } : undefined}
             >
               <title>{b.title}</title>
             </rect>
