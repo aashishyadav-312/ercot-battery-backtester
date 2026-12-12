@@ -1,4 +1,8 @@
 {
   "generated": "2026-12-12",
-  "through": { "prices": "2026-12-05" }
+  "through": {
+    "prices": "2026-12-10"
+  },
+  "source": "ERCOT public API archives NP6-905-CD (RT) and NP4-190-CD (DA)",
+  "asOf": "2026-12-10"
 }
