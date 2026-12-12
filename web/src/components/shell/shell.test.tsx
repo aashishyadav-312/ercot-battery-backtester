@@ -191,10 +191,10 @@ describe('ViewBar', () => {
 });
 
 describe('tour', () => {
-  it('has three steps: the search box, the report range and the Fleet tab', () => {
+  it('has three steps: the search box, the report range and the Watch star', () => {
     const steps = tourSteps();
-    expect(steps.map((s) => s.anchor)).toEqual(['hero-search', 'home-range', 'tab-fleet']);
-    expect(steps.map((s) => s.title)).toEqual(['Search', 'Range', 'Fleet']);
+    expect(steps.map((s) => s.anchor)).toEqual(['hero-search', 'home-range', 'header-watch']);
+    expect(steps.map((s) => s.title)).toEqual(['Search', 'Range', 'Watch']);
     for (const tab of ['nodes', 'fleet', 'battery', 'market', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
   });
 
