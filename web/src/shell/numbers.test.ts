@@ -26,6 +26,8 @@ const REBUILT = [
   'v4/learn/Screening.tsx',
   'v6/sizing/BestLength.tsx',
   'v6/sizing/RangeCard.tsx',
+  'v7/range/RangeCard.tsx',
+  'v7/range/DotPlot.tsx',
 ];
 
 // v6 (Step 11): every screen file under src/v6 is checked as well, so a new v6 screen is covered without being listed here. The few
