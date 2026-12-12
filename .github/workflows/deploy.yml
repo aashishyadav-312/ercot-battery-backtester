@@ -68,6 +68,67 @@ jobs:
           VITE_BASE=/ercot-battery-backtester/v6/ npm run build
           mkdir -p "$GITHUB_WORKSPACE/_site/v6"
           cp -R dist/. "$GITHUB_WORKSPACE/_site/v6/"
+      # Shared data for v7 and later: branch data-live is served at /data/ (without .git and README.md). Versions read it through
+      # VITE_DATA_URL, so one copy serves every version. The branch is optional; a failure here never stops /v5/ or /v6/.
+      - name: Check for the data-live branch
+        id: data
+        run: |
+          if git ls-remote --exit-code --heads origin data-live > /dev/null; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Check out data-live
+        if: steps.data.outputs.exists == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: data-live
+          path: _data
+      - name: Publish the shared data at /data/
+        if: steps.data.outputs.exists == 'true'
+        continue-on-error: true
+        run: |
+          mkdir -p _site/data
+          cp -R _data/. _site/data/
+          rm -rf _site/data/.git _site/data/README.md
+          echo "Shared data: $(du -sm _site/data | cut -f1) MB at /data/"
+      # Versions 7 and up: every remote branch named v<N> with N of 7 or more is built into /v<N>/, in ascending order. A new
+      # branch (v8, v9, ...) is picked up by its name alone. Each version builds in its own shell; a failure prints a warning
+      # and never stops the other versions, /v5/, /v6/ or the root redirect.
+      - name: Build versions 7 and up into /v7/, /v8/, ...
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/build_version.sh" <<'SCRIPT'
+          set -euo pipefail
+          v="$1"
+          rm -rf "_ver/$v"
+          git clone --quiet --depth 1 --branch "$v" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "_ver/$v"
+          cd "_ver/$v/web"
+          mkdir -p public/data
+          cp ../results/*.json public/data/
+          npm ci
+          VITE_BASE="/ercot-battery-backtester/$v/" VITE_DATA_URL=/ercot-battery-backtester/data/ npm run build
+          mkdir -p "$GITHUB_WORKSPACE/_site/$v"
+          cp -R dist/. "$GITHUB_WORKSPACE/_site/$v/"
+          SCRIPT
+          mkdir -p _ver
+          versions=$(git ls-remote --heads origin 'refs/heads/v*' | awk '{sub("refs/heads/", "", $2); print $2}' | grep -E '^v[0-9]+$' | sed 's/^v//' | awk '$1 >= 7' | sort -n)
+          echo "Versions to build: ${versions:-none}"
+          for n in $versions; do
+            echo "::group::Build v$n"
+            if bash "$RUNNER_TEMP/build_version.sh" "v$n"; then
+              echo "v$n built into /v$n/"
+            else
+              echo "::warning::v$n failed to build and is left out of this deploy"
+              rm -rf "_site/v$n"
+            fi
+            echo "::endgroup::"
+          done
+      - name: Check the size of the site
+        continue-on-error: true
+        run: |
+          size=$(du -sm _site | cut -f1)
+          echo "Site size: ${size} MB (GitHub Pages limit: 1000 MB)"
+          if [ "$size" -gt 900 ]; then echo "::warning::The site is ${size} MB, over 900 MB; GitHub Pages stops at 1000 MB"; fi
       # The bare address (and any old path outside /v5/ and /v6/) redirects to /v6/, keeping ?query and #hash.
       # If the v6 build failed, it redirects to /v5/ instead so the site never points at a missing folder.
       - name: Write the root redirect
