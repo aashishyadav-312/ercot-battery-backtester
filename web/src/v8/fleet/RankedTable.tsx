@@ -24,7 +24,7 @@ const COLS: { key: SortKey; label: string; num?: boolean; title?: string }[] = [
   { key: 'as', label: 'AS', num: true, title: 'Estimated ancillary services, $/kW-month' },
   { key: 'perKw', label: 'Total', num: true, title: 'Estimated total, $/kW-month' },
   { key: 'opportunity', label: 'Node offered', num: true, title: 'Perfect-foresight energy at its node for a battery of the same length, $/kW-month' },
-  { key: 'capture', label: 'Capture', num: true, title: 'Estimated energy divided by what the node offered. Ancillary services are not in it.' },
+  { key: 'capture', label: 'Energy capture', num: true, title: 'Estimated energy divided by what the node offered. Ancillary services are not in it.' },
 ];
 
 function Move({ a }: { a: FleetAsset }) {
@@ -59,7 +59,7 @@ export function RankedTable({ month, assets }: { month: string; assets: readonly
         <div>
           <h2 id="fleet-table-title" className={atlas.h3}>Every battery, {monthLabel(month)}</h2>
           <p className={atlas.sub}>
-            Ranked by estimated total $/kW-month. Move is the change in rank since last month. Capture is energy only: what the battery earned from energy
+            Ranked by estimated total $/kW-month. Move is the change in rank since last month. Energy capture is energy only: what the battery earned from energy
             divided by what its node offered a battery of the same length. Click a row to open the battery.
           </p>
         </div>

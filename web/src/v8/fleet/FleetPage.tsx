@@ -87,7 +87,7 @@ function Loaded({ months, latest }: { months: string[]; latest: string }) {
       <div className={classes.tiles} data-testid="fleet-tiles">
         <Kpi label="Median, estimated" value={summary?.medianPerKw == null ? undefined : usd(summary.medianPerKw, 2)} unit="/kW-month"
           hint={summary ? `Typical battery, all products. ${before ? change(summary.medianPerKw, beforeSummary?.medianPerKw, before, (v) => usd(v, 2)) : ''}` : undefined} />
-        <Kpi label="Median capture" value={summary?.medianCapture == null ? undefined : pct(summary.medianCapture, 0)}
+        <Kpi label="Median energy capture" value={summary?.medianCapture == null ? undefined : pct(summary.medianCapture, 0)}
           hint={summary ? `Energy only, against what each node offered. ${before ? change(summary.medianCapture, beforeSummary?.medianCapture, before, (v) => { const n = Math.round(v * 100); return `${num(n, 0)} ${n === 1 ? 'point' : 'points'}`; }) : ''}` : undefined} />
         <Kpi label="Reporting" value={summary ? num(summary.mw) : undefined} unit="MW"
           hint={summary ? `${num(summary.n)} batteries with data this month.` : undefined} />

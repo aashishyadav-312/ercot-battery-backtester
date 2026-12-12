@@ -23,7 +23,7 @@ Decisions
 - Load every month file (10 small files) in the background, newest first; the bubble chart waits for them, tiles and table show as soon as the chosen month arrives.
 - The "wrong match" link is a mailto to the owner's address already used by Book a call.
 
-Checks: tsc, `vitest run src/v8 src/shell src/components/shell` (318 pass), build, check-no-fixture pass. Looked at it in a browser with 333 synthetic
+Checks: tsc, full `vitest run` (1337 pass; the "Capture" alone label is retired, so the column says "Energy capture"), build, check-no-fixture pass. Looked at it in a browser with 333 synthetic
 batteries over 10 months (desktop dark and light, 360 px, Play to the end), no console errors. Synthetic files were not committed.
 Main chunk 1,087.9 kB (Fleet is a lazy chunk). Unverified: real files from Step 2 (shape assumed), the page with real owners and zones.
 Step 7: confirm units against `fleet/*.json`; `coverageNote` wording must match whatever Step 2 does with missing SCED days.
