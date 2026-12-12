@@ -1,5 +1,6 @@
 import io
 import json
+import re
 
 import openpyxl
 import pandas as pd
@@ -120,7 +121,7 @@ def test_release_links_newest_first_and_downloader_skips_unpublished(monkeypatch
 def test_committed_file_matches_contract():
     p = f.OUT_PATH
     d = json.loads(p.read_text())
-    assert d["release"] == "2026-09"
+    assert re.fullmatch(r"\d{4}-\d{2}", d["release"]) and d["asOf"].startswith(d["release"])  # the refresh moves the release each month
     assert d["count"] == len(d["units"]) > 0
     for k in ("source", "sourceUrl", "asOf", "release", "count", "units"):
         assert k in d
