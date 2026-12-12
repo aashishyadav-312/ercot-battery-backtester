@@ -23,3 +23,6 @@ dist/
 
 # Price files for every node: a worktree of the data-prices branch (v6)
 .data-prices/
+
+# Shared data for v7 and later: a worktree of the data-live branch
+.data-live/

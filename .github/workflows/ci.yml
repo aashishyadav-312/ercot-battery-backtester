@@ -2,8 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Version branches (v7, v8, ...) get the same checks on every push. A step branch such as v7-3-shell does not match.
   push:
-    branches: [v6]
+    branches: ['v[0-9]+']
 
 permissions:
   contents: read

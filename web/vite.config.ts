@@ -15,10 +15,10 @@ const liveProxy = {
   },
 };
 
-// VITE_BASE moves the whole site: the v6 preview is built with VITE_BASE=/ercot-battery-backtester/v6/.
+// VITE_BASE moves the whole site: the v6 preview is built with VITE_BASE=/ercot-battery-backtester/v6/, v7 with .../v7/, and so on.
 const base = process.env.VITE_BASE ?? '/ercot-battery-backtester/';
-/** True for the v6 preview build. It gets a noindex tag here and a Preview pill in the header (see src/v6/config/preview.ts). */
-const isPreview = base.endsWith('/v6/');
+/** True for any build under a version folder (v6, v7, ...). It gets a noindex tag here and a Preview pill in the header (see src/v6/config/preview.ts). */
+const isPreview = base !== '/' && base !== '/ercot-battery-backtester/'; // keep in step with src/v6/config/preview.ts
 
 /** Adds `<meta name="robots" content="noindex">` to the preview build only, so search engines index the root site alone. */
 const previewNoindex = {

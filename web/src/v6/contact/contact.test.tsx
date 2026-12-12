@@ -21,6 +21,7 @@ describe('bookCallHref', () => {
 describe('isPreviewBase', () => {
   it('is true only for the /v6/ build', () => {
     expect(isPreviewBase('/ercot-battery-backtester/v6/')).toBe(true);
+    expect(isPreviewBase('/ercot-battery-backtester/v7/')).toBe(true);
     expect(isPreviewBase('/ercot-battery-backtester/')).toBe(false);
     expect(isPreviewBase('/')).toBe(false);
   });
