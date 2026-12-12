@@ -28,12 +28,16 @@ jobs:
         run: |
           mkdir -p web/public/data
           cp results/*.json web/public/data/
-      - name: Install and build
+      # Site layout: /v5/ is built from main, /v6/ from branch v6, and the bare address redirects to /v6/ (see the last
+      # build step). V5 stays reachable at /v5/.
+      - name: Install and build V5 into /v5/
         working-directory: web
         run: |
           npm ci
-          npm run build
-      # The v6 preview at /v6/. Built from branch v6 when it exists; a failure here never stops the root site above.
+          npm run build -- --base=/ercot-battery-backtester/v5/
+          mkdir -p "$GITHUB_WORKSPACE/_site"
+          mv dist "$GITHUB_WORKSPACE/_site/v5"
+      # The v6 site at /v6/. Built from branch v6 when it exists; a failure here never stops /v5/.
       - name: Check for the v6 branch
         id: v6
         run: |
@@ -62,12 +66,21 @@ jobs:
           cp ../results/*.json public/data/
           npm ci
           VITE_BASE=/ercot-battery-backtester/v6/ npm run build
-          mkdir -p "$GITHUB_WORKSPACE/web/dist/v6"
-          cp -R dist/. "$GITHUB_WORKSPACE/web/dist/v6/"
+          mkdir -p "$GITHUB_WORKSPACE/_site/v6"
+          cp -R dist/. "$GITHUB_WORKSPACE/_site/v6/"
+      # The bare address (and any old path outside /v5/ and /v6/) redirects to /v6/, keeping ?query and #hash.
+      # If the v6 build failed, it redirects to /v5/ instead so the site never points at a missing folder.
+      - name: Write the root redirect
+        run: |
+          if [ -f _site/v6/index.html ]; then TARGET=v6; else TARGET=v5; echo "::warning::v6 build missing, root redirects to /v5/"; fi
+          sed "s/__TARGET__/$TARGET/g" web/root/index.html > _site/index.html
+          sed "s/__TARGET__/$TARGET/g" web/root/404.html > _site/404.html
+          cp _site/$TARGET/favicon.ico _site/favicon.ico
+          echo "Root redirects to /$TARGET/"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: _site
 
   deploy:
     needs: build

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found · Chargeline</title>
+    <script>
+      // A path outside /v5/ and /v6/ (an old link to the bare site) goes to the current version, keeping ?query and #hash.
+      // A missing file inside a version folder stays a plain 404, so a broken link there is not hidden.
+      (function () {
+        var root = '/ercot-battery-backtester/';
+        var p = location.pathname;
+        if (p.indexOf(root) === 0 && !/^\/ercot-battery-backtester\/v\d+\//.test(p)) {
+          location.replace(root + '__TARGET__/' + location.search + location.hash);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Page not found. <a href="/ercot-battery-backtester/">Open Chargeline</a>.</p>
+  </body>
+</html>
