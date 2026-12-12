@@ -32,7 +32,7 @@ export function HelpMenu({ active }: { active: Tab }) {
   return (
     <div className={classes.root} ref={root} onBlur={(e) => { if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}>
       <button
-        ref={button} type="button" className={classes.button} data-tour="help-menu" aria-expanded={open} aria-controls={id}
+        ref={button} type="button" className={classes.button} data-tour="help-menu" aria-label="Help" aria-expanded={open} aria-controls={id}
         aria-current={active === help.tab ? 'page' : undefined} onClick={() => setOpen((o) => !o)}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
