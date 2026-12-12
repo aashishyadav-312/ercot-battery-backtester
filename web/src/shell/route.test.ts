@@ -42,7 +42,7 @@ describe('the table', () => {
   });
 
   it('gives each view the address the plan lists', () => {
-    expect(PAGES.filter((p) => p !== 'site').map((p) => `#/${pathOf(p)}`)).toEqual([
+    expect(PAGES.filter((p) => p !== 'site' && p !== 'watch').map((p) => `#/${pathOf(p)}`)).toEqual([
       '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/economics', '#/market', '#/market/trends',
       '#/learn', '#/learn/method', '#/learn/glossary',
     ]);
@@ -61,7 +61,7 @@ describe('the table', () => {
 
   it('puts every page under exactly one tab', () => {
     const all = TABS.flatMap((t) => t.views.map((v) => v.page));
-    expect([...all].sort()).toEqual(PAGES.filter((p) => p !== 'site').sort());
+    expect([...all].sort()).toEqual(PAGES.filter((p) => p !== 'site' && p !== 'watch').sort());
     expect(new Set(all).size).toBe(all.length);
   });
 
@@ -223,6 +223,11 @@ describe('new routes', () => {
     const got = resolveHash('#/site?lat=31.5&lon=-97.1&dur=2&year=2025&basis=stack');
     expect([got.page, got.tab, got.redirected, got.canonical]).toEqual(['site', 'nodes', false, '#/site?lat=31.5&lon=-97.1&dur=2&year=2025&basis=stack']);
     expect(pathOf('site')).toBe('site');
+    // The watchlist is not a view of a tab either: its address keeps the codes it holds.
+    const w = resolveHash('#/watch?n=A_RN,B_RN&a=X1');
+    expect([w.page, w.redirected, w.canonical, w.query]).toEqual(['watch', false, '#/watch?n=A_RN,B_RN&a=X1', 'n=A_RN,B_RN&a=X1']);
+    expect(pathOf('watch')).toBe('watch');
+    expect(resolveHash('#/watch/extra').redirected).toBe(true);
     expect(resolveHash('#/site').page).toBe('site');
   });
 
