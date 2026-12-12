@@ -104,7 +104,7 @@
    The Print button first sets data-report-printing on <html>: the page is held at sheet width and takes the same layout as the printed sheet
    (the block below, written twice), so the charts redraw at the width they will print at. Keep the two blocks equal (ReportPage.test.tsx). */
 /* print layout: screen copy begin */
-  :global(html[data-report-printing]) .page { gap: 10px; padding-bottom: 0; font-size: 10pt; zoom: 0.72; }
+  :global(html[data-report-printing]) .page { gap: 8px; padding-bottom: 0; font-size: 10pt; zoom: 0.62; }
   :global(html[data-report-printing]) section { break-inside: avoid; }
   :global(html[data-report-printing]) section[aria-label^='Batteries'] { break-inside: auto; }
   :global(html[data-report-printing]) .card, :global(html[data-report-printing]) .empty { padding: 10px 12px; gap: 8px; break-inside: avoid; box-shadow: none; }
@@ -122,6 +122,9 @@
   :global(html[data-report-printing]) .twoCol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   :global(html[data-report-printing]) .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   :global(html[data-report-printing]) .noPrint { display: none !important; }
+  :global(html[data-report-printing]) .page button { display: none !important; }
+  :global(html[data-report-printing]) .page div[role='img'] { height: 180px !important; }
+  :global(html[data-report-printing]) [data-testid='range-card'] [data-testid='range-method'] { display: none; }
   :global(html[data-report-printing]) .table tbody tr:nth-child(n+6) { display: none; }
   :global(html[data-report-printing]) .mapWrap { max-width: 170px; }
   :global(html[data-report-printing]) .rowNote { display: block; }
@@ -145,7 +148,7 @@
   :global(html[data-report-print]) main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
   :global(html[data-report-print]) main > :first-child { display: none !important; }
   /* print layout: print copy begin */
-  .page { gap: 10px; padding-bottom: 0; font-size: 10pt; zoom: 0.72; }
+  .page { gap: 8px; padding-bottom: 0; font-size: 10pt; zoom: 0.62; }
   section { break-inside: avoid; }
   section[aria-label^='Batteries'] { break-inside: auto; }
   .card, .empty { padding: 10px 12px; gap: 8px; break-inside: avoid; box-shadow: none; }
@@ -163,6 +166,9 @@
   .twoCol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .noPrint { display: none !important; }
+  .page button { display: none !important; }
+  .page div[role='img'] { height: 180px !important; }
+  [data-testid='range-card'] [data-testid='range-method'] { display: none; }
   .table tbody tr:nth-child(n+6) { display: none; }
   .mapWrap { max-width: 170px; }
   .rowNote { display: block; }
