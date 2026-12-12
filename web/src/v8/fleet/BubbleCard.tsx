@@ -50,7 +50,7 @@ export function BubbleCard({ months, files, month, onMonth }: Props) {
     <ChartCard
       title="Fleet by capture and opportunity"
       subtitle="One bubble per battery. Further right means its node offered more; higher means the battery captured more of it. Bubble size is MW."
-      note="Energy capture is estimated and leaves out ancillary services. Bubbles above 100% usually mean a node mismatch or a part month. Click a bubble to open that battery."
+      note="Energy capture is estimated and leaves out ancillary services. Bubbles above 100% usually mean a node mismatch or a part month. The few batteries past the right or top edge are drawn on it; hover for the real figure. Click a bubble to open that battery."
       option={option}
       height={440}
       controls={controls}

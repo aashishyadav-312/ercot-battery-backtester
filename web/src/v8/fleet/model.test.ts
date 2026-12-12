@@ -31,12 +31,21 @@ describe('numbers per battery', () => {
     expect(durationH(alpha)).toBe(2);
     expect(durationH({ mw: 3, mwh: 10 })).toBe(3.25);
     expect(durationH({ mw: 3, mwh: null })).toBeNull();
+    // The file's own duration wins over MWh / MW (telemetry can overstate MWh; the build caps length at 8 h).
+    expect(durationH({ mw: 9.9, mwh: 297, duration: 8 })).toBe(8);
   });
   it('turns dollars into $/kW-month', () => {
     // September lifts every battery by 2: Alpha is $14/kW-month, 100 MW, so $1,400,000; a quarter of it is ancillary.
     expect(alpha.perKw).toBe(14);
     expect(energyPerKw(alpha)).toBeCloseTo(10.5, 6);
     expect(ancillaryPerKw(alpha)).toBeCloseTo(3.5, 6);
+  });
+  it('scales the energy and AS split to the whole month, as perKw is, so they add up', () => {
+    // 25 of 31 days with data: the dollars cover 25 days, perKw is scaled by 31/25.
+    const a = { ...alpha, energy: 250_000, ancillary: 100_000, total: 350_000, perKw: 4.34, days: 25, daysInMonth: 31 };
+    expect(energyPerKw(a)).toBeCloseTo(3.1, 6);
+    expect(ancillaryPerKw(a)).toBeCloseTo(1.24, 6);
+    expect((energyPerKw(a) ?? 0) + (ancillaryPerKw(a) ?? 0)).toBeCloseTo(a.perKw, 6);
   });
   it('reads rank change as places gained', () => {
     expect(rankChange({ rank: 2, rankPrev: 5 })).toBe(3);

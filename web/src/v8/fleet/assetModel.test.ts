@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAsset, parseIndex, parseOutput } from './assetData';
 import { INDEX, makeAsset, makeOutput } from './assetFixture';
 import {
-  alignActual, assetDayHash, assetDuration, bestActualDays, calendarMonths, cellLevel, coverageNote, dayCompare, dayTotal, headline, monthRows, movedText,
+  alignActual, assetDayHash, assetDuration, bestActualDays, calendarMonths, cellLevel, coverageSummary, dayCompare, dayTotal, headline, monthRows, movedText,
   neighborReplay, noActualReason, replayDates, sentence, windowRange,
 } from './assetModel';
 
@@ -64,8 +64,8 @@ describe('monthly view', () => {
   });
   it('flags a month with unposted days', () => {
     const partial = monthRows({ ...asset, months: [{ ...asset.months[0], daysCovered: 25, daysInMonth: 31 }] });
-    expect(coverageNote(partial[0])).toContain('81%');
-    expect(coverageNote(rows[0])).toBeNull();
+    expect(coverageSummary(partial)).toContain('(81%)');
+    expect(coverageSummary(rows.filter((r) => r.coverage === null || r.coverage >= 1))).toBeNull();
   });
   it('reads the latest month for the tiles and the sentence', () => {
     const h = headline(rows, 190)!;

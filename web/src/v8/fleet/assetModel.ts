@@ -17,7 +17,9 @@ export const monthShort = (m: string): string => `${MONTHS[Number(m.slice(5, 7))
 export const daysIn = (m: string): number => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
 
 /** Duration used for the optimal schedule: MWh / MW rounded to 0.25 h, within the Day replay's limits. Null energy gives the 2 h default and says so. */
-export function assetDuration(a: Pick<AssetFile, 'mw' | 'mwh'>): { durationH: number; assumed: boolean } {
+export function assetDuration(a: Pick<AssetFile, 'mw' | 'mwh' | 'duration' | 'durSource'>): { durationH: number; assumed: boolean } {
+  // The file's own length is what the opportunity was solved for; prefer it, so the replay's optimal day matches the scorecard.
+  if (a.duration != null && a.duration > 0) return { durationH: Math.min(8, Math.max(0.5, a.duration)), assumed: a.durSource === 'assumed' };
   if (!(a.mw > 0) || a.mwh == null || !(a.mwh > 0)) return { durationH: 2, assumed: true };
   return { durationH: Math.min(8, Math.max(0.5, Math.round((a.mwh / a.mw) * 4) / 4)), assumed: false };
 }
@@ -26,7 +28,7 @@ export function assetDuration(a: Pick<AssetFile, 'mw' | 'mwh'>): { durationH: nu
  * `#/battery/day?...&asset=ID` for one day of one battery: its node, its size and length, the opportunity's RTE and wear, perfect
  * foresight. Null when the battery has no node (there are no prices to solve against).
  */
-export function assetDayHash(a: Pick<AssetFile, 'id' | 'node' | 'mw' | 'mwh'>, date: string): string | null {
+export function assetDayHash(a: Pick<AssetFile, 'id' | 'node' | 'mw' | 'mwh' | 'duration' | 'durSource'>, date: string): string | null {
   if (!a.node || !(a.mw > 0)) return null;
   const year = Number(date.slice(0, 4));
   const q = new URLSearchParams(formQuery({
@@ -76,11 +78,15 @@ export function monthRows(a: AssetFile): MonthRow[] {
   });
 }
 
-/** What a month with missing days means for its numbers, in one sentence; null for a complete month. */
-export function coverageNote(row: MonthRow): string | null {
-  if (row.coverage === null || row.coverage >= 1) return null;
-  const pct = Math.round(row.coverage * 100);
-  return `${monthLabel(row.month)} has real-time data for ${pct}% of its days; ERCOT has not posted the rest, so that month's real-time energy comes from the days that were, scaled up to a full month.`;
+/**
+ * Every part month in one sentence (a battery with five part months used to get five near-identical sentences); null when all are whole.
+ * A day is missing either because ERCOT has not posted it or because the battery was not running, so the sentence names neither.
+ */
+export function coverageSummary(rows: MonthRow[]): string | null {
+  const part = rows.filter((r) => r.coverage !== null && r.coverage < 1);
+  if (!part.length) return null;
+  const list = part.map((r) => `${monthLabel(r.month)} (${Math.round((r.coverage as number) * 100)}%)`).join(', ');
+  return `Some months have data for only part of their days: ${list}. Their per-kW figures are scaled up to a full month from the days with data.`;
 }
 
 export interface Headline {

@@ -26,6 +26,8 @@ export interface FleetAsset {
   zone: string | null;
   mw: number;
   mwh: number | null;
+  /** Hours the build used for the opportunity (0.5 to 8, rounded to 0.25); null in older files, then MWh over MW is used. */
+  duration: number | null;
   /** Dollars for the month. */
   energy: number | null;
   ancillary: number | null;
@@ -40,8 +42,9 @@ export interface FleetAsset {
   rank: number | null;
   rankPrev: number | null;
   matched: boolean;
-  /** Days of the month with disclosure data, when the file says. */
+  /** Days of the month with disclosure data, and days in the month, when the file says. */
   days: number | null;
+  daysInMonth: number | null;
 }
 
 export interface FleetMonth {
@@ -85,6 +88,7 @@ function parseAsset(raw: unknown): FleetAsset | null {
     zone: strOr(raw.zone),
     mw,
     mwh: numOr(raw.mwh),
+    duration: numOr(raw.duration),
     energy: numOr(raw.energy),
     ancillary: numOr(raw.as),
     total: numOr(raw.total),
@@ -95,6 +99,7 @@ function parseAsset(raw: unknown): FleetAsset | null {
     rankPrev: numOr(raw.rankPrev),
     matched: raw.matched === true,
     days: numOr(raw.days),
+    daysInMonth: numOr(raw.daysInMonth),
   };
 }
 

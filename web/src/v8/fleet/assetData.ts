@@ -40,6 +40,9 @@ export interface AssetFile {
   node: string | null;
   mw: number;
   mwh: number | null;
+  /** Hours the scorecard solved the opportunity for, and where it came from (eia, telemetry or assumed); null in older files. */
+  duration?: number | null;
+  durSource?: string | null;
   matched: boolean;
   /** `YYYY-MM` the battery came online, when known. */
   online: string | null;
@@ -111,6 +114,7 @@ export function parseAsset(raw: unknown): AssetFile | null {
     owner: strOrNull(raw.owner), county: strOrNull(raw.county), node: strOrNull(raw.node),
     mw: mw !== null && mw > 0 ? mw : 0,
     mwh: numOrNull(raw.mwh),
+    duration: numOrNull(raw.duration), durSource: strOrNull(raw.durSource),
     matched: raw.matched === true,
     online: strOrNull(raw.online),
     months, daily,
