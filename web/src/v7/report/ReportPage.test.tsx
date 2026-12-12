@@ -53,6 +53,13 @@ describe('ReportPage', () => {
     expect(screen.getByTestId('range-card').getAttribute('data-dur')).toBe('2');
   });
 
+  it('ends with the Monday email sign-up', async () => {
+    open('#/nodes/report?loc=COYOTE_ESS1&rd=2');
+    await screen.findByTestId('report-title');
+    expect(screen.getByTestId('subscribe-box').getAttribute('data-where')).toBe('report');
+    expect(screen.getByTestId('subscribe-form').getAttribute('action')).toContain('embed-subscribe');
+  });
+
   it('names the place a search came from, and keeps it when the length changes', async () => {
     open('#/nodes/report?loc=COYOTE_ESS1&rd=2&np=Odessa&nd=6.2');
     expect((await screen.findByTestId('report-near')).textContent).toBe('Nearest node to Odessa, 6.2 miles away.');

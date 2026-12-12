@@ -1,0 +1,26 @@
+/* The Monday email sign-up (v9 Step 3). Existing tokens only; the box follows the watchlist page's cards. */
+.box {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px 36px; align-items: start;
+  padding: clamp(18px, 3vw, 28px); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); min-width: 0;
+}
+.copy { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lab { font-family: var(--mantine-font-family-monospace); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+.h2 { margin: 0; font-family: var(--mantine-font-family-headings); font-size: clamp(22px, 3vw, 28px); line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
+.p { margin: 0; max-width: 60ch; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.label { font-size: 13px; font-weight: 600; color: var(--text); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.input {
+  flex: 1 1 220px; min-width: 0; min-height: var(--tap); padding: 0 14px; box-sizing: border-box; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line-2); border-radius: var(--r-input); font: inherit; font-size: 16px;
+}
+.input::placeholder { color: var(--faint); }
+.input:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font-size: 14px; color: var(--text); cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--amber); cursor: pointer; flex: none; }
+.fine { margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--faint); }
+.link { color: var(--amber-text); text-underline-offset: 3px; }
+.link:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+@media (max-width: 760px) { .box { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+@media print { .box { display: none; } }

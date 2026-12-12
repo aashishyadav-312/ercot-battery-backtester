@@ -21,6 +21,7 @@ import { RangeCard } from '../range/RangeCard';
 import { BatteryTable, SOURCE_SHORT } from './BatteryTable';
 import { useFleetLinks } from '../../v8/links/fleetLinks';
 import { WatchButton } from '../../v9/watch/WatchButton';
+import { SubscribeBox } from '../../v9/brief/SubscribeBox';
 import { NearbyMap } from './NearbyMap';
 import { premiumOption, rankOption } from './charts';
 import { DURATIONS, EVENTS, METHOD_HASH, NODE_PRICES_FROM_NOTE, PRINT_NOTE, PRINT_SETTLE_MS, RESAMPLES, RTCB, HISTORY_START, type Dur } from './config';
@@ -337,6 +338,8 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
       ) : (
         <div className={classes.notice} data-testid="batteries-hub">{node ? `${report.code} has no placed location, so batteries nearby cannot be measured.` : `${report.code} is a price average with no site, so there are no batteries nearby to measure.`}</div>
       )}
+
+      <SubscribeBox where="report" />
 
       <div className={classes.foot}>
         <span>{`Data through ${fmtDate(report.through)} · prices refresh monthly`}</span>
