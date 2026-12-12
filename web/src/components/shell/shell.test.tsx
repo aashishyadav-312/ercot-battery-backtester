@@ -75,14 +75,14 @@ describe('Header', () => {
 
   afterEach(() => { window.location.hash = ''; });
 
-  it('has the five tabs as real links, in order, with no Research tab, and the current one marked', () => {
+  it('has the five tabs as real links, in order, with no Research or Learn tab, and the current one marked', () => {
     window.location.hash = '#/battery/day?loc=HB_WEST&dur=4&year=2025&deg=10';
     render(<Header active="battery" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Nodes', 'Battery', 'Market', 'Learn']);
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Nodes', 'Fleet', 'Battery', 'Market']);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      `#/home?${SCENARIO}`, `#/nodes?${SCENARIO}`, `#/battery?${SCENARIO}`, `#/market?${SCENARIO}`, `#/learn?${SCENARIO}`,
+      `#/home?${SCENARIO}`, `#/nodes?${SCENARIO}`, `#/fleet?${SCENARIO}`, `#/battery?${SCENARIO}`, `#/market?${SCENARIO}`,
     ]);
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Battery']);
   });
@@ -97,6 +97,38 @@ describe('Header', () => {
     fireEvent.mouseEnter(markets);
     expect(markets.getAttribute('href')).toContain('loc=HB_NORTH&mw=250&dur=1.5');
     expect(markets.getAttribute('href')).toContain('year=2024');
+  });
+
+  it('has a Help menu with Guide, Method and Glossary at their #/learn addresses; Esc closes it and returns focus', () => {
+    window.location.hash = '#/battery?loc=HB_WEST&dur=4';
+    render(<Header active="battery" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+    const button = screen.getByRole('button', { name: 'Help' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('list', { name: 'Help pages' })).toBeNull();
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    const list = screen.getByRole('list', { name: 'Help pages' });
+    const links = within(list).getAllByRole('link');
+    expect(links.map((l) => l.querySelector('span')!.textContent)).toEqual(['Guide', 'Method', 'Glossary']);
+    expect(links.map((l) => l.getAttribute('href')!.split('?')[0])).toEqual(['#/learn', '#/learn/method', '#/learn/glossary']);
+    expect(links[1].getAttribute('href')).toContain('loc=HB_WEST');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('list', { name: 'Help pages' })).toBeNull();
+    expect(document.activeElement).toBe(button);
+    // a click outside closes it too, and following a link does
+    fireEvent.click(button);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('list', { name: 'Help pages' })).toBeNull();
+    fireEvent.click(button);
+    fireEvent.click(within(screen.getByRole('list', { name: 'Help pages' })).getByRole('link', { name: /Glossary/ }));
+    expect(screen.queryByRole('list', { name: 'Help pages' })).toBeNull();
+  });
+
+  it('marks Help as the current page when a Help page is open, and no tab', () => {
+    render(<Header active="learn" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+    expect(screen.getByRole('button', { name: 'Help' }).getAttribute('aria-current')).toBe('page');
+    const links = within(screen.getByRole('navigation', { name: 'Primary' })).getAllByRole('link');
+    expect(links.filter((l) => l.getAttribute('aria-current') === 'page')).toHaveLength(0);
   });
 
   it('shows search and Book a call, opening Book a call in a new tab, and no Preview pill on a root build', () => {
@@ -134,7 +166,7 @@ describe('ViewBar', () => {
     expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('href')).toMatch(/^#\/market\/trends\?loc=HB_WEST&mw=100&dur=4&/);
   });
 
-  it('lists Battery as Run, Day and Economics, Nodes as Map and Report, and Learn as Guide, Method and Glossary', () => {
+  it('lists Battery as Run, Day and Economics, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {
     const { unmount } = render(<ViewBar tab="battery" page="studio" />);
     const nav = screen.getByRole('navigation', { name: 'Battery pages' });
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Economics']);
@@ -144,7 +176,12 @@ describe('ViewBar', () => {
     expect(within(screen.getByRole('navigation', { name: 'Nodes pages' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Map', 'Report']);
     nodes.unmount();
     render(<ViewBar tab="learn" page="learn" />);
-    expect(within(screen.getByRole('navigation', { name: 'Learn pages' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Guide', 'Method', 'Glossary']);
+    expect(within(screen.getByRole('navigation', { name: 'Help pages' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Guide', 'Method', 'Glossary']);
+  });
+
+  it('shows nothing for Fleet: its asset view needs an id, so it has no link of its own', () => {
+    const { container } = render(<ViewBar tab="fleet" page="fleet" />);
+    expect(container.textContent).toBe('');
   });
 
   it('shows nothing for a tab with one view', () => {
@@ -154,11 +191,11 @@ describe('ViewBar', () => {
 });
 
 describe('tour', () => {
-  it('has three steps: the search box, the report range and the Nodes tab (the map)', () => {
+  it('has three steps: the search box, the report range and the Fleet tab', () => {
     const steps = tourSteps();
-    expect(steps.map((s) => s.anchor)).toEqual(['hero-search', 'home-range', 'tab-nodes']);
-    expect(steps.map((s) => s.title)).toEqual(['Search', 'Range', 'Map']);
-    for (const tab of ['nodes', 'battery', 'market', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
+    expect(steps.map((s) => s.anchor)).toEqual(['hero-search', 'home-range', 'tab-fleet']);
+    expect(steps.map((s) => s.title)).toEqual(['Search', 'Range', 'Fleet']);
+    for (const tab of ['nodes', 'fleet', 'battery', 'market', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
   });
 
   it('every step has a fallback anchor that exists, so the popover always has something to point at', () => {

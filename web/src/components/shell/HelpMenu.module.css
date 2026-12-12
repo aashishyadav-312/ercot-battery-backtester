@@ -1,0 +1,62 @@
+.root { position: relative; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 14px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease);
+}
+.button:hover { color: var(--text); background: var(--track); }
+.button:active { transform: scale(0.97); }
+.button[aria-expanded='true'], .button[aria-current='page'] { color: var(--text); }
+.button[aria-current='page'] { border-color: var(--amber); }
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 260px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--panel-hi);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transform-origin: top right;
+  animation: help-in 160ms var(--ease);
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: var(--tap);
+  justify-content: center;
+  padding: 8px 12px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: var(--r-input);
+}
+.item:hover, .item:focus-visible { background: var(--track); }
+.name { font-size: 15px; font-weight: 600; }
+.note { color: var(--muted); font-size: 13px; }
+
+/* Phone: the icon alone, so search, Book a call, Help and the theme toggle share the first row with the brand. */
+@media (max-width: 560px) {
+  .label { display: none; }
+  .button { width: var(--tap); padding: 0; justify-content: center; }
+}
+@keyframes help-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+  .button:active { transform: none; }
+}

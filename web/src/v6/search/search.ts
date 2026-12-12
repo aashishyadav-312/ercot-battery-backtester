@@ -67,11 +67,11 @@ interface PageEntry { page: RoutedPage; label: string; names: string[] }
 /** Other names for a page that a visitor might still type. */
 const ALIASES: Partial<Record<RoutedPage, string[]>> = {
   studio: ['studio', 'revenue', 'custom'], atlas: ['atlas', 'map', 'screener'], report: ['node report', 'site report'], prices: ['markets', 'live', 'today'], trends: ['research', 'findings'],
-  learn: ['basics', 'site guide', 'about', 'author', 'contact'], method: ['limits'],
+  learn: ['basics', 'site guide', 'about', 'author', 'contact', 'learn'], method: ['limits'], fleet: ['fleet scorecard', 'scorecard', 'batteries', 'operators'],
 };
 /** Every page a visitor can open, with the names they might type: its own label, its tab's, and a few old names. */
 export const PAGE_ENTRIES: PageEntry[] = TABS.flatMap((t) =>
-  t.views.map((v, i): PageEntry => {
+  t.views.filter((v) => !v.hidden).map((v, i): PageEntry => {
     const label = i === 0 ? t.label : `${t.label} · ${v.label}`;
     const names = [flat(label), flat(v.label), ...(i === 0 ? [flat(t.label)] : []), ...(ALIASES[v.page] ?? []).map(flat)];
     return { page: v.page, label, names: [...new Set(names)] };

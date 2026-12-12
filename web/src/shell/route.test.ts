@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEGACY_HOME, OLD_PAGES, PAGES, TABS, TAB_IDS, buildHash, hashParam, pathOf, resolveHash, tabOf, tabPath, type OldRoute } from './route';
+import { LEGACY_HOME, OLD_PAGES, PAGES, TABS, TAB_IDS, buildHash, hashParam, navTabs, pathOf, resolveHash, tabOf, tabPath, type OldRoute } from './route';
 
 /** Where every route from before v6 now lives. */
 const OLD_TO_NEW: Record<OldRoute, string> = {
@@ -21,9 +21,11 @@ const OLD_TO_NEW: Record<OldRoute, string> = {
 const Q = 'loc=HB_WEST&dur=4&year=2025&deg=10&mw=100&from=2025-06-01&to=2025-08-31&strat=da';
 
 describe('the table', () => {
-  it('has the five tabs in navigation order', () => {
-    expect(TAB_IDS).toEqual(['home', 'nodes', 'battery', 'market', 'learn']);
-    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Nodes', 'Battery', 'Market', 'Learn']);
+  it('has the five tabs in navigation order, then the Help menu (the old Learn tab)', () => {
+    expect(TAB_IDS).toEqual(['home', 'nodes', 'fleet', 'battery', 'market', 'learn']);
+    expect(navTabs().map((t) => t.label)).toEqual(['Home', 'Nodes', 'Fleet', 'Battery', 'Market']);
+    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Nodes', 'Fleet', 'Battery', 'Market', 'Help']);
+    expect(TABS.filter((t) => t.help).map((t) => t.tab)).toEqual(['learn']);
     expect(TABS.map((t) => t.label)).not.toContain('Research');
   });
 
@@ -32,6 +34,7 @@ describe('the table', () => {
     expect(table).toEqual({
       home: [['Overview', '']],
       nodes: [['Map', ''], ['Report', 'report']],
+      fleet: [['Overview', ''], ['Asset', 'asset']],
       battery: [['Run', ''], ['Day', 'day'], ['Economics', 'economics']],
       market: [['Prices', ''], ['Trends', 'trends']],
       learn: [['Guide', ''], ['Method', 'method'], ['Glossary', 'glossary']],
@@ -40,12 +43,13 @@ describe('the table', () => {
 
   it('gives each view the address the plan lists', () => {
     expect(PAGES.filter((p) => p !== 'site').map((p) => `#/${pathOf(p)}`)).toEqual([
-      '#/home', '#/nodes', '#/nodes/report', '#/battery', '#/battery/day', '#/battery/economics', '#/market', '#/market/trends',
+      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/economics', '#/market', '#/market/trends',
       '#/learn', '#/learn/method', '#/learn/glossary',
     ]);
     expect(tabPath('market')).toBe('market');
     expect(tabPath('battery')).toBe('battery');
     expect(tabPath('nodes')).toBe('nodes');
+    expect(tabPath('fleet')).toBe('fleet');
   });
 
   it.each(PAGES)('%s round-trips through its own path without a redirect', (page) => {
@@ -143,6 +147,15 @@ describe('old addresses land on their new home with the query kept', () => {
   it('accepts the hash with or without the slash', () => {
     expect(resolveHash('#overview').canonical).toBe('#/battery');
     expect(resolveHash('overview?loc=HB_PAN').canonical).toBe('#/battery?loc=HB_PAN');
+  });
+
+  it('opens the Fleet pages, keeps the asset id, and keeps every Help address where it was', () => {
+    expect(resolveHash('#/fleet')).toMatchObject({ tab: 'fleet', page: 'fleet', redirected: false });
+    expect(resolveHash('#/fleet/asset?id=CBY_CBY_G1')).toMatchObject({ tab: 'fleet', page: 'fleetAsset', query: 'id=CBY_CBY_G1', canonical: '#/fleet/asset?id=CBY_CBY_G1', redirected: false });
+    expect(resolveHash('#/fleet/nothing').page).toBe('fleet');
+    for (const [hash, page] of [['#/learn', 'learn'], ['#/learn/method', 'method'], ['#/learn/glossary', 'glossary']] as const) {
+      expect(resolveHash(hash)).toMatchObject({ page, tab: 'learn', canonical: hash, redirected: false });
+    }
   });
 
   it('resolves the V4 and V5 Learn addresses as before', () => {
