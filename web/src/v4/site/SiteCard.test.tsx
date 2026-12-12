@@ -14,7 +14,7 @@ import type { StackFile } from '../stack';
 import { medianOf } from './siteValue';
 import type { SiteSource } from './useSiteData';
 
-afterEach(() => { cleanup(); window.history.replaceState(null, '', '#/atlas'); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '#/nodes'); vi.restoreAllMocks(); });
 beforeAll(() => {
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
 });
@@ -143,7 +143,7 @@ describe('Site Value card', () => {
     await waitFor(() => expect(window.location.hash).not.toContain('lat='));
 
     cleanup();
-    window.history.replaceState(null, '', '#/atlas?lat=33.2&lon=-98.2&dur=2&year=2024&mode=foresight');
+    window.history.replaceState(null, '', '#/nodes?lat=33.2&lon=-98.2&dur=2&year=2024&mode=foresight');
     setup();
     await screen.findByTestId('site-panel');
     await waitFor(() => expect(screen.getByTestId('site-range-note').textContent).toContain('perfect foresight'));
@@ -151,7 +151,7 @@ describe('Site Value card', () => {
   });
 
   it('a link outside Texas, or with only one coordinate, opens no site', async () => {
-    window.history.replaceState(null, '', '#/atlas?lat=45&lon=-98');
+    window.history.replaceState(null, '', '#/nodes?lat=45&lon=-98');
     setup();
     await screen.findByRole('combobox');
     expect(screen.queryByTestId('site-panel')).toBeNull();
@@ -184,7 +184,7 @@ describe('Site Value card', () => {
     expect(sheet.textContent).toContain('not a forecast');
 
     const studio = screen.getByTestId('site-studio') as HTMLAnchorElement;
-    expect(studio.getAttribute('href')).toMatch(/^#\/studio\?loc=(HB_NORTH|HB_HOUSTON|ANSON1_ALL)&dur=2&year=2025&strat=da$/);
+    expect(studio.getAttribute('href')).toMatch(/^#\/battery\?loc=(HB_NORTH|HB_HOUSTON|ANSON1_ALL)&dur=2&year=2025&strat=da$/);
 
     // Data Center mode (Step 7): the same price location, the site and its nearest node, the card's duration and year.
     const dc = new URLSearchParams((screen.getByTestId('site-dc') as HTMLAnchorElement).getAttribute('href')!.split('?')[1]);
@@ -208,12 +208,12 @@ describe('Site Value card', () => {
     expect(screen.queryByTestId('site-priced')).toBeNull();
   });
 
-  it('says so when the nearest node has no price file and Studio opens another place', async () => {
+  it('says so when the nearest node has no price file and Battery opens another place', async () => {
     const { box } = setup();
     await pin(box, 'Jack County');
     await screen.findByTestId('site-range');
     const first = within(screen.getByTestId('near-list')).getAllByRole('button')[0].querySelector('span:nth-child(2) > span')!.textContent!;
-    expect(screen.getByTestId('site-priced').textContent).toBe(`${first} has no price file yet, so Studio opens ${new URLSearchParams((screen.getByTestId('site-studio') as HTMLAnchorElement).getAttribute('href')!.split('?')[1]).get('loc')}, the nearest place that does.`);
+    expect(screen.getByTestId('site-priced').textContent).toBe(`${first} has no price file yet, so Battery opens ${new URLSearchParams((screen.getByTestId('site-studio') as HTMLAnchorElement).getAttribute('href')!.split('?')[1]).get('loc')}, the nearest place that does.`);
   });
 
   it('keeps working when the result files do not load', async () => {

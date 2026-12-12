@@ -1,4 +1,4 @@
-// A link can name a Studio section: `#/studio?...&at=plan`. Once the results are on screen Studio scrolls there, once, and takes
+// A link can name a Studio section: `#/battery?...&at=plan`. Once the results are on screen Studio scrolls there, once, and takes
 // `at` out of the address so a later edit or reload does not jump again. Section ids are Studio's own (v6/studio/model.ts SECTIONS).
 import { useEffect } from 'react';
 import { SECTIONS } from '../studio/model';

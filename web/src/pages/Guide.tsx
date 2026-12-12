@@ -9,17 +9,21 @@ import { hashParam } from '../shell/route';
 import { useWalkthrough } from '../hooks';
 import { locName } from '../data/site';
 import { START_DEFAULTS } from '../data/start';
-import { fmtDate } from '../data/format';
+import { fmtDate, yearLabel } from '../data/format';
 import { markStartSeen } from '../components/StartBanner';
 import { V4, V5 } from '../config/features';
 import { Screening } from '../v4/learn/Screening';
+import { About, SiteGuide } from './Learn';
 
 /** Sections of the page, in order. `#/learn?s=<id>` opens it at one. The other old sections have their own pages now (shell/route.ts). */
 export const GUIDE_SECTIONS = [
   { id: 'ercot', label: 'ERCOT in 2 minutes' },
   { id: 'money', label: 'How a battery makes money' },
   ...(V4 ? [{ id: 'screening', label: 'Site screening' }] : []),
+  { id: 'site-guide', label: 'Using Chargeline' },
+  { id: 'about', label: 'About' },
 ];
+const numberOf = (id: string) => GUIDE_SECTIONS.findIndex((x) => x.id === id) + 1;
 
 function jump(id: string) {
   const el = document.getElementById(id);
@@ -75,7 +79,7 @@ function Ercot() {
           A <b>load zone</b> <Info terms="load_zone" /> is a region whose customers pay one averaged price.
           A <b>hub</b> <Info terms="hub" /> is a regional average that nobody connects to, a smooth reference.
         </P>
-        <P>The Atlas maps every resource node with complete prices, and the five hubs give the reference. A real battery is paid at its own node, so the hub figures are a reference and the nodes show what congestion adds.</P>
+        <P>The Nodes map shows every resource node with complete prices, and the five hubs give the reference. A real battery is paid at its own node, so the hub figures are a reference and the nodes show what congestion adds.</P>
       </Topic>
       <Topic title="Day-ahead and real-time prices" diagram={<DaRtDiagram day={day} where={where} />}>
         <P>ERCOT runs two markets for the same electricity. The <b>day-ahead</b> market <Info terms="da" /> settles the day before and sets one price for each hour.</P>
@@ -90,7 +94,7 @@ function Ercot() {
   );
 }
 
-/** Learn > Basics: the market in two minutes and one real day of a battery trading. */
+/** Learn > Guide: the market in two minutes, one real day of a battery trading, then how the site fits together and who built it. */
 export default function Guide() {
   const { go } = useApp();
   const walk = useWalkthrough();
@@ -109,39 +113,47 @@ export default function Guide() {
   return (
     <Stack gap={56} maw={1040}>
       <Stack gap="lg">
-        <PageHeader title="Basics">
+        <PageHeader title="Guide">
           <Text size="lg" c="dimmed" maw={700} lh={1.5}>
-            New to ERCOT or to batteries? This page explains the market in two minutes and follows one real day of a battery trading.
-            No background needed.
+            New to ERCOT or to batteries? This page explains the market in two minutes, follows one real day of a battery trading,
+            then shows how the site fits together. No background needed.
           </Text>
         </PageHeader>
         <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius="lg" style={{ background: 'color-mix(in srgb, var(--mantine-primary-color-filled) 7%, var(--mantine-color-body))' }}>
           <Group justify="space-between" align="center" gap="md">
             <div style={{ minWidth: 0, flex: '1 1 320px' }}>
               <Text fw={620} c="bright" size="md">Short on time? Go straight to the answer.</Text>
-              <Text size="sm" c="dimmed" lh={1.5}>A 2-hour battery at Houston Hub in 2025, the site’s default, with the headline numbers on Home.</Text>
+              <Text size="sm" c="dimmed" lh={1.5}>{`A 2-hour battery at Houston Hub in ${yearLabel(START_DEFAULTS.year)}, the site’s default, with the headline numbers on Home.`}</Text>
             </div>
             <Button size="md" component="a" href="#/home" onClick={(e) => { e.preventDefault(); go('home', START_DEFAULTS); }}>Open Home</Button>
           </Group>
         </Paper>
       </Stack>
 
-      <GuideSection id="ercot" n={1} title="ERCOT in 2 minutes" lede="The four ideas behind every number on this site.">
+      <GuideSection id="ercot" n={numberOf('ercot')} title="ERCOT in 2 minutes" lede="The four ideas behind every number on this site.">
         <Ercot />
       </GuideSection>
 
       <GuideSection
-        id="money" n={2} title="How a battery makes money here"
+        id="money" n={numberOf('money')} title="How a battery makes money here"
         lede={<>A battery earns by buying power when it is cheap and selling it when it is dear. Here is one real day, step by step. The plan assumes the battery knows the day’s prices in advance (<b>perfect foresight</b> <Info terms="perfect_foresight" />), so it shows the best case.</>}
       >
         <Walkthrough data={walk.data} error={walk.error} />
       </GuideSection>
 
       {V4 && (
-        <GuideSection id="screening" n={3} title="Site screening" lede={V5 ? 'From a place to what a battery is worth there. Four steps.' : 'From a place on the map to what a battery is worth there. Three steps.'}>
+        <GuideSection id="screening" n={numberOf('screening')} title="Site screening" lede={V5 ? 'From a place to what a battery is worth there. Four steps.' : 'From a place on the map to what a battery is worth there. Three steps.'}>
           <Screening />
         </GuideSection>
       )}
+
+      <GuideSection id="site-guide" n={numberOf('site-guide')} title="Using Chargeline" lede="Five tabs, one question each, and the quickest way to start.">
+        <SiteGuide />
+      </GuideSection>
+
+      <GuideSection id="about" n={numberOf('about')} title="About" lede="Who built Chargeline, where the data comes from and how to reach the author.">
+        <About />
+      </GuideSection>
     </Stack>
   );
 }

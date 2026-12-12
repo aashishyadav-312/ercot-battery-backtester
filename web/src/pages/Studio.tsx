@@ -27,7 +27,7 @@ export default function Studio() {
   const builtIn = useMemo<Coverage[] | null>(() => (prices ? buildCoverage(prices, null) : null), [prices]);
   const dc = useDcMode();
   if (error) return <p className={classes.lede}>Could not load the price files: {error}</p>;
-  if (!index || !all || !builtIn) return <div className={classes.loading} aria-busy="true">Loading Studio…</div>;
+  if (!index || !all || !builtIn) return <div className={classes.loading} aria-busy="true">Loading Battery…</div>;
   if (dc) {
     return (
       <Suspense fallback={<div className={classes.loading} aria-busy="true">Loading Data Center mode…</div>}>
@@ -38,7 +38,7 @@ export default function Studio() {
   return <StudioView index={index} nodes={nodes} coverage={all} top={V4 ? <ModeSwitch mode="battery" /> : undefined} />;
 }
 
-/** True while the address is a Data Center mode link (`#/studio?mode=dc...`) and V4 is on. */
+/** True while the address is a Data Center mode link (`#/battery?mode=dc...`) and V4 is on. */
 function useDcMode(): boolean {
   const [dc, setDc] = useState(() => V4 && isDcHash(window.location.hash));
   useEffect(() => {

@@ -45,7 +45,7 @@ beforeEach(() => {
   reduced = false;
   runDay.mockClear();
   state.run = { status: 'done', progress: 1, result: { days: DAYS } as never };
-  window.location.hash = '#/studio/day?loc=HB_WEST&year=2025&dur=2&date=2025-01-03';
+  window.location.hash = '#/battery/day?loc=HB_WEST&year=2025&dur=2&date=2025-01-03';
 });
 afterEach(cleanup);
 
@@ -119,7 +119,7 @@ describe('Day replay page', () => {
   });
 
   it('opens the best day of the year when the address has no date', async () => {
-    window.location.hash = '#/studio/day?loc=HB_WEST&year=2025';
+    window.location.hash = '#/battery/day?loc=HB_WEST&year=2025';
     mount();
     await waitFor(() => expect(hash().get('date')).toBe('2025-01-02'));
     expect(hash().get('loc')).toBe('HB_WEST');
@@ -127,7 +127,7 @@ describe('Day replay page', () => {
   });
 
   it('shows the strip while the year is still solving, and waits for it before choosing a best day', async () => {
-    window.location.hash = '#/studio/day?loc=HB_WEST&year=2025';
+    window.location.hash = '#/battery/day?loc=HB_WEST&year=2025';
     state.run = { status: 'partial', progress: 0.3, result: { days: DAYS.slice(0, 2) } as never };
     mount();
     expect(document.querySelectorAll('button[data-date]:not([disabled])')).toHaveLength(2);
@@ -184,13 +184,13 @@ describe('Day replay page', () => {
     }
   });
 
-  it('links to the year in Studio and to Prices, carrying the scenario', async () => {
+  it('links to the year in Battery and to Prices, carrying the scenario', async () => {
     mount();
     await screen.findByTestId('day-summary');
-    const studio = screen.getByRole('link', { name: 'Open the year in Studio' }).getAttribute('href')!;
+    const studio = screen.getByRole('link', { name: 'Open the year in Battery' }).getAttribute('href')!;
     const prices = screen.getByRole('link', { name: 'Prices for this location' }).getAttribute('href')!;
-    expect(studio.startsWith('#/studio?')).toBe(true);
-    expect(prices.startsWith('#/markets?')).toBe(true);
+    expect(studio.startsWith('#/battery?')).toBe(true);
+    expect(prices.startsWith('#/market?')).toBe(true);
     expect(new URLSearchParams(studio.split('?')[1]).get('loc')).toBe('HB_WEST');
     expect(new URLSearchParams(prices.split('?')[1]).get('loc')).toBe('HB_WEST');
   });

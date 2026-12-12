@@ -65,7 +65,7 @@ function deps() {
 }
 
 const open = (query: string, d: DcDeps) => {
-  window.history.replaceState(null, '', `#/studio?${query}`);
+  window.history.replaceState(null, '', `#/battery?${query}`);
   return render(<MantineProvider><DataCenterView coverage={COVERAGE} deps={d} /></MantineProvider>);
 };
 const last = <T,>(xs: T[]) => xs[xs.length - 1];
@@ -167,10 +167,10 @@ describe('Data Center mode', () => {
 
 describe('Studio mode switch', () => {
   it('moves between the battery form and Data Center mode, keeping the location', () => {
-    window.history.replaceState(null, '', '#/studio?loc=HB_WEST&dur=2');
+    window.history.replaceState(null, '', '#/battery?loc=HB_WEST&dur=2');
     render(<MantineProvider><ModeSwitch mode="battery" /></MantineProvider>);
     expect(screen.getByTestId('mode-battery').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByTestId('mode-dc'));
-    expect(window.location.hash).toBe('#/studio?mode=dc&loc=HB_WEST');
+    expect(window.location.hash).toBe('#/battery?mode=dc&loc=HB_WEST');
   });
 });

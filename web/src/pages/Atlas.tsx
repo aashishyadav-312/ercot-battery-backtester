@@ -213,7 +213,7 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
   return (
     <div className={classes.page}>
       <header className={classes.intro}>
-        <p className={classes.eyebrow}>Atlas · {yearPill(year)} · {durH}-hour battery · {TERMS.revenueUnit.label} ({PER_KW_PER_YEAR})</p>
+        <p className={classes.eyebrow}>Nodes · {yearPill(year)} · {durH}-hour battery · {TERMS.revenueUnit.label} ({PER_KW_PER_YEAR})</p>
         <h1 className={classes.h1}>Every node, one map.</h1>
         <p className={classes.lede} data-testid="atlas-lede">
           {num(where.nNodes)} ERCOT resource nodes have complete {year} prices. {num(where.nPlaced)} of them are placed on the map from public plant
@@ -352,12 +352,12 @@ function NodeCard({ node, file, hubs, metric, bigValue, unit, hash, priceYears, 
       </p>
       <p className={classes.small} data-testid="node-battery">
         These figures are for a {durH}-hour battery, {num(file.meta.rte * 100, 0)}% round trip, {usd(file.meta.deg_cost_per_mwh, 0)}/MWh degradation.
-        The buttons below keep the battery in the address, so Studio shows the same figures only with those settings.
+        The buttons below keep the battery in the address, so Battery shows the same figures only with those settings.
       </p>
       <div className={v6.actions} data-testid="node-actions">
         {target && (
           <>
-            <a className={v6.act} data-primary href={nodeLink('studio', hash, target.code, target.y, durH)} data-testid="act-studio">Run in Studio</a>
+            <a className={v6.act} data-primary href={nodeLink('studio', hash, target.code, target.y, durH)} data-testid="act-studio">Run in Battery</a>
             <a className={v6.act} href={nodeLink('day', hash, target.code, target.y, durH)} data-testid="act-day">Replay its best day</a>
             <a className={v6.act} href={nodeLink('prices', hash, target.code, target.y, durH)} data-testid="act-prices">Prices</a>
           </>

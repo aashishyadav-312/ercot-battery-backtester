@@ -116,7 +116,7 @@ describe('range across years', () => {
 
 describe('revenue source in the address', () => {
   it('round-trips rev=range and leaves the rest alone', () => {
-    const h = withEconParams('#/studio/economics?loc=HB_WEST&dur=2', { ...parseEconParams(''), rev: 'range', plan: 'da' });
+    const h = withEconParams('#/battery/economics?loc=HB_WEST&dur=2', { ...parseEconParams(''), rev: 'range', plan: 'da' });
     expect(h).toContain('rev=range');
     expect(h).toContain('src=da');
     expect(h).toContain('loc=HB_WEST');

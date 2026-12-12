@@ -13,7 +13,7 @@ import type { NodeIndex, Place } from '../geo/types';
 import { SITE_NEAR_K } from '../config';
 import AtlasSite, { type GeoSource } from './AtlasSite';
 
-afterEach(() => { cleanup(); window.history.replaceState(null, '', '#/atlas'); }); // the card writes the site into the address; start each test clean
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '#/nodes'); }); // the card writes the site into the address; start each test clean
 beforeAll(() => {
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
 });

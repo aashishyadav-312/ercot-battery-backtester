@@ -100,17 +100,17 @@ describe('Full stack only when the index lists the file', () => {
 
 describe('shareable URL', () => {
   it('round-trips the site and settings and keeps other parameters', () => {
-    const h = writeSiteToHash('#/atlas?v4=1&loc=HB_WEST', { lat: 33.2, lon: -98.2 }, { year: 2025, durationH: 4, mode: 'realistic', basis: 'stack' });
-    expect(h).toBe('#/atlas?v4=1&loc=HB_WEST&lat=33.2000&lon=-98.2000&dur=4&year=2025&mode=realistic&basis=stack');
+    const h = writeSiteToHash('#/nodes?v4=1&loc=HB_WEST', { lat: 33.2, lon: -98.2 }, { year: 2025, durationH: 4, mode: 'realistic', basis: 'stack' });
+    expect(h).toBe('#/nodes?v4=1&loc=HB_WEST&lat=33.2000&lon=-98.2000&dur=4&year=2025&mode=realistic&basis=stack');
     expect(readSiteFromHash(h)).toEqual({ lat: 33.2, lon: -98.2, durationH: 4, year: 2025, mode: 'realistic', basis: 'stack' });
-    expect(writeSiteToHash(h, null, null)).toBe('#/atlas?v4=1&loc=HB_WEST');
+    expect(writeSiteToHash(h, null, null)).toBe('#/nodes?v4=1&loc=HB_WEST');
   });
   it('Energy is the default and is not written; old URLs with no site read as none', () => {
-    expect(writeSiteToHash('#/atlas', { lat: 31, lon: -99 }, S)).not.toContain('basis');
-    for (const h of ['', '#/atlas', '#/atlas?loc=HB_WEST&dur=2&year=2025&deg=10', '#/atlas?lat=x&lon=-98', '#/atlas?lat=33&lon=']) expect(readSiteFromHash(h)).toBeNull();
+    expect(writeSiteToHash('#/nodes', { lat: 31, lon: -99 }, S)).not.toContain('basis');
+    for (const h of ['', '#/nodes', '#/nodes?loc=HB_WEST&dur=2&year=2025&deg=10', '#/nodes?lat=x&lon=-98', '#/nodes?lat=33&lon=']) expect(readSiteFromHash(h)).toBeNull();
   });
   it('ignores odd settings', () => {
-    expect(readSiteFromHash('#/atlas?lat=33&lon=-98&mode=fast&dur=-1&year=abc')).toEqual({ lat: 33, lon: -98 });
+    expect(readSiteFromHash('#/nodes?lat=33&lon=-98&mode=fast&dur=-1&year=abc')).toEqual({ lat: 33, lon: -98 });
   });
 });
 
@@ -119,7 +119,7 @@ describe('Studio link and CSV', () => {
     expect(studioLocation(near, 'HB_NORTH', new Set([near[2].code, 'HB_NORTH']))).toBe(near[2].code);
     expect(studioLocation(near, 'HB_NORTH', new Set(['HB_NORTH']))).toBe('HB_NORTH');
     expect(studioLocation(near, 'HB_NORTH', new Set())).toBeNull();
-    expect(studioHash('HB_NORTH', S)).toBe('#/studio?loc=HB_NORTH&dur=2&year=2025&strat=pf');
+    expect(studioHash('HB_NORTH', S)).toBe('#/battery?loc=HB_NORTH&dur=2&year=2025&strat=pf');
     expect(studioHash('HB_NORTH', { ...S, mode: 'realistic' })).toContain('strat=da');
   });
   it('CSV has the nodes, the range and the hub for every year, with the same numbers as the card', () => {

@@ -23,13 +23,13 @@ beforeAll(() => {
 
 const view = () => render(<MantineProvider><Guide /></MantineProvider>);
 
-describe('Learn > Basics', () => {
-  it('keeps the two explainers and drops the sections that have their own pages', () => {
+describe('Learn > Guide', () => {
+  it('keeps the two explainers, then the Site guide and About; Method and Glossary have their own pages', () => {
     view();
-    expect(GUIDE_SECTIONS.map((s) => s.id)).toEqual(V4 ? ['ercot', 'money', 'screening'] : ['ercot', 'money']);
+    expect(GUIDE_SECTIONS.map((s) => s.id)).toEqual(V4 ? ['ercot', 'money', 'screening', 'site-guide', 'about'] : ['ercot', 'money', 'site-guide', 'about']);
     for (const s of GUIDE_SECTIONS) expect(document.getElementById(s.id)?.tagName, s.id).toBe('H2');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Basics');
-    for (const gone of ['read', 'left-out', 'glossary', 'about']) expect(document.getElementById(gone), gone).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Guide');
+    for (const gone of ['read', 'left-out', 'glossary']) expect(document.getElementById(gone), gone).toBeNull();
   });
 });
 
@@ -59,7 +59,7 @@ describe('opening at a section', () => {
 describe('footer', () => {
   it('links About the author to the About page, and Report an issue to a mailto', () => {
     render(<Footer index={null} sel={{ location: 'HB_WEST', duration: 4, year: 2025, deg: 10 }} />);
-    expect(screen.getByRole('link', { name: 'About the author' }).getAttribute('href')).toBe('#/learn/about?loc=HB_WEST&dur=4&year=2025&deg=10');
+    expect(screen.getByRole('link', { name: 'About the author' }).getAttribute('href')).toBe('#/learn?loc=HB_WEST&dur=4&year=2025&deg=10&s=about');
     expect(screen.getByRole('link', { name: 'Report an issue' }).getAttribute('href')).toBe('mailto:aashish.yadav@duke.edu?subject=Chargeline%20feedback');
   });
 });

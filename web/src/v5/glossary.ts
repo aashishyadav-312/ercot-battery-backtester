@@ -30,7 +30,7 @@ export function v5Terms(twelve: TwelveRules, dc: FourRules, cfg: NearbyConfig): 
     },
     site_report: {
       term: 'Site report',
-      definition: 'One page for one place in Texas: what a battery there would have earned in the backtest, the nearest priced nodes, the storage nearby, and a link into Data Center mode. Open it from the search on Home or from a pin on the Atlas. It is a screening tool, not a forecast.',
+      definition: 'One page for one place in Texas: what a battery there would have earned in the backtest, the nearest priced nodes, the storage nearby, and a link into Data Center mode. Open it from the search on Home or from a pin on the Nodes map. It is a screening tool, not a forecast.',
     },
     storage_nearby: {
       term: 'Storage nearby',

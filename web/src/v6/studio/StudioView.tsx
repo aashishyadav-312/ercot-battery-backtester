@@ -42,7 +42,7 @@ interface Shown {
 
 const currentQuery = () => hashQuery(window.location.hash);
 /** The whole scenario goes in the address: the inputs, the what-if and the comparison. */
-const writeAddress = (f: CustomForm, w: WhatIf, c: CompareEntry[]) => history.replaceState(null, '', `#/studio?${studioQuery(f, withExtras(currentQuery(), w, c))}`);
+const writeAddress = (f: CustomForm, w: WhatIf, c: CompareEntry[]) => history.replaceState(null, '', `#/battery?${studioQuery(f, withExtras(currentQuery(), w, c))}`);
 /** The solver's inputs for a form. My prices carry the revision of the upload, so a new upload never reuses old results. */
 const solveParams = (f: CustomForm) => { const p = toParams({ ...f, powerMw: SOLVE_POWER_MW }); return { ...p, location: solverLocation(p.location) }; };
 /** My prices are named plainly everywhere the run says where it is. */
@@ -90,7 +90,7 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
   useEffect(() => { writeAddress(form, whatIf, cmp); setQuery(currentQuery()); }, [form, whatIf, cmp]);
   useEffect(() => {
     const on = () => {
-      if (!/^#\/(studio|custom|compare)(\/|\?|$)/.test(window.location.hash) || /^#\/studio\/(day|economics)/.test(window.location.hash)) return;
+      if (!/^#\/(battery|studio|custom|compare)(\/|\?|$)/.test(window.location.hash) || /^#\/(battery|studio)\/(day|economics)/.test(window.location.hash)) return;
       setForm(initialForm(currentQuery(), coverage, index));
       setWhatIf(parseWhatIf(currentQuery()));
       setCmp(parseCompare(new URLSearchParams(currentQuery()).get('cmp')));
@@ -154,10 +154,10 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
     <div className={classes.page}>
       <section className={classes.hero} aria-labelledby="studio-title">
         {top}
-        <p className={classes.eyebrow}>Studio · your battery on real ERCOT prices</p>
+        <p className={classes.eyebrow}>Battery · your battery on real ERCOT prices</p>
         <h1 id="studio-title" className={classes.h1}>Run your own battery.</h1>
         <p className={classes.lede}>
-          Choose any location, a year and a battery. Studio replays the prices day by day and shows what it would have earned, and how much
+          Choose any location, a year and a battery. This page replays the prices day by day and shows what it would have earned, and how much
           of that a day-ahead plan keeps. Precomputed runs show at once; every other input is solved in your browser with the same model,
           as you change it. Nothing is sent to a server, and the address bar keeps your inputs.
         </p>
@@ -192,7 +192,7 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
           <Toolbar
             form={form} cmp={cmp} query={scenarioQuery(query)}
             onAdd={() => setCmp((c) => addEntry(c, form))}
-            onLoad={(q) => { window.location.hash = `#/studio?${q}`; }}
+            onLoad={(q) => { window.location.hash = `#/battery?${q}`; }}
           />
           <nav className={classes.anchors} aria-label="Sections of this run" data-testid="anchors">
             {(cmp.length ? [...SECTIONS, { id: 'compare', label: 'Compare' }] : SECTIONS).map((s) => (

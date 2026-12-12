@@ -1,6 +1,7 @@
 // Which all-node files the Atlas can show. The list is `data/v4/nodes_index.json` (written by scripts/copy-data.mjs from the
 // files in results/): any year or duration added there later shows up as a pill without a code change.
 import { ALL_NODES_FILE } from '../../data/loader';
+import { yearLabel } from '../../data/format';
 import { parseNodesManifest, type NodeFileKey } from '../../v4/site/stackIndex';
 
 export type AtlasFile = NodeFileKey;
@@ -24,7 +25,7 @@ export const fileFor = (files: AtlasFile[], year: number, durationH: number): At
 
 /**
  * Which file opens first: the year and duration asked for in the address when a file exists for them, else the standard 2-hour
- * duration (or the first one there is) with the latest full year. 2026 is year to date, so it is never the default when another year exists.
+ * duration (or the first one there is) with the latest year that has a file. That is the year to date once one is published (v7 opens on the latest year).
  */
 export function pickFile(files: AtlasFile[], want: { year?: number; durationH?: number }): AtlasFile | null {
   if (!files.length) return null;
@@ -33,9 +34,9 @@ export function pickFile(files: AtlasFile[], want: { year?: number; durationH?: 
   const durs = durationsOf(files);
   const dur = want.durationH != null && durs.includes(want.durationH) ? want.durationH : durs.includes(2) ? 2 : durs[0];
   const years = yearsFor(files, dur);
-  const year = want.year != null && years.includes(want.year) ? want.year : years.filter((y) => y < 2026).at(-1) ?? years.at(-1)!;
+  const year = want.year != null && years.includes(want.year) ? want.year : years.at(-1)!;
   return fileFor(files, year, dur);
 }
 
-/** "2026" is year to date. */
-export const yearPill = (year: number) => (year === 2026 ? '2026 YTD' : String(year));
+/** The latest year on file is year to date. */
+export const yearPill = (year: number) => yearLabel(year);

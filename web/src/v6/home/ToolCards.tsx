@@ -45,10 +45,10 @@ export function ToolCards({ m, index, nodes }: { m: HomeModel; index: IndexRun[]
 
   return (
     <ul className={classes.tools} ref={ref} aria-label="The four tools">
-      <Frame title="Atlas" line="Every node on a map. Find where the money was." caption={`Top 5 nodes of ${m.year}, ${usd(top[0]?.rev, 0)} to ${usd(top.at(-1)?.rev, 0)} ${TERMS.revenueUnit.label}`} href={links.atlas} cta="Open Atlas">
+      <Frame title="Nodes" line="Every node on a map. Find where the money was." caption={`Top 5 nodes of ${m.year}, ${usd(top[0]?.rev, 0)} to ${usd(top.at(-1)?.rev, 0)} ${TERMS.revenueUnit.label}`} href={links.atlas} cta="Open Nodes">
         <NodeBars nodes={top} />
       </Frame>
-      <Frame title="Studio" line="Run your own battery at any node. Slide a number, see the answer." caption={`${where} battery, revenue by month, $/kW`} href={links.studio} cta="Open Studio" tour="card-studio">
+      <Frame title="Battery" line="Run your own battery at any node. Slide a number, see the answer." caption={`${where} battery, revenue by month, $/kW`} href={links.studio} cta="Open Battery" tour="card-studio">
         {run.status === 'ready' ? <MonthBarsMini values={monthBars(run.value)} /> : <Waiting failed={run.status === 'error'} />}
       </Frame>
       <Frame
@@ -58,7 +58,7 @@ export function ToolCards({ m, index, nodes }: { m: HomeModel; index: IndexRun[]
       >
         {day ? <DayMini day={day} /> : <Waiting failed={walk.status === 'error' || walk.status === 'ready'} />}
       </Frame>
-      <Frame title="Markets" line="The prices themselves, by hour and month." caption={`${locName(HUB)} · ${m.year} · average real-time price, darker is dearer`} href={links.markets} cta="Open Markets">
+      <Frame title="Market" line="The prices themselves, by hour and month." caption={`${locName(HUB)} · ${m.year} · average real-time price, darker is dearer`} href={links.markets} cta="Open Market">
         {heat.status === 'ready' ? <HeatMini m={heat.value} /> : <Waiting failed={heat.status === 'error'} />}
       </Frame>
     </ul>

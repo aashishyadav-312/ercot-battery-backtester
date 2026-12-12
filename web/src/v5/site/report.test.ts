@@ -18,7 +18,7 @@ describe('siteReportHash', () => {
     expect(siteReportHash({ lat: 31, lon: -97 }, { ...S, mode: 'foresight' })).toContain('mode=foresight');
   });
   it('keeps other parameters of the current address and replaces the site keys', () => {
-    const h = siteReportHash({ lat: 31, lon: -97 }, S, '#/atlas?lat=1&lon=2&dur=4&basis=stack&v5=1&adv=1');
+    const h = siteReportHash({ lat: 31, lon: -97 }, S, '#/nodes?lat=1&lon=2&dur=4&basis=stack&v5=1&adv=1');
     expect(h).toBe('#/site?lat=31.0000&lon=-97.0000&dur=2&year=2025&v5=1&adv=1');
   });
   it('is read back by readReport', () => {

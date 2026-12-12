@@ -48,7 +48,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 beforeEach(() => {
-  history.replaceState(null, '', '#/studio');
+  history.replaceState(null, '', '#/battery');
   state.current = { status: 'idle', progress: 0 };
   stackSet.current = null;
   useRunMock.mockClear();
@@ -67,7 +67,8 @@ const row = (loc: string, year: number, h: number, deg: number) => INDEX.find((r
 const PRESET = row('HB_HOUSTON', 2025, 2, 10);
 const RUN = read<Run>(PRESET.file);
 
-function view(hash = '#/studio') {
+// The precomputed runs in these tests are for 2025, and the default year is now the latest on file, so the address names 2025.
+function view(hash = '#/battery?year=2025') {
   history.replaceState(null, '', hash);
   const loadRun = vi.fn(async (f: string) => read<Run>(f));
   const loadAllNodes = vi.fn(async () => ALL_NODES);
@@ -103,7 +104,7 @@ describe('a preset loads without the pool', () => {
 describe('a location without a preset runs on the pool', () => {
   it('asks for the node at the solver power, fills in from a partial result, then shows the final one', async () => {
     state.current = { status: 'partial', progress: 0.4, result: { run: RUN } as never };
-    const { loadRun } = view('#/studio?loc=KEECHI_U1&year=2025');
+    const { loadRun } = view('#/battery?loc=KEECHI_U1&year=2025');
     expect(loadRun).not.toHaveBeenCalled();
     const call = useRunMock.mock.calls.find(([p]) => p !== null)!;
     expect(call[0]).toMatchObject({ location: 'KEECHI_U1', startDate: '2025-01-01', endDate: '2025-12-31', powerMw: 100, durationH: 2, rte: 0.85, degCost: 10, soc0Frac: 0 });
@@ -115,7 +116,7 @@ describe('a location without a preset runs on the pool', () => {
     // final
     state.current = { status: 'done', progress: 1, result: { run: RUN } as never, ms: 1200 };
     cleanup();
-    view('#/studio?loc=KEECHI_U1&year=2025');
+    view('#/battery?loc=KEECHI_U1&year=2025');
     expect(screen.queryByTestId('progress')).toBeNull();
     expect(text('summary-source')).toMatch(new RegExp(`^Solved in your browser · ${num(RUN.meta.days_solved)} days in 1\\.2 s`));
   });
@@ -134,7 +135,7 @@ describe('a location without a preset runs on the pool', () => {
 
   it('a failed run says so', () => {
     state.current = { status: 'error', progress: 0, error: 'No prices for KEECHI_U1 in 2025' };
-    view('#/studio?loc=KEECHI_U1&year=2025');
+    view('#/battery?loc=KEECHI_U1&year=2025');
     expect(screen.getByRole('alert').textContent).toContain('No prices for KEECHI_U1 in 2025');
   });
 });
@@ -149,7 +150,7 @@ describe('the results are six sections with anchors', () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
     fireEvent.click(screen.getByTestId('anchor-days'));
     expect(scroll).toHaveBeenCalled();
-    expect(window.location.hash.startsWith('#/studio')).toBe(true); // an anchor never touches the route
+    expect(window.location.hash.startsWith('#/battery')).toBe(true); // an anchor never touches the route
   });
 
   it('Summary has the headline; Stack says so in one line when no stack file covers the run', async () => {
@@ -176,13 +177,13 @@ describe('the results are six sections with anchors', () => {
     expect(links).toHaveLength(10);
     links.forEach((a, i) => {
       const href = a.getAttribute('href')!;
-      expect(href.startsWith('#/studio/day?')).toBe(true);
+      expect(href.startsWith('#/battery/day?')).toBe(true);
       const q = new URLSearchParams(href.split('?')[1]);
       expect(q.get('date')).toBe(days[i]);
       expect(q.get('loc')).toBe('HB_HOUSTON');
     });
     fireEvent.click(screen.getByTestId('chart-Revenue by day'));
-    expect(window.location.hash.startsWith('#/studio/day?')).toBe(true);
+    expect(window.location.hash.startsWith('#/battery/day?')).toBe(true);
     expect(query().get('date')).toBe('2025-07-04');
   });
 });
@@ -194,12 +195,12 @@ describe('inputs', () => {
     for (const name of ['Hours of storage', 'Round-trip efficiency (%)', 'Cost per MWh discharged', 'Start charge (% of energy)']) expect(screen.getByLabelText(name), name).toBeTruthy();
     for (const id of ['duration', 'rte', 'deg', 'soc']) expect(screen.getByTestId(`${id}-slider`).getAttribute('type')).toBe('range');
     expect(screen.getByTestId('rte-slider').getAttribute('min')).toBe('50');
-    expect(screen.getByTestId('pick-on-map').getAttribute('href')).toMatch(/^#\/atlas\?/);
+    expect(screen.getByTestId('pick-on-map').getAttribute('href')).toMatch(/^#\/nodes\?/);
     expect(screen.getByRole('combobox', { name: 'Location' })).toBeTruthy();
   });
 
   it('year pills come from the years the location has', async () => {
-    view('#/studio?loc=KEECHI_U1&year=2025');
+    view('#/battery?loc=KEECHI_U1&year=2025');
     const years = within(screen.getByRole('group', { name: 'Year' })).getAllByRole('button').map((b) => b.textContent);
     expect(years).toEqual(['2025']);
   });

@@ -39,7 +39,7 @@ export function scenarioQuery(query: string): string {
   return out.toString();
 }
 
-/** `#/studio/day?<scenario>` for a page, from the query now in the address. */
+/** `#/battery/day?<scenario>` for a page, from the query now in the address. */
 export function scenarioHash(page: Page, query: string): string {
   return `#/${pathOf(page)}?${scenarioQuery(query)}`;
 }

@@ -58,7 +58,7 @@ const sb6Threshold = rules.sb6.provisions.find((p) => p.id === 'threshold');
 
 const hashQuery = () => window.location.hash.split('?')[1] ?? '';
 // With V5 off the page never writes (or reads) tcos, so its links are the ones it has always written.
-const writeHash = (f: DcForm) => history.replaceState(null, '', `#/studio?${dcQuery(V5 ? f : { ...f, tcos: DC_DEFAULTS.tcos })}`);
+const writeHash = (f: DcForm) => history.replaceState(null, '', `#/battery?${dcQuery(V5 ? f : { ...f, tcos: DC_DEFAULTS.tcos })}`);
 
 interface Shown { key: string; form: DcForm; result: DataCenterResult; comparison?: TwelveCpComparison; ms: number; stackNote: string | null; year: string; upperBound: boolean; profile: string | null }
 type Run = { status: 'idle' } | { status: 'running' } | { status: 'error'; message: string };
@@ -185,11 +185,11 @@ export default function DataCenterView({ coverage, deps = REAL_DC_DEPS, top }: {
     <div className={studio.page}>
       <section className={studio.hero} aria-labelledby="dc-title">
         {top}
-        <p className={studio.eyebrow}>Studio · Data Center mode</p>
+        <p className={studio.eyebrow}>Battery · Data Center mode</p>
         <h1 id="dc-title" className={studio.h1}>A battery at a large load.</h1>
         <p className={studio.lede}>
           A battery beside a data center can trade energy, sell ancillary services, cut the site's share of transmission cost at the
-          4CP peaks, and carry the load through a curtailment. Studio replays one year of prices with the site's load and adds the four
+          4CP peaks, and carry the load through a curtailment. Battery replays one year of prices with the site's load and adds the four
           parts up. It runs in your browser.
         </p>
         {form.site && <SiteLine form={form} />}
@@ -234,7 +234,7 @@ function SiteLine({ form }: { form: DcForm }) {
     <p className={classes.siteLine} data-testid="dc-site">
       Site: <strong>{s.label}</strong> ({s.lat.toFixed(3)}, {s.lon.toFixed(3)})
       {s.node && <>. Nearest node {s.node}{s.km != null ? `, ${num(s.km, 1)} km` : ''}</>}.
-      {' '}Prices from {form.loc}{s.node && s.node !== form.loc ? `: ${s.node} has no price file for Studio, and ${form.loc} is the nearest place that does` : ''}.
+      {' '}Prices from {form.loc}{s.node && s.node !== form.loc ? `: ${s.node} has no price file for Battery, and ${form.loc} is the nearest place that does` : ''}.
     </p>
   );
 }

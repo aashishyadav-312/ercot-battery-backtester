@@ -76,24 +76,24 @@ describe('Header', () => {
   afterEach(() => { window.location.hash = ''; });
 
   it('has the five tabs as real links, in order, with no Research tab, and the current one marked', () => {
-    window.location.hash = '#/studio/day?loc=HB_WEST&dur=4&year=2025&deg=10';
-    render(<Header active="studio" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+    window.location.hash = '#/battery/day?loc=HB_WEST&dur=4&year=2025&deg=10';
+    render(<Header active="battery" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Markets', 'Learn']);
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Nodes', 'Battery', 'Market', 'Learn']);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      `#/home?${SCENARIO}`, `#/atlas?${SCENARIO}`, `#/studio?${SCENARIO}`, `#/markets?${SCENARIO}`, `#/learn?${SCENARIO}`,
+      `#/home?${SCENARIO}`, `#/nodes?${SCENARIO}`, `#/battery?${SCENARIO}`, `#/market?${SCENARIO}`, `#/learn?${SCENARIO}`,
     ]);
-    expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Studio']);
+    expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Battery']);
   });
 
   it('carries the whole scenario, what-if and compare list, and reads the address again when a link is used', () => {
-    window.location.hash = '#/studio?loc=HB_WEST&dur=4&year=2025&deg=10&ws=70&wd=5&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04';
-    render(<Header active="studio" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
-    const markets = screen.getByRole('link', { name: 'Markets' });
-    expect(markets.getAttribute('href')).toBe(`#/markets?${SCENARIO}&ws=70&wd=5&cmp=HB_WEST%3A2025%3A2%2CKEECHI_U1%3A2025%3A4`);
+    window.location.hash = '#/battery?loc=HB_WEST&dur=4&year=2025&deg=10&ws=70&wd=5&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04';
+    render(<Header active="battery" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
+    const markets = screen.getByRole('link', { name: 'Market' });
+    expect(markets.getAttribute('href')).toBe(`#/market?${SCENARIO}&ws=70&wd=5&cmp=HB_WEST%3A2025%3A2%2CKEECHI_U1%3A2025%3A4`);
     // Studio rewrites the address without a navigation; the link is refreshed when the pointer arrives.
-    window.history.replaceState(null, '', '#/studio?loc=HB_NORTH&mw=250&dur=1.5&year=2024');
+    window.history.replaceState(null, '', '#/battery?loc=HB_NORTH&mw=250&dur=1.5&year=2024');
     fireEvent.mouseEnter(markets);
     expect(markets.getAttribute('href')).toContain('loc=HB_NORTH&mw=250&dur=1.5');
     expect(markets.getAttribute('href')).toContain('year=2024');
@@ -124,34 +124,44 @@ describe('ViewBar', () => {
   afterEach(() => { window.location.hash = ''; });
 
   it('lists the views of a multi-view tab, marks the current one and carries the scenario', () => {
-    window.location.hash = '#/markets?loc=HB_WEST&dur=4';
-    render(<ViewBar tab="markets" page="trends" />);
-    const nav = screen.getByRole('navigation', { name: 'Markets pages' });
+    window.location.hash = '#/market?loc=HB_WEST&dur=4';
+    render(<ViewBar tab="market" page="trends" />);
+    const nav = screen.getByRole('navigation', { name: 'Market pages' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(TABS.find((t) => t.tab === 'markets')!.views.map((v) => v.label));
-    expect(links.map((l) => l.textContent)).toEqual(['Prices', 'Trends', 'Today']);
+    expect(links.map((l) => l.textContent)).toEqual(TABS.find((t) => t.tab === 'market')!.views.map((v) => v.label));
+    expect(links.map((l) => l.textContent)).toEqual(['Prices', 'Trends']);
     expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('aria-current')).toBe('page');
-    expect(within(nav).getByRole('link', { name: 'Today' }).getAttribute('href')).toMatch(/^#\/markets\/today\?loc=HB_WEST&mw=100&dur=4&/);
+    expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('href')).toMatch(/^#\/market\/trends\?loc=HB_WEST&mw=100&dur=4&/);
   });
 
-  it('lists Studio as Battery, Day and Economics', () => {
-    render(<ViewBar tab="studio" page="studio" />);
-    const nav = screen.getByRole('navigation', { name: 'Studio pages' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Battery', 'Day', 'Economics']);
-    expect(within(nav).getByRole('link', { name: 'Day' }).getAttribute('href')).toMatch(/^#\/studio\/day\?/);
+  it('lists Battery as Run, Day and Economics, Nodes as Map and Report, and Learn as Guide, Method and Glossary', () => {
+    const { unmount } = render(<ViewBar tab="battery" page="studio" />);
+    const nav = screen.getByRole('navigation', { name: 'Battery pages' });
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Economics']);
+    expect(within(nav).getByRole('link', { name: 'Day' }).getAttribute('href')).toMatch(/^#\/battery\/day\?/);
+    unmount();
+    const nodes = render(<ViewBar tab="nodes" page="atlas" />);
+    expect(within(screen.getByRole('navigation', { name: 'Nodes pages' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Map', 'Report']);
+    nodes.unmount();
+    render(<ViewBar tab="learn" page="learn" />);
+    expect(within(screen.getByRole('navigation', { name: 'Learn pages' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Guide', 'Method', 'Glossary']);
   });
 
   it('shows nothing for a tab with one view', () => {
-    const { container } = render(<ViewBar tab="atlas" page="atlas" />);
+    const { container } = render(<ViewBar tab="home" page="home" />);
     expect(container.textContent).toBe('');
   });
 });
 
 describe('tour', () => {
-  it('points at the search box, the Atlas and Markets tabs and the Studio and Day cards', () => {
-    const anchors = tourSteps().map((s) => s.anchor);
-    expect(anchors).toEqual(['hero-search', 'tab-atlas', 'card-studio', 'card-day', 'tab-markets']);
-    expect(anchors).not.toContain('tab-research');
-    for (const tab of ['atlas', 'studio', 'markets', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
+  it('has three steps: the search box, the report range and the Nodes tab (the map)', () => {
+    const steps = tourSteps();
+    expect(steps.map((s) => s.anchor)).toEqual(['hero-search', 'home-range', 'tab-nodes']);
+    expect(steps.map((s) => s.title)).toEqual(['Search', 'Range', 'Map']);
+    for (const tab of ['nodes', 'battery', 'market', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
+  });
+
+  it('every step has a fallback anchor that exists, so the popover always has something to point at', () => {
+    for (const s of tourSteps()) expect(s.fallback === undefined || ['hero-search', 'tab-nodes'].includes(s.fallback)).toBe(true);
   });
 });

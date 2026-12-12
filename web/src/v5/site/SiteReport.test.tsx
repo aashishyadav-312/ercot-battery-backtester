@@ -123,20 +123,20 @@ describe('site report', () => {
     const section = screen.getByTestId('site-dc-section');
     expect(section.textContent).not.toMatch(/\d/);
     const q = new URLSearchParams(link.getAttribute('href')!.split('?')[1]);
-    expect(link.getAttribute('href')).toMatch(/^#\/studio\?/);
+    expect(link.getAttribute('href')).toMatch(/^#\/battery\?/);
     expect(q.get('mode')).toBe('dc');
     expect(q.get('lat')).toBe('33.2000');
     expect(q.get('lon')).toBe('-98.2000');
   });
 
-  it('next steps: Run a battery here opens Studio, Prices here opens Markets at the same node, and Book a call ends the page', async () => {
+  it('next steps: Run a battery here opens Battery, Prices here opens Market at the same node, and Book a call ends the page', async () => {
     open(JACK);
     await screen.findByTestId('site-range');
     const run = screen.getByTestId('site-studio') as HTMLAnchorElement;
     const prices = screen.getByTestId('site-prices') as HTMLAnchorElement;
     expect(run.textContent).toBe('Run a battery here');
-    expect(run.getAttribute('href')).toMatch(/^#\/studio\?/);
-    expect(prices.getAttribute('href')).toMatch(/^#\/markets\?/);
+    expect(run.getAttribute('href')).toMatch(/^#\/battery\?/);
+    expect(prices.getAttribute('href')).toMatch(/^#\/market\?/);
     const loc = (a: HTMLAnchorElement) => new URLSearchParams(a.getAttribute('href')!.split('?')[1]).get('loc');
     expect(loc(prices)).toBe(loc(run));
     const book = within(screen.getByTestId('site-book')).getByRole('link', { name: 'Book a call' });

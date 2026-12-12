@@ -38,7 +38,7 @@ function rankCode(code: string, q: string): number {
   return c.includes(q) ? 2 : -1;
 }
 
-/** `#/studio?...` with the place changed and everything else in the scenario kept. */
+/** `#/battery?...` with the place changed and everything else in the scenario kept. */
 export function withLocation(query: string, code: string): string {
   const q = new URLSearchParams(query);
   q.set('loc', code);
@@ -47,22 +47,25 @@ export function withLocation(query: string, code: string): string {
 
 export function locationActions(code: string, query: string): SearchAction[] {
   return [
-    { label: 'Run in Studio', href: `#/studio?${withLocation(query, code)}` },
-    { label: 'Show on Atlas', href: `#/atlas?${new URLSearchParams({ loc: code })}` },
-    { label: 'Prices', href: `#/markets?${withLocation(query, code)}` },
+    { label: 'Run a battery', href: `#/battery?${withLocation(query, code)}` },
+    { label: 'Show on map', href: `#/nodes?${new URLSearchParams({ loc: code })}` },
+    { label: 'Prices', href: `#/market?${withLocation(query, code)}` },
   ];
 }
 
 export function placeActions(lat: number, lon: number): SearchAction[] {
   return [
     { label: 'Open site report', href: siteHash(lat, lon) },
-    { label: 'Show on Atlas', href: `#/atlas?${new URLSearchParams({ lat: lat.toFixed(4), lon: lon.toFixed(4) })}` },
+    { label: 'Show on map', href: `#/nodes?${new URLSearchParams({ lat: lat.toFixed(4), lon: lon.toFixed(4) })}` },
   ];
 }
 
 interface PageEntry { page: RoutedPage; label: string; names: string[] }
 /** Other names for a page that a visitor might still type. */
-const ALIASES: Partial<Record<RoutedPage, string[]>> = { research: ['research'], live: ['live', 'livePrices'], studio: ['revenue', 'custom'], atlas: ['map', 'nodes'], author: ['author', 'contact'] };
+const ALIASES: Partial<Record<RoutedPage, string[]>> = {
+  studio: ['studio', 'revenue', 'custom'], atlas: ['atlas', 'map'], prices: ['markets', 'live', 'today'], trends: ['research', 'findings'],
+  learn: ['basics', 'site guide', 'about', 'author', 'contact'], method: ['limits'],
+};
 /** Every page a visitor can open, with the names they might type: its own label, its tab's, and a few old names. */
 export const PAGE_ENTRIES: PageEntry[] = TABS.flatMap((t) =>
   t.views.map((v, i): PageEntry => {

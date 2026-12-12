@@ -12,10 +12,10 @@ export function ModeSwitch({ mode }: { mode: 'battery' | 'dc' }) {
     const loc = new URLSearchParams(hashQuery()).get('loc');
     const q = new URLSearchParams(to === 'dc' ? { mode: 'dc' } : {});
     if (loc) q.set('loc', loc);
-    window.location.hash = `#/studio?${q}`;
+    window.location.hash = `#/battery?${q}`;
   };
   return (
-    <div className={`${studio.choices} ${classes.modes}`} role="group" aria-label="Studio mode">
+    <div className={`${studio.choices} ${classes.modes}`} role="group" aria-label="Battery mode">
       <button type="button" className={studio.choice} aria-pressed={mode === 'battery'} onClick={() => go('battery')} data-testid="mode-battery">Battery</button>
       <button type="button" className={studio.choice} aria-pressed={mode === 'dc'} onClick={() => go('dc')} data-testid="mode-dc">Data Center</button>
     </div>

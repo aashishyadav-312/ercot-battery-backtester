@@ -1,17 +1,18 @@
-// Routing for the v6 shell. Pure functions only (no window access), so the redirect table is testable.
+// Routing for the shell. Pure functions only (no window access), so the redirect table is testable.
 //
-// Five tabs: Home, Atlas, Studio, Markets, Learn. Each page lives under one tab. Hash URLs are `#/<tab>[/<view>]?<query>`.
-// Every URL from before v6 (`#/overview?loc=...`, `#/research/revenue`, `#/home/live`) resolves to its new home with the
-// query kept as written, so shared links and bookmarks keep working.
+// Five tabs (v7): Home, Nodes, Battery, Market, Learn. Each page lives under one tab. Hash URLs are `#/<tab>[/<view>]?<query>`.
+// Every earlier address (`#/nodes`, `#/battery/day`, `#/market/today`, `#/learn/site-guide`, `#/overview?loc=...`) resolves to its
+// new home with the query kept as written, so shared links and bookmarks keep working.
 
 import type { Selection } from '../data/types';
 
-/** Pages that are a view of a tab (or the site report, which is not a view). */
+/** Pages that are a view of a tab (or the site report, which is not a view). `atlas` is the Nodes map; `studio` is Battery > Run. */
 export type RoutedPage =
-  | 'site' | 'home' | 'atlas'
+  | 'site' | 'home'
+  | 'atlas' | 'report'
   | 'studio' | 'day' | 'economics'
-  | 'prices' | 'trends' | 'live'
-  | 'learn' | 'siteguide' | 'research' | 'method' | 'limits' | 'glossary' | 'author';
+  | 'prices' | 'trends'
+  | 'learn' | 'method' | 'glossary';
 /**
  * Pages v6 retired as views. No route opens them. The ids stay so that the card components that were built for them (and the
  * copy keyed on them) still compile; a link to one lands on the page that replaced it (`LEGACY_HOME`).
@@ -19,7 +20,7 @@ export type RoutedPage =
 export type RetiredPage = 'revenue' | 'dispatch' | 'realism' | 'map';
 export type Page = RoutedPage | RetiredPage;
 
-/** Where a retired page's address now goes. Revenue, Charging pattern and Reality check became sections of Studio; Study sites folded into the Atlas. */
+/** Where a retired page's address now goes. Revenue, Charging pattern and Reality check became sections of Battery; Study sites folded into the Nodes map. */
 export const LEGACY_HOME: Record<RetiredPage, RoutedPage> = { revenue: 'studio', dispatch: 'studio', realism: 'studio', map: 'atlas' };
 const routed = (p: Page): RoutedPage => (p in LEGACY_HOME ? LEGACY_HOME[p as RetiredPage] : (p as RoutedPage));
 
@@ -27,33 +28,42 @@ const routed = (p: Page): RoutedPage => (p in LEGACY_HOME ? LEGACY_HOME[p as Ret
 export type OldRoute = 'start' | 'guide' | 'map' | 'live' | 'overview' | 'revenue' | 'dispatch' | 'compare' | 'realism' | 'economics' | 'custom' | 'method' | 'about';
 export const OLD_PAGES: OldRoute[] = ['start', 'guide', 'map', 'live', 'overview', 'revenue', 'dispatch', 'compare', 'realism', 'economics', 'custom', 'method', 'about'];
 
-export type Tab = 'home' | 'atlas' | 'studio' | 'markets' | 'learn';
+export type Tab = 'home' | 'nodes' | 'battery' | 'market' | 'learn';
+
+/** Where an address can land: a page, and the section of that page to scroll to (`s=`), when the old page became a section. */
+interface Dest { page: RoutedPage; s?: string }
 
 /** Where each old bare route goes. */
-const REPLACED: Record<OldRoute, RoutedPage> = {
-  start: 'learn', guide: 'learn', map: 'atlas', live: 'live', overview: 'studio', revenue: 'studio', dispatch: 'studio', realism: 'studio',
-  compare: 'studio', custom: 'studio', economics: 'economics', method: 'method', about: 'author',
+const REPLACED: Record<OldRoute, Dest> = {
+  start: { page: 'learn' }, guide: { page: 'learn' }, map: { page: 'atlas' }, live: { page: 'prices' }, overview: { page: 'studio' },
+  revenue: { page: 'studio' }, dispatch: { page: 'studio' }, realism: { page: 'studio' }, compare: { page: 'studio' }, custom: { page: 'studio' },
+  economics: { page: 'economics' }, method: { page: 'method' }, about: { page: 'learn', s: 'about' },
 };
 
 /**
- * The Research tab is gone. `#/research` is Learn > Findings and `#/research/method` is Learn > Method. The three run pages
- * became sections of Studio. (`economics` was the very first Economics address, under Research.)
+ * The Research tab is gone. `#/research` was Learn > Findings and is now Market > Trends, where its charts live;
+ * `#/research/method` is Learn > Method. The three run pages became sections of Battery. (`economics` was the very first Economics address.)
  */
-const RESEARCH_VIEWS: Record<string, RoutedPage> = {
-  '': 'research', method: 'method', revenue: 'studio', charging: 'studio', dispatch: 'studio', reality: 'studio', realism: 'studio', overview: 'studio', economics: 'economics',
+const RESEARCH_VIEWS: Record<string, Dest> = {
+  '': { page: 'trends' }, method: { page: 'method' }, revenue: { page: 'studio' }, charging: { page: 'studio' }, dispatch: { page: 'studio' },
+  reality: { page: 'studio' }, realism: { page: 'studio' }, overview: { page: 'studio' }, economics: { page: 'economics' },
 };
 
-/** Views of a tab that were removed: `#/home/live` is Markets > Today, `#/studio/custom` was Studio's address in the first redesign. */
-const RETIRED_VIEWS: Partial<Record<Tab, Record<string, RoutedPage>>> = {
-  home: { live: 'live' },
-  atlas: { sites: 'atlas', detailed: 'atlas' },
-  studio: { custom: 'studio', compare: 'studio' },
-  learn: { start: 'learn', research: 'research' },
+/** Views that were removed or merged (keyed by the new tab id): the old address lands on the page that took over. */
+const RETIRED_VIEWS: Partial<Record<Tab, Record<string, Dest>>> = {
+  home: { live: { page: 'prices' } },
+  nodes: { sites: { page: 'atlas' }, detailed: { page: 'atlas' } },
+  battery: { custom: { page: 'studio' }, compare: { page: 'studio' } },
+  market: { today: { page: 'prices' }, live: { page: 'prices' } },
+  learn: {
+    start: { page: 'learn' }, 'site-guide': { page: 'learn', s: 'site-guide' }, about: { page: 'learn', s: 'about' },
+    limits: { page: 'method', s: 'limits' }, findings: { page: 'trends' }, research: { page: 'trends' },
+  },
 };
 /** Learn was one long page with sections (`#/learn?s=glossary`); the sections the sub-pages took over open them. */
-const LEARN_SECTION: Record<string, RoutedPage> = { read: 'siteguide', 'left-out': 'limits', glossary: 'glossary', about: 'author' };
-/** Tabs that were renamed: `#/guide/...` is `#/learn/...`. */
-const TAB_ALIAS: Record<string, Tab> = { guide: 'learn' };
+const LEARN_SECTION: Record<string, Dest> = { read: { page: 'learn', s: 'site-guide' }, 'left-out': { page: 'method', s: 'limits' }, glossary: { page: 'glossary' }, about: { page: 'learn', s: 'about' } };
+/** Tabs that were renamed: `#/nodes/...` is `#/nodes/...`, and so on. */
+const TAB_ALIAS: Record<string, Tab> = { guide: 'learn', atlas: 'nodes', studio: 'battery', markets: 'market' };
 /** Views that were renamed: the old slug opens the new one. */
 const VIEW_ALIAS: Partial<Record<Tab, Record<string, string>>> = { learn: { basics: '' } };
 
@@ -67,33 +77,34 @@ type TabDef = { tab: Tab; label: string; views: View[] };
 /** Tabs in navigation order. The first view of a tab is its default; its `slug` is empty. */
 export const TABS: TabDef[] = [
   { tab: 'home', label: 'Home', views: [{ page: 'home', slug: '', label: 'Overview' }] },
-  { tab: 'atlas', label: 'Atlas', views: [{ page: 'atlas', slug: '', label: 'Map' }] },
   {
-    tab: 'studio', label: 'Studio',
+    tab: 'nodes', label: 'Nodes',
     views: [
-      { page: 'studio', slug: '', label: 'Battery' },
+      { page: 'atlas', slug: '', label: 'Map' },
+      { page: 'report', slug: 'report', label: 'Report' },
+    ],
+  },
+  {
+    tab: 'battery', label: 'Battery',
+    views: [
+      { page: 'studio', slug: '', label: 'Run' },
       { page: 'day', slug: 'day', label: 'Day' },
       { page: 'economics', slug: 'economics', label: 'Economics' },
     ],
   },
   {
-    tab: 'markets', label: 'Markets',
+    tab: 'market', label: 'Market',
     views: [
       { page: 'prices', slug: '', label: 'Prices' },
       { page: 'trends', slug: 'trends', label: 'Trends' },
-      { page: 'live', slug: 'today', label: 'Today' },
     ],
   },
   {
     tab: 'learn', label: 'Learn',
     views: [
-      { page: 'learn', slug: '', label: 'Basics' },
-      { page: 'siteguide', slug: 'site-guide', label: 'Site guide' },
-      { page: 'research', slug: 'findings', label: 'Findings' },
+      { page: 'learn', slug: '', label: 'Guide' },
       { page: 'method', slug: 'method', label: 'Method' },
-      { page: 'limits', slug: 'limits', label: 'Limits' },
       { page: 'glossary', slug: 'glossary', label: 'Glossary' },
-      { page: 'author', slug: 'about', label: 'About' },
     ],
   },
 ];
@@ -107,7 +118,7 @@ export const PAGES: RoutedPage[] = ['site', ...TABS.flatMap((t) => t.views.map((
 
 export function tabOf(page: Page): Tab {
   const p = routed(page);
-  if (p === 'site') return 'atlas'; // the site report is not a view of any tab, but the Atlas tab is the one that stays marked
+  if (p === 'site') return 'nodes'; // the site report is not a view of any tab, but the Nodes tab is the one that stays marked
   return TABS.find((t) => t.views.some((v) => v.page === p))!.tab;
 }
 
@@ -115,7 +126,7 @@ export function viewsOf(tab: Tab): View[] {
   return TABS.find((t) => t.tab === tab)!.views;
 }
 
-/** Path (no leading `#/`, no query) of a page: "studio/day", "atlas". A retired page gives the path of the page that replaced it. */
+/** Path (no leading `#/`, no query) of a page: "battery/day", "nodes". A retired page gives the path of the page that replaced it. */
 export function pathOf(page: Page): string {
   const p = routed(page);
   if (p === 'site') return 'site';
@@ -134,7 +145,7 @@ export interface ResolvedRoute {
   page: RoutedPage;
   /** Query string without the "?", exactly as written. */
   query: string;
-  /** The URL this route should have, `#/studio/day?...`. */
+  /** The URL this route should have, `#/battery/day?...`. */
   canonical: string;
   /** True when the incoming hash was an old route, an unknown path or an unknown view, so the URL should be rewritten. */
   redirected: boolean;
@@ -149,44 +160,51 @@ export function resolveHash(hash: string): ResolvedRoute {
   const [first = '', second = ''] = path.replace(/\/+$/, '').split('/');
   let q = query;
 
-  let page: RoutedPage;
+  let dest: Dest;
   let redirected: boolean;
   const tabId = TAB_ALIAS[first] ?? first;
   if (first === 'site') {
     // The site report, `#/site?lat=&lon=&dur=&year=`. Not a view of a tab.
-    page = 'site';
+    dest = { page: 'site' };
     redirected = second !== '';
   } else if (first === 'research') {
-    page = RESEARCH_VIEWS[second] ?? 'research';
+    dest = RESEARCH_VIEWS[second] ?? RESEARCH_VIEWS[''];
     redirected = true;
   } else if ((TAB_IDS as string[]).includes(tabId)) {
     const views = viewsOf(tabId as Tab);
     const renamed = VIEW_ALIAS[tabId as Tab]?.[second];
     const hit = views.find((v) => v.slug === (renamed ?? second));
     // An unknown view opens the tab's first view.
-    page = hit?.page ?? RETIRED_VIEWS[tabId as Tab]?.[second] ?? views[0].page;
+    dest = hit ? { page: hit.page } : RETIRED_VIEWS[tabId as Tab]?.[second] ?? { page: views[0].page };
     redirected = !hit || renamed != null || tabId !== first;
   } else if ((OLD_PAGES as string[]).includes(first)) {
-    page = REPLACED[first as OldRoute]; // an old route: its content, in its new home
+    dest = REPLACED[first as OldRoute]; // an old route: its content, in its new home
     redirected = true;
   } else {
-    page = 'home';
+    dest = { page: 'home' };
     redirected = raw !== '';
   }
   // `#/learn?s=glossary` (before Learn had sub-pages) opens that sub-page.
   const params = new URLSearchParams(q);
-  const moved = page === 'learn' ? LEARN_SECTION[params.get('s') ?? ''] : undefined;
+  const asked = params.get('s');
+  const moved = dest.page === 'learn' ? LEARN_SECTION[asked ?? ''] : undefined;
   if (moved) {
+    dest = moved;
     params.delete('s');
-    q = params.toString();
-    page = moved;
-    redirected = true;
+    redirected ||= !(moved.page === 'learn' && moved.s === asked); // `#/learn?s=about` is already where it should be
   }
+  // A page that took over a retired one opens at its section (`#/learn/limits` is `#/learn/method?s=limits`).
+  if (dest.s) {
+    params.set('s', dest.s);
+    redirected ||= params.get('s') !== asked;
+  }
+  if (moved || dest.s) q = params.toString();
+  const page = dest.page;
   return { tab: tabOf(page), page, query, canonical: `#/${pathOf(page)}${q ? `?${q}` : ''}`, redirected };
 }
 
 /**
- * One value from a hash's query string (`#/learn/findings?f=4` gives "4"), or null. Read from where the hash will be rewritten to,
+ * One value from a hash's query string (`#/learn?s=money` gives "money"), or null. Read from where the hash will be rewritten to,
  * so an old link that is still being redirected (`#/about` is `#/learn?s=about`) already answers.
  */
 export function hashParam(hash: string, key: string): string | null {
@@ -195,7 +213,7 @@ export function hashParam(hash: string, key: string): string | null {
   return qi < 0 ? null : new URLSearchParams(c.slice(qi + 1)).get(key);
 }
 
-/** Hash for a page with the four selector values in the query: `#/studio?loc=HB_WEST&dur=2&year=2025&deg=10`. Links in the shell use `scenarioHash` instead. */
+/** Hash for a page with the four selector values in the query: `#/battery?loc=HB_WEST&dur=2&year=2025&deg=10`. Links in the shell use `scenarioHash` instead. */
 export function buildHash(page: Page, s: Selection) {
   const q = new URLSearchParams({ loc: s.location, dur: String(s.duration), year: String(s.year), deg: String(s.deg) });
   return `#/${pathOf(page)}?${q}`;

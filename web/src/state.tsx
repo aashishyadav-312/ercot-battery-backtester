@@ -3,11 +3,14 @@ import type { IndexRun, NodeSelection, Run, Selection } from './data/types';
 import { DEGS, DURATIONS, YEARS, loadIndex, loadNodeSelection, loadRun } from './data/loader';
 import { buildHash, resolveHash, type Page, type Tab } from './shell/route';
 import { carryRevParams } from './v4/revenueSource';
+import { latestYear, onLatestYear } from './v7/config/latestYear';
+import { initLatestYear } from './v7/config/initYear';
 
 export { PAGES, buildHash } from './shell/route';
 export type { Page, Tab } from './shell/route';
 
-const DEFAULT: Selection = { location: 'HB_HOUSTON', duration: 2, year: 2025, deg: 10 };
+/** Houston Hub, 2 hours, $10/MWh wear, in the latest year on file (2026 to date today; see v7/config/latestYear.ts). */
+const defaults = (): Selection => ({ location: 'HB_HOUSTON', duration: 2, year: latestYear(), deg: 10 });
 
 /**
  * State lives in the URL hash (#/research/revenue?loc=HB_WEST&dur=4&year=2025&deg=10) so views are shareable on static hosting.
@@ -19,6 +22,7 @@ function parseHash(): { page: Page; tab: Tab; redirected: boolean; canonical: st
   const dur = Number(q.get('dur'));
   const year = Number(q.get('year'));
   const deg = Number(q.get('deg'));
+  const DEFAULT = defaults();
   return {
     page: r.page,
     tab: r.tab,
@@ -27,7 +31,7 @@ function parseHash(): { page: Page; tab: Tab; redirected: boolean; canonical: st
     sel: {
       location: q.get('loc') || DEFAULT.location,
       duration: DURATIONS.includes(dur) ? dur : DEFAULT.duration,
-      year: YEARS.includes(year) ? year : DEFAULT.year,
+      year: YEARS.includes(year) || year === DEFAULT.year ? year : DEFAULT.year,
       deg: q.has('deg') && DEGS.includes(deg) ? deg : DEFAULT.deg,
     },
   };
@@ -56,6 +60,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (route.redirected) window.history.replaceState(null, '', route.canonical);
   }, [route]);
+
+  // The default year is the latest in the node index. Once the index is read, an address with no year opens on that year.
+  useEffect(() => {
+    const off = onLatestYear(() => setRoute(parseHash()));
+    void initLatestYear();
+    return off;
+  }, []);
 
   useEffect(() => {
     const on = () => setRoute(parseHash());

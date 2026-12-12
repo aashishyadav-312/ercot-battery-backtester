@@ -24,12 +24,12 @@ beforeEach(() => {
   const btn = document.createElement('button');
   btn.textContent = 'Outside';
   document.body.append(hero, btn);
-  for (const t of ['atlas', 'markets']) {
+  for (const t of ['nodes']) {
     const a = document.createElement('a');
     a.setAttribute('data-tour', `tab-${t}`);
     document.body.append(a);
   }
-  for (const id of ['hero-search', 'card-studio', 'card-day']) {
+  for (const id of ['hero-search']) { // `home-range` is left out on purpose: the second step must fall back to the Nodes tab
     const el = document.createElement('div');
     el.setAttribute('data-tour', id);
     document.body.append(el);
@@ -63,8 +63,8 @@ describe('tour rules', () => {
     set.mockRestore();
   });
 
-  it('copy: five steps with the exact titles, search first', () => {
-    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Search', 'Atlas', 'Studio sliders', 'Day replay', 'Markets']);
+  it('copy: three steps with the exact titles, search first', () => {
+    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Search', 'Range', 'Map']);
     expect(PHONE_MAX).toBe(640);
   });
 
@@ -91,7 +91,7 @@ describe('Tour', () => {
     await mount();
     const d = screen.getByRole('dialog', { name: 'Search' });
     expect(d.getAttribute('aria-modal')).toBeNull();
-    expect(screen.getByText('1 of 5')).toBeTruthy();
+    expect(screen.getByText('1 of 3')).toBeTruthy();
     expect(document.activeElement).toBe(d);
     fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -127,19 +127,30 @@ describe('Tour', () => {
     const next = () => screen.getByRole('button', { name: 'Next' });
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     fireEvent.click(next(), { detail: 0 }); // a keyboard activation has detail 0
-    expect(screen.getByRole('dialog', { name: 'Atlas' }).hasAttribute('data-animate')).toBe(false);
-    expect(screen.getByText('2 of 5')).toBeTruthy();
-    expect(document.querySelector('[data-tour="tab-atlas"]')!.hasAttribute('data-tour-active')).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'Range' }).hasAttribute('data-animate')).toBe(false);
+    expect(screen.getByText('2 of 3')).toBeTruthy();
+    // No `home-range` on the page: the step points at the Nodes tab instead of at nothing.
+    expect(document.querySelector('[data-tour="tab-nodes"]')!.hasAttribute('data-tour-active')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }), { detail: 0 });
     expect(screen.getByRole('dialog', { name: 'Search' })).toBeTruthy();
-    for (let i = 0; i < 4; i++) fireEvent.click(next(), { detail: 0 });
-    expect(screen.getByRole('dialog', { name: 'Markets' })).toBeTruthy();
+    for (let i = 0; i < 2; i++) fireEvent.click(next(), { detail: 0 });
+    expect(screen.getByRole('dialog', { name: 'Map' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(outside);
     expect(localStorage.getItem(DONE_KEY)).toBe('1'); // finishing is remembered for good
     expect(document.querySelector('[data-tour-active]')).toBeNull();
+  });
+
+  it('points the Range step at the home-range anchor when Home has one', async () => {
+    const r = document.createElement('div');
+    r.setAttribute('data-tour', 'home-range');
+    document.body.append(r);
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }), { detail: 0 });
+    expect(r.hasAttribute('data-tour-active')).toBe(true);
+    expect(document.querySelector('[data-tour="tab-nodes"]')!.hasAttribute('data-tour-active')).toBe(false);
   });
 
   it('Esc closes it and counts as seen', async () => {

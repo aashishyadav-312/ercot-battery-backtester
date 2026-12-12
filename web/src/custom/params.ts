@@ -1,7 +1,8 @@
-// Studio inputs <-> URL query (#/studio?loc=HB_WEST&mw=100&dur=1.5&rte=88&deg=5&soc=0&from=2025-06-01&to=2025-08-31&strat=da).
+// Studio inputs <-> URL query (#/battery?loc=HB_WEST&mw=100&dur=1.5&rte=88&deg=5&soc=0&from=2025-06-01&to=2025-08-31&strat=da).
 // Values outside the allowed ranges are clamped; anything unreadable falls back to the default,
 // so a hand-edited or old link always opens a valid run.
 import type { CustomParams } from './runner';
+import { latestYear } from '../v7/config/latestYear';
 
 export type Strategy = 'pf' | 'da';
 
@@ -34,8 +35,9 @@ export const FORM_DEFAULTS: CustomForm = {
   rtePct: 85,
   degCost: 10,
   socPct: 0,
-  startDate: '2025-01-01',
-  endDate: '2025-12-31',
+  // The latest year on file (2026 to date today). Read when used, so it follows the node index (v7/config/latestYear.ts).
+  get startDate() { return `${latestYear()}-01-01`; },
+  get endDate() { return `${latestYear()}-12-31`; },
   strategy: 'pf',
 };
 

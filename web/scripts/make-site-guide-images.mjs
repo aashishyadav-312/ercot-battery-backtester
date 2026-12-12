@@ -1,4 +1,4 @@
-// Writes the pictures on Learn > Site guide (public/images/site-guide/{home,atlas,studio,research}.webp, 640x400, light theme)
+// Writes the pictures on Learn > Site guide (public/images/site-guide/{home,atlas,studio}.webp (atlas is the Nodes map, studio is Battery), 640x400, light theme)
 // from a production build. Each is the top of the page at 1440x900 with the default selection, scaled down.
 // Every file must stay under 80 kB.
 //
@@ -16,7 +16,7 @@ const PORT = 4175;
 const server = spawn(process.execPath, [join(here, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(PORT), '--strictPort'], { cwd: here, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 2500));
 
-const PAGES = { home: 'home', atlas: 'atlas', studio: 'studio', research: 'research' };
+const PAGES = { home: 'home', atlas: 'nodes', studio: 'battery' };
 const MAX = 80 * 1024;
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });
 let n = 0;
@@ -27,7 +27,7 @@ try {
   const page = await ctx.newPage();
   const work = await ctx.newPage();
   for (const [name, route] of Object.entries(PAGES)) {
-    await page.goto(`http://localhost:${PORT}/#/${route}?loc=HB_HOUSTON&dur=2&year=2025&deg=10`);
+    await page.goto(`http://localhost:${PORT}/#/${route}?loc=HB_HOUSTON&dur=2&deg=10`);
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(2200);

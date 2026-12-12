@@ -65,7 +65,7 @@ describe('GlobalSearch', () => {
     press({ key: '/' });
     const box = await screen.findByRole('combobox', { name: 'Search' });
     expect(screen.getByRole('dialog', { name: 'Search places and pages' })).toBeTruthy();
-    expect(screen.getAllByRole('option').map((o) => o.firstElementChild?.firstElementChild?.textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Markets', 'Learn']);
+    expect(screen.getAllByRole('option').map((o) => o.firstElementChild?.firstElementChild?.textContent)).toEqual(['Home', 'Nodes', 'Battery', 'Market', 'Learn']);
     fireEvent.keyDown(box, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
   });
@@ -80,17 +80,17 @@ describe('GlobalSearch', () => {
     await screen.findByRole('combobox');
   });
 
-  it('finds a node, and Enter runs Studio for it; the arrow keys move to the next result', async () => {
-    window.location.hash = '#/markets?loc=HB_WEST&dur=4&year=2025';
+  it('finds a node, and Enter runs a battery for it; the arrow keys move to the next result', async () => {
+    window.location.hash = '#/market?loc=HB_WEST&dur=4&year=2025';
     mount();
     press({ key: '/' });
     const box = await screen.findByRole('combobox');
     fireEvent.change(box, { target: { value: 'keechi' } });
     expect(screen.getAllByRole('option')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Show on Atlas' }).getAttribute('href')).toBe('#/atlas?loc=KEECHI_U1');
+    expect(screen.getByRole('link', { name: 'Show on map' }).getAttribute('href')).toBe('#/nodes?loc=KEECHI_U1');
     expect(screen.getByRole('link', { name: 'Prices' })).toBeTruthy();
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(window.location.hash).toMatch(/^#\/studio\?loc=KEECHI_U1&mw=100&dur=4&/);
+    expect(window.location.hash).toMatch(/^#\/battery\?loc=KEECHI_U1&mw=100&dur=4&/);
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
   });
 
@@ -114,6 +114,6 @@ describe('GlobalSearch', () => {
     fireEvent.keyDown(box, { key: 'ArrowDown' });
     expect(screen.getAllByRole('option')[2].getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(window.location.hash).toBe('#/studio');
+    expect(window.location.hash).toBe('#/battery');
   });
 });

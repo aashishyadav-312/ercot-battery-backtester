@@ -7,7 +7,7 @@ export const RETIRED: [string, RegExp][] = [
   ['DA-sched.', /DA-sched\./],
   ['Day-ahead schedule', /day-ahead schedule/i],
   ['Spike share', /\bSpike share\b/],
-  ['Top 10 / Top 10 days / Top-10 days', /\bTop[ -]10\b(?!-day share)/],
+  ['Top 10 / Top 10 days / Top-10 days', /\bTop[ -]10\b(?!-day share)(?!%)/], // "Top 10%" is the node report's rank tier (v7), not the retired "Top 10 days",
   ['Kept', /\bKept\b/],
   ['Share kept', /Share kept/i],
   ['Capture (alone)', /(['"`>])Capture(['"`<])/],

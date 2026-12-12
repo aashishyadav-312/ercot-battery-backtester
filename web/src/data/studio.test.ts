@@ -16,15 +16,18 @@ const row = (loc: string, year: number, h: number, deg: number) =>
   INDEX.find((r) => r.location === loc && r.year === year && r.duration_h === h && r.deg_cost_per_mwh === deg)!;
 const HOU = read<Run>(row('HB_HOUSTON', 2025, 2, 10).file);
 
+/** The precomputed runs are for full 2025, which is no longer the default year (v7), so the preset tests say so. */
+const D25 = { ...FORM_DEFAULTS, startDate: '2025-01-01', endDate: '2025-12-31' };
+
 describe('presets', () => {
   it('matches the default inputs to the precomputed Houston 2025 2-hour run', () => {
-    expect(presetFor(FORM_DEFAULTS, INDEX)?.file).toBe('HB_HOUSTON_2025_2h_0.85_10.json');
+    expect(presetFor(D25, INDEX)?.file).toBe('HB_HOUSTON_2025_2h_0.85_10.json');
   });
 
   it('matches at any power, and at no other efficiency, start charge, duration, cost or dates', () => {
-    expect(presetFor({ ...FORM_DEFAULTS, powerMw: 250 }, INDEX)?.file).toBe('HB_HOUSTON_2025_2h_0.85_10.json');
+    expect(presetFor({ ...D25, powerMw: 250 }, INDEX)?.file).toBe('HB_HOUSTON_2025_2h_0.85_10.json');
     for (const patch of [{ rtePct: 90 }, { socPct: 50 }, { durationH: 3 }, { degCost: 5 }, { startDate: '2025-02-01' }, { endDate: '2025-12-30' }]) {
-      expect(presetFor({ ...FORM_DEFAULTS, ...patch }, INDEX), JSON.stringify(patch)).toBeNull();
+      expect(presetFor({ ...D25, ...patch }, INDEX), JSON.stringify(patch)).toBeNull();
     }
   });
 
@@ -54,10 +57,10 @@ describe('presets', () => {
   });
 
   it('says which inputs keep a run off the presets', () => {
-    expect(presetGaps(FORM_DEFAULTS, INDEX)).toEqual([]);
-    expect(presetGaps({ ...FORM_DEFAULTS, rtePct: 90, socPct: 20 }, INDEX)).toEqual(['Round trip 90% (precomputed: 85%)', 'Start charge 20% (precomputed: 0%, empty)']);
-    expect(presetGaps({ ...FORM_DEFAULTS, durationH: 3, degCost: 5 }, INDEX)).toEqual(['Duration 3 h (precomputed: 1, 2 or 4 h)', 'Degradation $5/MWh (precomputed: $0 or $10)']);
-    expect(presetGaps({ ...FORM_DEFAULTS, endDate: '2025-06-30' }, INDEX)).toEqual(['Dates Jan 1, 2025 to Jun 30, 2025 (precomputed: Jan 1, 2025 to Dec 31, 2025)']);
+    expect(presetGaps(D25, INDEX)).toEqual([]);
+    expect(presetGaps({ ...D25, rtePct: 90, socPct: 20 }, INDEX)).toEqual(['Round trip 90% (precomputed: 85%)', 'Start charge 20% (precomputed: 0%, empty)']);
+    expect(presetGaps({ ...D25, durationH: 3, degCost: 5 }, INDEX)).toEqual(['Duration 3 h (precomputed: 1, 2 or 4 h)', 'Degradation $5/MWh (precomputed: $0 or $10)']);
+    expect(presetGaps({ ...D25, endDate: '2025-06-30' }, INDEX)).toEqual(['Dates Jan 1, 2025 to Jun 30, 2025 (precomputed: Jan 1, 2025 to Dec 31, 2025)']);
   });
 
   it('leaves power out of the result key, since it only scales dollars', () => {

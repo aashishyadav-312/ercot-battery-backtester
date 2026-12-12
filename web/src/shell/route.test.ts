@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { LEGACY_HOME, OLD_PAGES, PAGES, TABS, TAB_IDS, buildHash, hashParam, pathOf, resolveHash, tabOf, tabPath, type OldRoute } from './route';
 
-/** Where every route from before v6 now lives (plan: Shared contracts, Routes). */
+/** Where every route from before v6 now lives. */
 const OLD_TO_NEW: Record<OldRoute, string> = {
   start: '#/learn',
   guide: '#/learn',
-  map: '#/atlas',
-  live: '#/markets/today',
-  overview: '#/studio',
-  revenue: '#/studio',
-  dispatch: '#/studio',
-  realism: '#/studio',
-  compare: '#/studio',
-  custom: '#/studio',
-  economics: '#/studio/economics',
+  map: '#/nodes',
+  live: '#/market',
+  overview: '#/battery',
+  revenue: '#/battery',
+  dispatch: '#/battery',
+  realism: '#/battery',
+  compare: '#/battery',
+  custom: '#/battery',
+  economics: '#/battery/economics',
   method: '#/learn/method',
-  about: '#/learn/about',
+  about: '#/learn?s=about',
 };
 
 const Q = 'loc=HB_WEST&dur=4&year=2025&deg=10&mw=100&from=2025-06-01&to=2025-08-31&strat=da';
 
 describe('the table', () => {
   it('has the five tabs in navigation order', () => {
-    expect(TAB_IDS).toEqual(['home', 'atlas', 'studio', 'markets', 'learn']);
-    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Atlas', 'Studio', 'Markets', 'Learn']);
+    expect(TAB_IDS).toEqual(['home', 'nodes', 'battery', 'market', 'learn']);
+    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Nodes', 'Battery', 'Market', 'Learn']);
     expect(TABS.map((t) => t.label)).not.toContain('Research');
   });
 
@@ -31,20 +31,21 @@ describe('the table', () => {
     const table = Object.fromEntries(TABS.map((t) => [t.tab, t.views.map((v) => [v.label, v.slug])]));
     expect(table).toEqual({
       home: [['Overview', '']],
-      atlas: [['Map', '']],
-      studio: [['Battery', ''], ['Day', 'day'], ['Economics', 'economics']],
-      markets: [['Prices', ''], ['Trends', 'trends'], ['Today', 'today']],
-      learn: [['Basics', ''], ['Site guide', 'site-guide'], ['Findings', 'findings'], ['Method', 'method'], ['Limits', 'limits'], ['Glossary', 'glossary'], ['About', 'about']],
+      nodes: [['Map', ''], ['Report', 'report']],
+      battery: [['Run', ''], ['Day', 'day'], ['Economics', 'economics']],
+      market: [['Prices', ''], ['Trends', 'trends']],
+      learn: [['Guide', ''], ['Method', 'method'], ['Glossary', 'glossary']],
     });
   });
 
   it('gives each view the address the plan lists', () => {
     expect(PAGES.filter((p) => p !== 'site').map((p) => `#/${pathOf(p)}`)).toEqual([
-      '#/home', '#/atlas', '#/studio', '#/studio/day', '#/studio/economics', '#/markets', '#/markets/trends', '#/markets/today',
-      '#/learn', '#/learn/site-guide', '#/learn/findings', '#/learn/method', '#/learn/limits', '#/learn/glossary', '#/learn/about',
+      '#/home', '#/nodes', '#/nodes/report', '#/battery', '#/battery/day', '#/battery/economics', '#/market', '#/market/trends',
+      '#/learn', '#/learn/method', '#/learn/glossary',
     ]);
-    expect(tabPath('markets')).toBe('markets');
-    expect(tabPath('studio')).toBe('studio');
+    expect(tabPath('market')).toBe('market');
+    expect(tabPath('battery')).toBe('battery');
+    expect(tabPath('nodes')).toBe('nodes');
   });
 
   it.each(PAGES)('%s round-trips through its own path without a redirect', (page) => {
@@ -65,7 +66,7 @@ describe('the table', () => {
     for (const p of Object.keys(LEGACY_HOME) as (keyof typeof LEGACY_HOME)[]) {
       expect(resolveHash(`#/${pathOf(p)}`).page).toBe(LEGACY_HOME[p]);
     }
-    expect(buildHash('revenue', { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 })).toBe('#/studio?loc=HB_WEST&dur=4&year=2025&deg=10');
+    expect(buildHash('revenue', { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 })).toBe('#/battery?loc=HB_WEST&dur=4&year=2025&deg=10');
   });
 });
 
@@ -83,47 +84,65 @@ describe('old addresses land on their new home with the query kept', () => {
   it.each(OLD_PAGES)('#/%s keeps its query string exactly as written', (page) => {
     const r = resolveHash(`#/${page}?${Q}`);
     expect(r.query).toBe(Q);
-    expect(r.canonical).toBe(`${OLD_TO_NEW[page]}?${Q}`);
+    const [path, section] = OLD_TO_NEW[page].split('?');
+    expect(r.canonical).toBe(`${path}?${Q}${section ? `&${section}` : ''}`);
   });
 
   // One line per address the plan names. Each must keep the query.
   it.each([
-    ['#/research', '#/learn/findings', 'research'],
+    // v7 renames
+    ['#/atlas', '#/nodes', 'atlas'],
+    ['#/atlas/sites', '#/nodes', 'atlas'],
+    ['#/atlas/detailed', '#/nodes', 'atlas'],
+    ['#/studio', '#/battery', 'studio'],
+    ['#/studio/day', '#/battery/day', 'day'],
+    ['#/studio/economics', '#/battery/economics', 'economics'],
+    ['#/studio/custom', '#/battery', 'studio'],
+    ['#/studio/compare', '#/battery', 'studio'],
+    ['#/markets', '#/market', 'prices'],
+    ['#/markets/trends', '#/market/trends', 'trends'],
+    ['#/markets/today', '#/market', 'prices'],
+    ['#/home/live', '#/market', 'prices'],
+    ['#/live', '#/market', 'prices'],
+    // Learn: 7 views became 3
+    ['#/learn/site-guide', '#/learn?s=site-guide', 'learn'],
+    ['#/learn/about', '#/learn?s=about', 'learn'],
+    ['#/learn/limits', '#/learn/method?s=limits', 'method'],
+    ['#/learn/findings', '#/market/trends', 'trends'],
+    ['#/learn/research', '#/market/trends', 'trends'],
+    ['#/guide/about', '#/learn?s=about', 'learn'],
+    // the Research tab (v5 and earlier)
+    ['#/research', '#/market/trends', 'trends'],
     ['#/research/method', '#/learn/method', 'method'],
-    ['#/research/revenue', '#/studio', 'studio'],
-    ['#/research/charging', '#/studio', 'studio'],
-    ['#/research/reality', '#/studio', 'studio'],
-    ['#/research/dispatch', '#/studio', 'studio'],
-    ['#/research/realism', '#/studio', 'studio'],
-    ['#/research/overview', '#/studio', 'studio'],
-    ['#/research/economics', '#/studio/economics', 'economics'],
-    ['#/research/nonsense', '#/learn/findings', 'research'],
-    ['#/home/live', '#/markets/today', 'live'],
-    ['#/live', '#/markets/today', 'live'],
-    ['#/atlas/sites', '#/atlas', 'atlas'],
-    ['#/atlas/detailed', '#/atlas', 'atlas'],
-    ['#/studio/custom', '#/studio', 'studio'],
-    ['#/studio/compare', '#/studio', 'studio'],
-    ['#/learn/research', '#/learn/findings', 'research'],
+    ['#/research/revenue', '#/battery', 'studio'],
+    ['#/research/charging', '#/battery', 'studio'],
+    ['#/research/reality', '#/battery', 'studio'],
+    ['#/research/dispatch', '#/battery', 'studio'],
+    ['#/research/realism', '#/battery', 'studio'],
+    ['#/research/overview', '#/battery', 'studio'],
+    ['#/research/economics', '#/battery/economics', 'economics'],
+    ['#/research/nonsense', '#/market/trends', 'trends'],
   ] as const)('%s opens %s, query kept', (old, now, page) => {
     const bare = resolveHash(old);
     expect([bare.canonical, bare.page, bare.redirected]).toEqual([now, page, true]);
-    const r = resolveHash(`${old}?${Q}`);
-    expect([r.canonical, r.page, r.redirected]).toEqual([`${now}?${Q}`, page, true]);
+    // A section (`s=`) is added after the query, which stays as written.
+    const [path, section] = now.split('?');
+    const r = resolveHash(`${old.split('?')[0]}?${Q}`);
+    expect([r.canonical, r.page, r.redirected]).toEqual([`${path}?${Q}${section ? `&${section}` : ''}`, page, true]);
     // The new address is stable.
-    expect(resolveHash(`${now}?${Q}`).redirected).toBe(false);
+    expect(resolveHash(r.canonical).redirected).toBe(false);
   });
 
-  it('keeps the finding number of a Research link', () => {
-    expect(resolveHash('#/research?f=4').canonical).toBe('#/learn/findings?f=4');
-    expect(hashParam('#/research?f=4', 'f')).toBe('4');
-    expect(hashParam('#/learn/findings?loc=HB_WEST&f=11', 'f')).toBe('11');
-    expect(hashParam('#/learn/findings', 'f')).toBeNull();
+  it('never lands on a page that no longer exists', () => {
+    const live = new Set<string>(PAGES);
+    for (const h of ['#/market/today', '#/learn/findings', '#/learn/limits', '#/learn/site-guide', '#/learn/about', '#/research', '#/live', '#/home/live']) {
+      expect(live.has(resolveHash(h).page), h).toBe(true);
+    }
   });
 
   it('accepts the hash with or without the slash', () => {
-    expect(resolveHash('#overview').canonical).toBe('#/studio');
-    expect(resolveHash('overview?loc=HB_PAN').canonical).toBe('#/studio?loc=HB_PAN');
+    expect(resolveHash('#overview').canonical).toBe('#/battery');
+    expect(resolveHash('overview?loc=HB_PAN').canonical).toBe('#/battery?loc=HB_PAN');
   });
 
   it('resolves the V4 and V5 Learn addresses as before', () => {
@@ -132,31 +151,31 @@ describe('old addresses land on their new home with the query kept', () => {
     expect(resolveHash('#/learn/start?loc=HB_WEST').canonical).toBe('#/learn?loc=HB_WEST');
     expect(resolveHash('#/learn/basics').canonical).toBe('#/learn');
     expect(hashParam('#/guide?s=ercot', 's')).toBe('ercot');
-    expect(hashParam('#/about', 's')).toBeNull();
+    expect(hashParam('#/about', 's')).toBe('about');
   });
 
-  it('opens the Learn sub-pages from the old section links', () => {
+  it('opens the Learn views from the old section links', () => {
     for (const [old, now, page] of [
-      ['#/learn?s=read', '#/learn/site-guide', 'siteguide'],
-      ['#/learn?s=left-out', '#/learn/limits', 'limits'],
-      ['#/learn?s=glossary', '#/learn/glossary', 'glossary'],
-      ['#/learn?s=about', '#/learn/about', 'author'],
-      ['#/guide?s=glossary', '#/learn/glossary', 'glossary'],
-      ['#/guide/about', '#/learn/about', 'author'],
+      ['#/learn?s=read', '#/learn?loc=HB_WEST&s=site-guide', 'learn'],
+      ['#/learn?s=left-out', '#/learn/method?loc=HB_WEST&s=limits', 'method'],
+      ['#/learn?s=glossary', '#/learn/glossary?loc=HB_WEST', 'glossary'],
+      ['#/learn?s=about', '#/learn?loc=HB_WEST&s=about', 'learn'],
+      ['#/guide?s=glossary', '#/learn/glossary?loc=HB_WEST', 'glossary'],
     ] as const) {
-      const joiner = old.includes('?') ? '&' : '?';
-      const r = resolveHash(`${old}${joiner}loc=HB_WEST`);
-      expect([r.page, r.redirected, r.canonical], old).toEqual([page, true, `${now}?loc=HB_WEST`]);
+      const r = resolveHash(`${old}&loc=HB_WEST`);
+      expect([r.page, r.canonical], old).toEqual([page, now]);
     }
     expect(resolveHash('#/learn?s=money').canonical).toBe('#/learn?s=money');
+    expect(resolveHash('#/learn?s=about').redirected).toBe(false);
   });
 });
 
 describe('new routes', () => {
   it('falls back to the default view of a tab for an unknown view', () => {
     expect(resolveHash('#/learn/nonsense').canonical).toBe('#/learn');
-    expect(resolveHash('#/markets/nonsense?loc=HB_PAN').canonical).toBe('#/markets?loc=HB_PAN');
-    expect(resolveHash('#/studio/nonsense').redirected).toBe(true);
+    expect(resolveHash('#/market/nonsense?loc=HB_PAN').canonical).toBe('#/market?loc=HB_PAN');
+    expect(resolveHash('#/battery/nonsense').redirected).toBe(true);
+    expect(resolveHash('#/nodes/nonsense').canonical).toBe('#/nodes');
   });
 
   it('opens Home for an empty or unknown hash', () => {
@@ -169,32 +188,34 @@ describe('new routes', () => {
 
   it('reads the new scenario parameters without touching them', () => {
     const q = 'loc=HB_WEST&ws=70&wd=5&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04&b=HB_NORTH';
-    for (const path of ['studio', 'studio/day', 'markets', 'markets/trends']) {
+    for (const path of ['battery', 'battery/day', 'market', 'market/trends', 'nodes/report']) {
       const r = resolveHash(`#/${path}?${q}`);
       expect([r.redirected, r.query]).toEqual([false, q]);
     }
   });
 
-  it('keeps Data Center mode inside Studio', () => {
-    const r = resolveHash('#/studio?mode=dc&loc=HB_WEST');
-    expect([r.page, r.redirected, r.canonical]).toEqual(['studio', false, '#/studio?mode=dc&loc=HB_WEST']);
+  it('keeps Data Center mode inside Battery', () => {
+    const r = resolveHash('#/battery?mode=dc&loc=HB_WEST');
+    expect([r.page, r.redirected, r.canonical]).toEqual(['studio', false, '#/battery?mode=dc&loc=HB_WEST']);
   });
 
   it('builds a hash with the four selector values that resolves back to the same page', () => {
     const h = buildHash('economics', { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 });
-    expect(h).toBe('#/studio/economics?loc=HB_WEST&dur=4&year=2025&deg=10');
+    expect(h).toBe('#/battery/economics?loc=HB_WEST&dur=4&year=2025&deg=10');
     expect(resolveHash(h).page).toBe('economics');
     expect(buildHash('learn', { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 })).toBe('#/learn?loc=HB_WEST&dur=4&year=2025&deg=10');
   });
 
-  it('#/site is the site report, under the Atlas tab, with its query kept as written', () => {
+  it('#/site is the site report, under the Nodes tab, with its query kept as written', () => {
     const got = resolveHash('#/site?lat=31.5&lon=-97.1&dur=2&year=2025&basis=stack');
-    expect([got.page, got.tab, got.redirected, got.canonical]).toEqual(['site', 'atlas', false, '#/site?lat=31.5&lon=-97.1&dur=2&year=2025&basis=stack']);
+    expect([got.page, got.tab, got.redirected, got.canonical]).toEqual(['site', 'nodes', false, '#/site?lat=31.5&lon=-97.1&dur=2&year=2025&basis=stack']);
     expect(pathOf('site')).toBe('site');
     expect(resolveHash('#/site').page).toBe('site');
   });
 
-  it('the Atlas address with a site still opens the Atlas', () => {
-    expect(resolveHash('#/atlas?lat=31&lon=-97&dur=2&year=2025').canonical).toBe('#/atlas?lat=31&lon=-97&dur=2&year=2025');
+  it('the old Atlas address with a site opens the Nodes map, query kept', () => {
+    expect(resolveHash('#/nodes?lat=31&lon=-97&dur=2&year=2025').canonical).toBe('#/nodes?lat=31&lon=-97&dur=2&year=2025');
+    expect(resolveHash('#/nodes?lat=31&lon=-97&dur=2&year=2025').redirected).toBe(false);
+    expect(resolveHash('#/nodes/report?loc=COYOTE_ESS1&rd=2&rs=10').canonical).toBe('#/nodes/report?loc=COYOTE_ESS1&rd=2&rs=10');
   });
 });

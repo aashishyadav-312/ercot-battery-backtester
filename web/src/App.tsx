@@ -12,33 +12,36 @@ import { Tour } from './components/tour/Tour';
 import { useScheme } from './components/shell/SchemeProvider';
 import { tabsFor, type RoutedPage } from './shell/route';
 import { GlobalSearch } from './v6/search/GlobalSearch';
+import { DataThrough } from './v7/ui/DataThrough';
 import Guide from './pages/Guide';
-import { About, Glossary, Limits, SiteGuide } from './pages/Learn';
+import { Glossary } from './pages/Learn';
 import Home from './pages/Home';
 import HomeV5 from './pages/HomeV5';
 import { V5 } from './config/features';
 const Atlas = lazy(() => import('./pages/Atlas'));
 const Economics = lazy(() => import('./pages/Economics')); // v6 Step 9: it runs the solver pool, so it loads only when opened
 const Studio = lazy(() => import('./pages/Studio')); // the solver and worker load only when someone opens this page
-const Live = lazy(() => import('./pages/Live')); // likewise the solver, and the live fetch runs only on this page
 import Method from './pages/Method';
 const SiteReport = lazy(() => import('./v5/site/SiteReport')); // V5 site report: its geo and result loaders come with the chunk
-const Research = lazy(() => import('./pages/Research')); // the findings text and the hub run files load only when someone opens this page
 const DayPage = lazy(() => import('./v6/day/DayPage')); // Step 5 fills it
 const PricesPage = lazy(() => import('./v6/markets/PricesPage')); // Step 6 fills it
 const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fills it
+const ReportPage = lazy(() => import('./v7/report/ReportPage')); // v7 Step 5 fills it
 import classes from './App.module.css';
 
 /** Pages that still show the top-bar scenario selectors. Economics keeps them until Step 9 gives it its own inputs. */
 const SELECTOR_PAGES: RoutedPage[] = []; // v6 Step 9: Economics reads the shared scenario (ScenarioBar) instead
 
 /** Run pages whose cards sit directly under the h1. */
-const FLAT_HEADINGS: RoutedPage[] = ['live'];
+const FLAT_HEADINGS: RoutedPage[] = [];
+
+/** Pages that show market data and so say how far it reaches (Learn is reference text). */
+const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'economics', 'prices', 'trends'];
 
 const VIEWS: Record<RoutedPage, React.ComponentType> = {
-  site: SiteReport, home: V5 ? HomeV5 : Home, atlas: Atlas, studio: Studio, day: DayPage, economics: Economics,
-  prices: PricesPage, trends: TrendsPage, live: Live,
-  learn: Guide, siteguide: SiteGuide, research: Research, method: Method, limits: Limits, glossary: Glossary, author: About,
+  site: SiteReport, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, studio: Studio, day: DayPage, economics: Economics,
+  prices: PricesPage, trends: TrendsPage,
+  learn: Guide, method: Method, glossary: Glossary,
 };
 
 export default function App() {
@@ -76,8 +79,10 @@ export default function App() {
         {page !== 'home' && page !== 'site' && (
           <ViewBar tab={tab} page={page}>
             {selectors && <Group visibleFrom="md"><Selectors /></Group>}
+            {SHOWS_DATA.includes(page) && <DataThrough />}
           </ViewBar>
         )}
+        {(page === 'home' || page === 'site') && <div className={classes.through}><DataThrough /></div>}
         {selectors && <Group hiddenFrom="md" mb="md"><div style={{ width: '100%' }}><Selectors fullWidth /></div></Group>}
         {selectors && <SelectorNotes />}
         {/* Keyed by page so each page arrives with a short rise-and-fade (fade only under reduced motion). */}

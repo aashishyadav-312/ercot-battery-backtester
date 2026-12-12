@@ -48,7 +48,7 @@ export default function SiteReport({ sources = REAL }: { sources?: ReportSources
   const link = useMemo(() => readReport(hash), [hash]);
   if (!link) {
     return (
-      <State title="Pick a place first" text="The address needs a latitude and a longitude. Search for a county or city on Home, or drop a pin on the Atlas, and the report opens here." />
+      <State title="Pick a place first" text="The address needs a latitude and a longitude. Search for a county or city on Home, or drop a pin on the Nodes map, and the report opens here." />
     );
   }
   if (!inTexas(link.lat, link.lon)) {
@@ -66,7 +66,7 @@ function State({ title, text }: { title: string; text: string }) {
         <p className={classes.body}>{text}</p>
         <div className={classes.stateLinks}>
           <a className={card.action} href="#/home">Search on Home</a>
-          <a className={card.action} href="#/atlas">Open the Atlas</a>
+          <a className={card.action} href="#/nodes">Open Nodes</a>
         </div>
       </section>
     </div>
@@ -244,7 +244,7 @@ function Report({ site, initial, src }: { site: { lat: number; lon: number }; in
         <section className={classes.panel} aria-labelledby="site-dc-title" data-testid="site-dc-section">
           <h2 id="site-dc-title" className={classes.h2}>For a data center</h2>
           <p className={classes.body}>
-            A large load pays Texas transmission charges that are set by its use during a few peak hours. A battery can cut that use. Data Center mode in Studio screens that case, and it opens here with this place filled in.
+            A large load pays Texas transmission charges that are set by its use during a few peak hours. A battery can cut that use. Data Center mode in Battery screens that case, and it opens here with this place filled in.
           </p>
           <a
             className={classes.cta} data-testid="site-dc"
@@ -263,7 +263,7 @@ function Report({ site, initial, src }: { site: { lat: number; lon: number }; in
         <div className={card.actions}>
           {studioLoc && <a className={card.action} href={studioHash(studioLoc, settings)} data-testid="site-studio">Run a battery here</a>}
           {studioLoc && <a className={card.action} href={pricesHere(studioLoc, settings)} data-testid="site-prices">Prices here</a>}
-          <a className={card.action} href={`#/atlas?${new URLSearchParams({ lat: site.lat.toFixed(4), lon: site.lon.toFixed(4), dur: String(settings.durationH), year: String(settings.year) })}`} data-testid="site-atlas">Open on the Atlas</a>
+          <a className={card.action} href={`#/nodes?${new URLSearchParams({ lat: site.lat.toFixed(4), lon: site.lon.toFixed(4), dur: String(settings.durationH), year: String(settings.year) })}`} data-testid="site-atlas">Open on the Nodes map</a>
           <button type="button" className={card.action} onClick={copy} data-testid="site-copy">Copy link</button>
           <button type="button" className={card.action} onClick={csv} disabled={!strip.length} data-testid="site-csv">Download CSV</button>
           <button type="button" className={card.action} onClick={() => window.print()} data-testid="site-print-btn">Print</button>
@@ -271,7 +271,7 @@ function Report({ site, initial, src }: { site: { lat: number; lon: number }; in
         <p className={card.status} role="status" data-testid="site-status">{status}</p>
         {studioLoc && (
           <p className={classes.small} data-testid="site-next">
-            Run a battery here opens Studio at {studioLoc}, the nearest node with prices. Prices here opens Markets at the same node.
+            Run a battery here opens Battery at {studioLoc}, the nearest node with prices. Prices here opens Market at the same node.
           </p>
         )}
         <p className={classes.body} data-testid="site-book">

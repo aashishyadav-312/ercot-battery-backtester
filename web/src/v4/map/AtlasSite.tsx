@@ -55,7 +55,7 @@ function useLazy<T>(load: () => Promise<T>, enabled: boolean): T | null {
  * `children` (the legend) sit between the map and the nearest-node list.
  */
 export default function AtlasSite({ source = REAL_SOURCE, siteSource = REAL_SITE_SOURCE, children, ...map }: Omit<MapProps, 'v4'> & { source?: GeoSource; siteSource?: SiteSource; children?: ReactNode }) {
-  // A shared link (#/atlas?lat=&lon=&dur=&year=&mode=) opens on its site. Read once; the settings go to the card.
+  // A shared link (#/nodes?lat=&lon=&dur=&year=&mode=) opens on its site. Read once; the settings go to the card.
   const [shared] = useState(() => {
     const l = typeof window === 'undefined' ? null : readSiteFromHash(window.location.hash);
     return l && inTexas(l.lat, l.lon) ? l : null;
@@ -98,7 +98,7 @@ export default function AtlasSite({ source = REAL_SOURCE, siteSource = REAL_SITE
   useEffect(() => {
     const next = writeSiteToHash(window.location.hash, pin && settings ? pin : null, pin && settings ? settings : null);
     if (pin && !settings) return;
-    if (next !== (window.location.hash || '#/atlas')) window.history.replaceState(null, '', next);
+    if (next !== (window.location.hash || '#/nodes')) window.history.replaceState(null, '', next);
   }, [pin, settings]);
 
   const onPick = useCallback((hit: SearchHit) => {
