@@ -21,23 +21,34 @@ Others are counted, with reasons, in the file's meta block.
 Coordinates and load zones are merged from results/node_locations.json
 (python -m scripts.build_locations --all-nodes) when it exists.
 
+From price files (V7): with --prices-dir <path to prices/nodes> the prices are read from the compact EBP files
+(data.price_files) instead of the monthly caches, so no ERCOT download is needed. Every location in the folder's
+index.json is run: resource nodes, the five hubs and the eight load zones (zones go in a separate "zones" list).
+The file then also carries meta.partial, meta.through and meta.monthsComplete (12 booleans), `mdays` (days solved
+per month) on every row, and no run times, so the same inputs write the same bytes.
+
 CLI:
     python -m scripts.run_all_nodes --year 2025 --hours 2 --rte 0.85 --deg-cost 10
+    python -m scripts.run_all_nodes --year 2025 --hours 2 --prices-dir .data-live/prices/nodes --out .data-live/runs
 """
 
 from __future__ import annotations
 
 import argparse
+import calendar
 import json
 import logging
 import time
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from data.fetch_all_nodes import fetch_year
 from data.fetch_prices import _fill_gaps
+from data.price_files import read as read_price_file
 from model.forecast import run_da_schedule, summarize_da
 from model.metrics import summarize
 from model.run_year import RESULTS_DIR, SOC0_FRAC, result_path, run_year
@@ -50,8 +61,8 @@ NODE_TYPES = ("RN",)  # ERCOT settlement point type for resource nodes
 LOCATIONS_FILE = RESULTS_DIR / "node_locations.json"
 
 
-def nodes_path(year: int, hours: float):
-    return RESULTS_DIR / f"nodes_{year}_{hours:g}h.json"
+def nodes_path(year: int, hours: float, out_dir: Path | None = None):
+    return (out_dir or RESULTS_DIR) / f"nodes_{year}_{hours:g}h.json"
 
 
 def _series(df: pd.DataFrame, market: str, year: int) -> pd.DataFrame:
@@ -66,10 +77,28 @@ def _series(df: pd.DataFrame, market: str, year: int) -> pd.DataFrame:
 def run_point(job: tuple) -> dict:
     """Perfect-foresight and DA-scheduled runs for one settlement point; summary only."""
     code, rt_raw, da_raw, hub_rt, year, hours, rte, deg = job
-    logging.getLogger("model").setLevel(logging.ERROR)  # per-day skip warnings are summarised below
-    logging.getLogger("data").setLevel(logging.ERROR)
     rt = _series(rt_raw, "RT15", year)
     da = _series(da_raw, "DA", year)
+    return solve_point(code, rt, da, hub_rt, year, hours, rte, deg)
+
+
+@lru_cache(maxsize=16)
+def _price_file(path: str) -> tuple:
+    _, rt, da = read_price_file(path)
+    return rt, da
+
+
+def run_file(job: tuple) -> dict:
+    """Same as run_point, reading the point (and its hub) from EBP price files."""
+    code, path, hub_path, year, hours, rte, deg = job
+    rt, da = _price_file(path)
+    hub_rt = _price_file(hub_path)[0][["interval_start_utc", "price"]] if hub_path else None
+    return solve_point(code, rt, da, hub_rt, year, hours, rte, deg)
+
+
+def solve_point(code: str, rt: pd.DataFrame, da: pd.DataFrame, hub_rt, year: int, hours: float, rte: float, deg: float) -> dict:
+    logging.getLogger("model").setLevel(logging.ERROR)  # per-day skip warnings are summarised below
+    logging.getLogger("data").setLevel(logging.ERROR)
     pf = run_year(code, year, POWER_MW, hours, rte, deg, prices=rt)
     m = summarize(pf)
     dar = run_da_schedule(rt, da, POWER_MW, hours, rte, deg, SOC0_FRAC, days=pf["daily"]["date"].tolist())
@@ -83,6 +112,11 @@ def run_point(job: tuple) -> dict:
             corr = round(float(np.corrcoef(both["price"], both["price_hub"])[0, 1]), 3)
 
     da_month = dar["daily"].groupby(pd.to_datetime(dar["daily"]["date"]).dt.month)["da_rt_revenue"].sum() / (POWER_MW * 1000)
+    # Days solved per month by both runs (a day the plan skipped does not count), for the 90% rule of a complete month.
+    pf_days = pd.to_datetime(pf["daily"]["date"])
+    da_days = pd.to_datetime(dar["daily"]["date"])
+    both_days = pf_days[pf_days.isin(da_days)]
+    mdays = both_days.dt.month.value_counts()
     return {
         "code": code,
         "days_solved": int(len(pf["daily"])),
@@ -98,6 +132,7 @@ def run_point(job: tuple) -> dict:
         "mean_price": round(float(rt["price"].mean()), 2),
         "monthly": [round(m["monthly_revenue_per_kw"].get(i, 0.0), 2) for i in range(1, 13)],
         "monthly_da": [round(float(da_month.get(i, 0.0)), 2) for i in range(1, 13)],
+        "mdays": [int(mdays.get(i, 0)) for i in range(1, 13)],
     }
 
 
@@ -157,6 +192,112 @@ def _locations() -> dict:
     return {r["code"]: r for r in json.loads(LOCATIONS_FILE.read_text())["nodes"]}
 
 
+def months_complete(year: int, through: str) -> list[bool]:
+    """Months with at least 90% of their days on file (the plan's "complete month" rule)."""
+    t = pd.Timestamp(through)
+    out = []
+    for m in range(1, 13):
+        n = calendar.monthrange(year, m)[1]
+        avail = max(0, min(n, (t - pd.Timestamp(year=year, month=m, day=1)).days + 1))
+        out.append(avail >= 0.9 * n)
+    return out
+
+
+def run_from_price_files(args) -> None:
+    """One year and duration from the EBP price files (see the module docstring). Deterministic: no clock in the output."""
+    t0 = time.monotonic()
+    root = Path(args.prices_dir)
+    index = json.loads((root / "index.json").read_text())
+    entry = index["years"][str(args.year)]
+    through = entry["through"]
+    partial = through != f"{args.year}-12-31"
+    locs = _locations()
+    all_rows = sorted(entry["locations"], key=lambda r: r["code"])
+    if args.limit:
+        nodes_first = [x["code"] for x in all_rows if x["kind"] == "node"][: args.limit]
+        keep = {r["code"] for r in all_rows if r["kind"] != "node"} | set(nodes_first)
+        all_rows = [r for r in all_rows if r["code"] in keep]
+
+    def zone_of(r: dict) -> str | None:
+        if r["kind"] == "zone":
+            return r["code"]
+        return (locs.get(r["code"]) or {}).get("load_zone") or r.get("zone")
+
+    jobs = []
+    for r in all_rows:
+        hub = r["code"] if r["kind"] == "hub" else ZONE_HUB.get(zone_of(r))
+        hub_path = str(root / str(args.year) / f"{hub}.ebp") if hub and r["kind"] != "hub" else None
+        jobs.append((r["code"], str(root / str(args.year) / f"{r['code']}.ebp"), hub_path, args.year, args.hours, args.rte, args.deg_cost))
+    log.info("%s %d: %d locations (%d nodes) on %d workers", root, args.year, len(jobs), sum(r["kind"] == "node" for r in all_rows), args.workers)
+
+    t1 = time.monotonic()
+    done = []
+    with ProcessPoolExecutor(args.workers) as pool:
+        for i, res in enumerate(pool.map(run_file, jobs, chunksize=4), 1):
+            done.append(res)
+            if i % 50 == 0:
+                log.info("%d / %d done (%.0fs)", i, len(jobs), time.monotonic() - t1)
+    t_solve = time.monotonic() - t1
+
+    kind = {r["code"]: r["kind"] for r in all_rows}
+    zone = {r["code"]: zone_of(r) for r in all_rows}
+    hubs_out, zones_out, nodes_out = [], [], []
+    excluded: dict[str, list[str]] = {"days_skipped": []}
+    for r in done:
+        c = r["code"]
+        row_extra = {k: v for k, v in r.items() if k not in ("code", "skipped_pf", "skipped_da", "days_solved")}
+        if kind[c] == "hub":
+            hubs_out.append({"code": c, "days_solved": r["days_solved"], **row_extra})
+        elif kind[c] == "zone":
+            zones_out.append({"code": c, "hub": ZONE_HUB.get(c), "days_solved": r["days_solved"], **row_extra})
+        elif r["skipped_pf"] or r["skipped_da"]:
+            excluded["days_skipped"].append(c)
+        else:
+            f = location_fields(c, locs)
+            f["lz"] = f["lz"] or zone[c]
+            f["hub"] = f["hub"] or ZONE_HUB.get(f["lz"])
+            nodes_out.append({"code": c, **f, **row_extra})
+    nodes_out.sort(key=lambda r: -r["rev"])
+    for i, r in enumerate(nodes_out, 1):
+        r["rank"] = i
+
+    parity = [] if partial else check_parity(hubs_out + nodes_out, args.year, args.hours, args.rte, args.deg_cost)
+    revs = np.array([r["rev"] for r in nodes_out])
+    meta = {
+        "year": args.year, "duration_h": args.hours, "power_mw": POWER_MW, "rte": args.rte, "deg_cost_per_mwh": args.deg_cost,
+        "partial": partial, "through": through, "monthsComplete": months_complete(args.year, through),
+        "method": "same daily LP as the detailed runs (model.run_year perfect foresight; model.forecast DA-schedule / RT-settle), summary metrics only",
+        "price_source": "ERCOT public API archive (NP6-905-CD RT 15-min SPP, NP4-190-CD DA hourly SPP), as compact price files on the data-live branch",
+        "complete_rule": "both runs solve every day on file (a day is skipped when more than 4 RT intervals are missing, or the DA day has a gap)",
+        "n_nodes_in_data": sum(v == "node" for v in kind.values()), "n_nodes": len(nodes_out),
+        "n_nodes_geocoded": sum(r["lat"] is not None for r in nodes_out),
+        "n_nodes_county_level": sum(r["prec"] == "county" for r in nodes_out),
+        "excluded_counts": {k: len(v) for k, v in excluded.items()}, "excluded": excluded,
+        "quantiles_rev": {f"p{q}": round(float(np.percentile(revs, q)), 2) for q in (10, 25, 50, 75, 90)} if len(revs) else {},
+        "fields": {
+            "rev": "perfect-foresight revenue, $/kW-yr (a partial year is scaled to 365 days)", "da_rev": "DA-scheduled, RT-settled revenue, $/kW-yr",
+            "capture": "da_rev / rev on the same days", "top10": "share of PF revenue from the 10 best days",
+            "cycles": "PF full cycles per year", "spread": "PF average discharge minus charge price, $/MWh",
+            "corr_hub": "correlation of 15-min RT prices with the load-zone hub", "mean_price": "average RT price, $/MWh",
+            "monthly": "PF revenue by month, $/kW, net of degradation cost (a month with no days on file is 0)",
+            "monthly_da": "DA-scheduled revenue by month, $/kW", "mdays": "days solved by both runs in each month",
+            "lz": "ERCOT settlement load zone", "hub": "trading hub of that load zone", "sub": "substation",
+            "geo": "how lat/lon were found (see results/geocoding_log_all_nodes.md)",
+            "prec": "plant: EIA plant coordinates; county: county-level, drawn at the county's Census internal point",
+            "county": "county for county-level placements",
+        },
+        "parity_with_detailed_runs": parity,
+    }
+    doc = {"generated": args.generated or index.get("generated"), "source": "prices/nodes (ERCOT public API archive)", "asOf": through,
+           "meta": meta, "hubs": hubs_out, "zones": zones_out, "nodes": nodes_out}
+    path = nodes_path(args.year, args.hours, Path(args.out))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, separators=(",", ":")))
+    log.info("Wrote %s: %d nodes, %d hubs, %d zones, %.0f KB, solve %.0fs on %d workers (total %.0fs); excluded %s",
+             path, len(nodes_out), len(hubs_out), len(zones_out), path.stat().st_size / 1024, t_solve, args.workers,
+             time.monotonic() - t0, meta["excluded_counts"])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--year", type=int, default=2025)
@@ -166,10 +307,18 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, help="run only the first N nodes (for a quick test)")
     ap.add_argument("--remerge", action="store_true", help="only refresh coordinates from results/node_locations.json (no solving)")
+    ap.add_argument("--prices-dir", help="read prices from the EBP files under this prices/nodes folder (needs index.json) instead of the monthly caches")
+    ap.add_argument("--out", help="folder for the output file (default results/; with --prices-dir default ./runs)")
+    ap.add_argument("--generated", help="value for the file's `generated` (default: the price index's)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.prices_dir:
+        args.out = args.out or "runs"
+        run_from_price_files(args)
+        return
+    out_dir = Path(args.out) if args.out else None
     if args.remerge:
-        remerge(nodes_path(args.year, args.hours))
+        remerge(nodes_path(args.year, args.hours, out_dir))
         return
     t0 = time.monotonic()
 
@@ -219,13 +368,13 @@ def main() -> None:
     for r in rows:
         complete = r["skipped_pf"] == 0 and r["skipped_da"] == 0
         if r["code"] in HUBS:
-            hubs_out.append({k: v for k, v in r.items() if not k.startswith("skipped")})
+            hubs_out.append({k: v for k, v in r.items() if not k.startswith("skipped") and k != "mdays"})
             continue
         if not complete:
             excluded["days_skipped"].append(r["code"])
             continue
         nodes_out.append({"code": r["code"], **location_fields(r["code"], locs),
-                          **{k: v for k, v in r.items() if k not in ("code", "skipped_pf", "skipped_da", "days_solved")}})
+                          **{k: v for k, v in r.items() if k not in ("code", "skipped_pf", "skipped_da", "days_solved", "mdays")}})
     nodes_out.sort(key=lambda r: -r["rev"])
     for i, r in enumerate(nodes_out, 1):
         r["rank"] = i
@@ -267,7 +416,8 @@ def main() -> None:
         "runtime_s": {"load_prices": round(t_load), "solve": round(t_solve), "total": round(time.monotonic() - t0)},
         "workers": args.workers,
     }
-    path = nodes_path(args.year, args.hours)
+    path = nodes_path(args.year, args.hours, out_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"meta": meta, "hubs": hubs_out, "nodes": nodes_out}, separators=(",", ":")))
     log.info("Wrote %s: %d nodes (%d geocoded), %.0f KB, solve %.0fs on %d workers",
              path.name, len(nodes_out), meta["n_nodes_geocoded"], path.stat().st_size / 1024, t_solve, args.workers)
