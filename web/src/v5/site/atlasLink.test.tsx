@@ -16,7 +16,7 @@ import type { SiteSource } from '../../v4/site/useSiteData';
 const flag = vi.hoisted(() => ({ v5: true }));
 vi.mock('../../config/features', async (orig) => ({ ...(await orig<typeof import('../../config/features')>()), get V5() { return flag.v5; } }));
 
-afterEach(() => { cleanup(); window.history.replaceState(null, '', '#/atlas'); });
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '#/nodes'); });
 beforeAll(() => {
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
 });

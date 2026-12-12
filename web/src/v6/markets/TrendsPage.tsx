@@ -1,4 +1,4 @@
-// Markets > Trends (#/markets/trends): how prices and battery value moved from year to year. Five charts, each with its own small
+// Markets > Trends (#/market/trends): how prices and battery value moved from year to year. Four charts, each with its own small
 // controls (they start from the scenario's battery) and a one-line caveat. The data helpers are in trends.ts and data/research.ts.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Anchor, NativeSelect, SegmentedControl, Skeleton, Stack, Text } from '@mantine/core';
@@ -21,7 +21,7 @@ import { ScenarioBar } from '../scenario/ScenarioBar';
 import { useScenario } from '../scenario/useScenario';
 import { ChartCard } from '../ui/ChartCard';
 import { fleetCsv, fleetOption, rtcbCsv, rtcbOption, yearBarsOption, yearCsv } from './trendCharts';
-import { degsIn, durationsIn, fleetRevenue, nearest, revenueByYear, runFiles, rtcbPair, topTenShareByYear, trendPlaces, type Basis } from './trends';
+import { degsIn, durationsIn, fleetRevenue, nearest, revenueByYear, runFiles, rtcbPair, trendPlaces, type Basis } from './trends';
 
 /** A control that starts at `def` (read from the scenario) and keeps what the visitor picks. */
 function useChoice<T>(def: T): [T, (v: T) => void] {
@@ -80,7 +80,6 @@ export function TrendCards({ index, location, durationH, degCost, strategy }: Ca
       <FleetCard index={index} durations={durations} places={places} baseDur={baseDur} baseDeg={baseDeg} baseLocation={location} />
       <RtcbCard index={index} durations={durations} places={places} baseDur={baseDur} baseDeg={baseDeg} baseLocation={location} />
       <StackCard places={places} baseLocation={location} baseDur={nearest([...STACK_DURATIONS], durationH) ?? STACK_DURATIONS[0]} />
-      <TopTenCard index={index} durations={durations} degs={degs} baseDur={baseDur} baseDeg={baseDeg} />
     </Stack>
   );
 }
@@ -242,28 +241,5 @@ function StackCard({ places, baseLocation, baseDur }: { places: string[]; baseLo
         controls={controls}
       />
     </Stack>
-  );
-}
-
-// ------------------------------------------------------------ 5. top ten days
-
-function TopTenCard({ index, durations, degs, baseDur, baseDeg }: Common & { degs: number[] }) {
-  const [dur, setDur] = useChoice(baseDur);
-  const [deg, setDeg] = useChoice(baseDeg);
-  const data = useMemo(() => topTenShareByYear(index, { durationH: dur, deg }), [index, dur, deg]);
-  return (
-    <ChartCard
-      title="Share of the year earned in the ten best days"
-      subtitle={`How much of each year's revenue a ${durLabel(dur)} battery earned in its 10 best days, with ${degLabel(deg)} wear.`}
-      note={`A high share means the year was decided by a few price spikes.${data.partial.length ? ` ${data.partial.join(', ')} is year to date.` : ''}`}
-      option={(t) => yearBarsOption(t, data, { unit: 'share of the year', format: (v) => pct(v, 0) })}
-      csv={() => yearCsv(data, 'top10_day_share')}
-      controls={
-        <>
-          <Pick label="Length" value={String(dur)} onChange={(v) => setDur(Number(v))} options={durOptions(durations)} />
-          <Pick label="Wear cost" value={String(deg)} onChange={(v) => setDeg(Number(v))} options={degOptions(degs)} />
-        </>
-      }
-    />
   );
 }

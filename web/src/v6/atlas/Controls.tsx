@@ -144,7 +144,7 @@ export function CompareTray({ pins, onRemove, href }: { pins: CompareEntry[]; on
           </li>
         ))}
       </ul>
-      <a className={classes.go} href={href} data-testid="compare-open">Compare in Studio</a>
+      <a className={classes.go} href={href} data-testid="compare-open">Compare in Battery</a>
     </section>
   );
 }

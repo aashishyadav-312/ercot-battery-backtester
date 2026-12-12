@@ -124,10 +124,10 @@ describe('Trends', () => {
     await waitFor(() => expect(card('Revenue stack by year').textContent).toContain('No revenue stack for HB_NORTH'));
   });
 
-  it('top-ten-day share is each hub and year', async () => {
+  it('has no top-ten-day chart any more (v7 removed it; the same fact is in Battery > Days)', async () => {
     mount();
-    await waitFor(() => screen.getByRole('img', { name: /Share of the year earned/ }));
-    expect(series(chart(/Share of the year earned/), 'West')).toEqual([0.4, 0.2, 0.3]);
+    await waitFor(() => screen.getByRole('img', { name: /Revenue by year at the five hubs/ }));
+    expect(screen.queryByRole('img', { name: /Share of the year earned/ })).toBeNull();
   });
 
   it('a node scenario adds its own place to the pickers', async () => {

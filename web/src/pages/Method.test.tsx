@@ -47,6 +47,7 @@ describe('Method', () => {
     await waitFor(() => expect(container.querySelector('details table')).toBeTruthy());
     const copy = container.cloneNode(true) as HTMLElement;
     copy.querySelector('details')!.remove();
+    copy.querySelector('#limits')?.remove(); // Limits is its own section at the end of the page
     copy.querySelectorAll('section').forEach((sec) => { if (V4_SECTIONS.includes(sec.querySelector('h2')?.textContent ?? '')) sec.remove(); });
     const words = (copy.textContent ?? '').split(/\s+/).filter(Boolean).length;
     expect(words).toBeLessThan(650);

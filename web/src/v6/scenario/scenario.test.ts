@@ -1,3 +1,4 @@
+import { FALLBACK_YEAR } from '../../v7/config/latestYear';
 import { describe, expect, it } from 'vitest';
 import { FORM_DEFAULTS, parseForm } from '../../custom/params';
 import { parseCompare, scenarioHash, scenarioQuery } from './scenario';
@@ -36,8 +37,8 @@ describe('scenarioQuery', () => {
   });
 
   it('builds a page address', () => {
-    expect(scenarioHash('day', 'loc=HB_WEST&dur=4')).toMatch(/^#\/studio\/day\?loc=HB_WEST&mw=100&dur=4&/);
-    expect(scenarioHash('live', '')).toMatch(/^#\/markets\/today\?/);
+    expect(scenarioHash('day', 'loc=HB_WEST&dur=4')).toMatch(/^#\/battery\/day\?loc=HB_WEST&mw=100&dur=4&/);
+    expect(scenarioHash('prices', '')).toMatch(/^#\/market\?/);
   });
 });
 
@@ -54,8 +55,8 @@ describe('cmp', () => {
 });
 
 describe('ScenarioBar text', () => {
-  it('reads like "HB_WEST · 2025 · 100 MW / 2 h · 85% · $10/MWh"', () => {
-    expect(scenarioSummary({ ...FORM_DEFAULTS, location: 'HB_WEST' })).toBe('HB_WEST · 2025 · 100 MW / 2 h · 85% · $10/MWh');
+  it('reads like "HB_WEST · 2026 · 100 MW / 2 h · 85% · $10/MWh"', () => {
+    expect(scenarioSummary({ ...FORM_DEFAULTS, location: 'HB_WEST' })).toBe(`HB_WEST · ${FALLBACK_YEAR} · 100 MW / 2 h · 85% · $10/MWh`);
   });
   it('shows the dates of a part year', () => {
     expect(scenarioSummary({ ...FORM_DEFAULTS, startDate: '2025-06-01', endDate: '2025-08-31' })).toContain('2025-06-01 to 2025-08-31');

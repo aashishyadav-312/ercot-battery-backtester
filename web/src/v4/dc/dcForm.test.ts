@@ -93,8 +93,8 @@ describe('link', () => {
   });
   it('leaves defaults out and keeps old Studio links in battery mode', () => {
     expect(dcQuery(base())).toBe('mode=dc&loc=HB_HOUSTON&year=2025');
-    expect(isDcHash('#/studio?loc=HB_WEST&dur=2')).toBe(false);
-    expect(isDcHash('#/atlas?mode=dc')).toBe(false);
+    expect(isDcHash('#/battery?loc=HB_WEST&dur=2')).toBe(false);
+    expect(isDcHash('#/nodes?mode=dc')).toBe(false);
   });
   it('falls back for unknown locations and years', () => {
     const f = parseDcQuery('mode=dc&loc=NOPE&year=1999&mw=abc', COVERAGE);

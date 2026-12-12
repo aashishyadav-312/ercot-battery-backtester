@@ -3,19 +3,19 @@
 export interface TourStep {
   /** Matches a `data-tour` attribute on the element the step points at. */
   anchor: string;
+  /** Used when `anchor` is not on the page (Home's top-nodes list carries `home-range`; a build without it points at the Nodes tab). */
+  fallback?: string;
   title: string;
   body: string;
 }
 
 export const TOUR_STEPS: TourStep[] = [
   { anchor: 'hero-search', title: 'Search', body: 'Type a county, a city, a node or a latitude and longitude. Press / on any page to search from anywhere.' },
-  { anchor: 'tab-atlas', title: 'Atlas', body: 'Every node on one map. Click a dot to see what a battery there would have earned.' },
-  { anchor: 'card-studio', title: 'Studio sliders', body: 'Run your own battery at any node. Move the size, length, efficiency and year, and the answer solves again in your browser.' },
-  { anchor: 'card-day', title: 'Day replay', body: 'Pick one day and watch the prices, the charging and the discharging, and the state of charge, played across the day.' },
-  { anchor: 'tab-markets', title: 'Markets', body: 'The prices themselves: by hour and month, over the years, and live today.' },
+  { anchor: 'home-range', fallback: 'tab-nodes', title: 'Range', body: 'Open any node to see a range for its year, from a poor year to a good one, built from past months. Slide in more batteries nearby and watch it fall.' },
+  { anchor: 'tab-nodes', title: 'Map', body: 'Every node on one map. Click a dot to see what a battery there would have earned.' },
 ];
 
-/** Kept for callers that still pass the flags. The v6 tour is the same for everyone: five steps, search first. */
+/** Kept for callers that still pass the flags. The tour is the same for everyone: three steps, search first. */
 export const tourSteps = (_v4 = true, _v5 = true): TourStep[] => TOUR_STEPS;
 
 /** Finishing the tour (Done) is remembered for good. */

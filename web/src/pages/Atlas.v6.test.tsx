@@ -41,7 +41,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
   window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
 });
-beforeEach(() => { window.location.hash = '#/atlas?mw=50'; csv.mockClear(); });
+beforeEach(() => { window.location.hash = '#/nodes?mw=50'; csv.mockClear(); });
 
 type Props = Partial<Parameters<typeof AtlasView>[0]>;
 const view = (p: Props = {}) => render(<MantineProvider><AtlasView nodes={N25} geo={GEO} sel={SEL} {...p} /></MantineProvider>);
@@ -246,14 +246,14 @@ describe('Atlas node card', () => {
   const PY = new Map([['RUSSEKST_RN', [2024, 2025]], ['HB_WEST', [2024, 2025, 2026]], ['HB_HOUSTON', [2025]]]);
   const open = (code: string, py: Map<string, number[]> | null = PY) => view({ sel: { ...SEL, location: code }, priceYears: py });
   it('builds the Studio, Day and Markets addresses for a node with a price file, keeping the battery', () => {
-    window.location.hash = '#/atlas?mw=50&rte=90';
+    window.location.hash = '#/nodes?mw=50&rte=90';
     open('RUSSEKST_RN');
     const studio = screen.getByTestId('act-studio').getAttribute('href')!;
     const day = screen.getByTestId('act-day').getAttribute('href')!;
     const prices = screen.getByTestId('act-prices').getAttribute('href')!;
-    expect(studio.startsWith('#/studio?')).toBe(true);
-    expect(day.startsWith('#/studio/day?')).toBe(true);
-    expect(prices.startsWith('#/markets?')).toBe(true);
+    expect(studio.startsWith('#/battery?')).toBe(true);
+    expect(day.startsWith('#/battery/day?')).toBe(true);
+    expect(prices.startsWith('#/market?')).toBe(true);
     for (const h of [studio, day, prices]) {
       expect(q(h).get('loc')).toBe('RUSSEKST_RN');
       expect(q(h).get('year')).toBe('2025');
@@ -261,7 +261,7 @@ describe('Atlas node card', () => {
       expect(q(h).get('mw')).toBe('50');
       expect(q(h).get('rte')).toBe('90');
     }
-    expect(screen.getByRole('link', { name: 'Run in Studio' })).toBe(screen.getByTestId('act-studio'));
+    expect(screen.getByRole('link', { name: 'Run in Battery' })).toBe(screen.getByTestId('act-studio'));
     expect(screen.getByRole('link', { name: 'Replay its best day' })).toBeTruthy();
     expect(screen.queryByTestId('act-note')).toBeNull();
     expect(document.body.textContent).not.toMatch(/nearest of (the )?10|Study sites/i);
@@ -306,14 +306,14 @@ describe('Atlas compare tray', () => {
     expect(tray.queryByText(four[3])).toBeNull();
     expect((screen.getByTestId('act-compare') as HTMLButtonElement).disabled).toBe(true);
     const href = tray.getByTestId('compare-open').getAttribute('href')!;
-    expect(href.startsWith('#/studio?')).toBe(true);
+    expect(href.startsWith('#/battery?')).toBe(true);
     expect(q(href).get('cmp')).toBe(four.slice(0, 3).map((c) => `${c}:2025:2`).join(','));
     expect(window.location.hash).toContain('cmp=');
     fireEvent.click(tray.getByRole('button', { name: `Remove ${four[0]} from compare` }));
     expect(within(screen.getByTestId('compare-tray')).getAllByRole('listitem')).toHaveLength(2);
   });
   it('opens with the pins a link from Studio carries', () => {
-    window.location.hash = `#/atlas?cmp=${withFiles[0].code}:2025:2,${withFiles[1].code}:2025:2`;
+    window.location.hash = `#/nodes?cmp=${withFiles[0].code}:2025:2,${withFiles[1].code}:2025:2`;
     view({ priceYears: PY });
     expect(within(screen.getByTestId('compare-tray')).getAllByRole('listitem')).toHaveLength(2);
   });

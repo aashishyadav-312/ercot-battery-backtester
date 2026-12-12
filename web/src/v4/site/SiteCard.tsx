@@ -131,7 +131,7 @@ export function SiteCard({ pin, near, counts, county, city, source, initial, onS
           {stackFile && <StackNotes file={stackFile} />}
 
           <div className={classes.actions}>
-            {studioLoc && <a className={classes.action} href={studioHash(studioLoc, settings)} data-testid="site-studio">Open in Studio</a>}
+            {studioLoc && <a className={classes.action} href={studioHash(studioLoc, settings)} data-testid="site-studio">Open in Battery</a>}
             {studioLoc && (
               <a
                 className={classes.action} data-testid="site-dc"
@@ -149,7 +149,7 @@ export function SiteCard({ pin, near, counts, county, city, source, initial, onS
             <button type="button" className={classes.action} onClick={() => window.print()}>Print</button>
           </div>
           {studioLoc && studioLoc !== nearList[0]?.code && (
-            <p className={classes.priced} data-testid="site-priced">{nearList[0]?.code} has no price file yet, so Studio opens {studioLoc}, the nearest place that does.</p>
+            <p className={classes.priced} data-testid="site-priced">{nearList[0]?.code} has no price file yet, so Battery opens {studioLoc}, the nearest place that does.</p>
           )}
           <p className={classes.status} role="status" data-testid="site-status">{status}</p>
           <SitePrint

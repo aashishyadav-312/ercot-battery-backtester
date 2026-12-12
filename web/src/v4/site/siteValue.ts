@@ -148,7 +148,7 @@ const join = (path: string, q: URLSearchParams) => (q.toString() ? `${path}?${q}
 
 /** `site` null removes the site keys. Other parameters (loc, deg, v4, ...) are kept. A basis of Energy is the default and is not written. */
 export function writeSiteToHash(hash: string, site: { lat: number; lon: number } | null, s: Settings | null): string {
-  const [path, q] = splitHash(hash || '#/atlas');
+  const [path, q] = splitHash(hash || '#/nodes');
   KEYS.forEach((k) => q.delete(k));
   if (site && s) {
     q.set('lat', site.lat.toFixed(4));
@@ -180,7 +180,7 @@ export function readSiteFromHash(hash: string): SiteLink | null {
 
 /** Studio opens on a location that has price files, with the size, year and strategy of the card. */
 export function studioHash(location: string, s: Pick<Settings, 'durationH' | 'year' | 'mode'>): string {
-  return `#/studio?${new URLSearchParams({ loc: location, dur: String(s.durationH), year: String(s.year), strat: s.mode === 'foresight' ? 'pf' : 'da' })}`;
+  return `#/battery?${new URLSearchParams({ loc: location, dur: String(s.durationH), year: String(s.year), strat: s.mode === 'foresight' ? 'pf' : 'da' })}`;
 }
 
 /** The nearest of these places that Studio has price files for; the hub when no node qualifies. */

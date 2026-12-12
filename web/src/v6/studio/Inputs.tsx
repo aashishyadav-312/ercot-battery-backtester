@@ -155,7 +155,7 @@ export function Inputs({ form, coverage, index, set, preset, examples, children 
           <p>These inputs match a precomputed run, so the result shows at once.</p>
         ) : (
           <>
-            <p>Not precomputed, so Studio solves these inputs in your browser as you change them:</p>
+            <p>Not precomputed, so Chargeline solves these inputs in your browser as you change them:</p>
             <ul>{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
           </>
         )}

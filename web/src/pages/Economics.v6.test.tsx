@@ -39,7 +39,7 @@ vi.mock('../v6/sizing/runs', () => ({
 
 import Economics from './Economics';
 
-const HASH = '#/studio/economics?loc=HB_WEST&mw=100&dur=2&rte=85&deg=10&soc=0&year=2025&from=2025-01-01&to=2025-12-31&strat=pf';
+const HASH = '#/battery/economics?loc=HB_WEST&mw=100&dur=2&rte=85&deg=10&soc=0&year=2025&from=2025-01-01&to=2025-12-31&strat=pf';
 const npv = (revenue: number, d = 2) => compute(DEFAULTS, { durationH: d, revenuePerKwYr: revenue, cyclesPerYear: 300 }).npv;
 const wrap = () => render(<MantineProvider><Economics /></MantineProvider>);
 

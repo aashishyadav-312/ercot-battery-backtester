@@ -28,14 +28,14 @@ beforeAll(() => {
   window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
 });
 
-describe('Learn > Basics with V4 on', () => {
+describe('Learn > Guide with V4 on', () => {
   it('adds a third section, Site screening, with three steps in order', () => {
     render(<MantineProvider><Guide /></MantineProvider>);
-    expect(GUIDE_SECTIONS.map((s) => s.id)).toEqual(['ercot', 'money', 'screening']);
+    expect(GUIDE_SECTIONS.map((s) => s.id)).toEqual(['ercot', 'money', 'screening', 'site-guide', 'about']);
     expect(document.getElementById('screening')?.tagName).toBe('H2');
     const steps = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).filter((t) => /^\d\. /.test(t ?? ''));
     expect(steps).toEqual(['1. Search a county or city', '2. Read the Site Value card', '3. Open Data Center mode']);
-    expect(screen.getByText('Open Data Center mode →').getAttribute('href')).toBe('#/studio?mode=dc');
+    expect(screen.getByText('Open Data Center mode →').getAttribute('href')).toBe('#/battery?mode=dc');
   });
 
   it('the glossary keeps the original ancillary services and RTC+B entries and lists no _v4 duplicate', () => {
@@ -72,10 +72,10 @@ describe('Learn > Basics with V4 on', () => {
 });
 
 describe('tour', () => {
-  it('is the same five steps whatever the flags', () => {
+  it('is the same three steps whatever the flags', () => {
     expect(tourSteps(false)).toEqual(TOUR_STEPS);
     expect(tourSteps(true)).toEqual(TOUR_STEPS);
     expect(tourSteps(true, true)).toEqual(TOUR_STEPS);
-    expect(TOUR_STEPS).toHaveLength(5);
+    expect(TOUR_STEPS).toHaveLength(3);
   });
 });

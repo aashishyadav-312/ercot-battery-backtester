@@ -4,11 +4,13 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MantineProvider } from '@mantine/core';
 import Guide from './Guide';
 import { About, GUIDE_PATHS, Glossary, LIMITS, Limits, SITE_CARDS, SUB_TABS, SiteGuide, WHAT_IF_NOTE } from './Learn';
+import { GUIDE_SECTIONS } from './Guide';
 import { Footer } from '../components/shell/Footer';
 import { Markdown } from '../components/Markdown';
 import { parseDoc } from '../data/markdown';
 import { GLOSSARY, glossaryEntries, SITE } from '../data/site';
 import { V5 } from '../config/features';
+import { V7_TERMS } from '../v7/glossary';
 import { TERMS } from '../copy/terms';
 import { retiredIn } from '../copy/retired';
 
@@ -36,9 +38,8 @@ const SEL = { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 };
 describe('Site guide', () => {
   it('has one card per page with a WebP picture, a one-line question and a link', () => {
     view(<SiteGuide />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Site guide');
     const cards = screen.getAllByRole('article');
-    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual(['Home', 'Atlas', 'Studio', 'Findings']);
+    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual(['Home', 'Nodes', 'Battery']);
     for (const [i, c] of SITE_CARDS.entries()) {
       const img = cards[i].querySelector('img')!;
       expect(img.getAttribute('src')).toMatch(new RegExp(`images/site-guide/${c.page}\\.webp$`));
@@ -48,12 +49,13 @@ describe('Site guide', () => {
     }
   });
 
-  it('lists the views of Studio, Markets and Learn with a line each, and offers the tour', () => {
+  it('lists the views of Nodes, Battery, Market and Learn with a line each, and offers the tour', () => {
     view(<SiteGuide />);
     expect(SUB_TABS.map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([
-      ['Studio', ['Battery', 'Day', 'Economics']],
-      ['Markets', ['Prices', 'Trends', 'Today']],
-      ['Learn', ['Findings', 'Method']],
+      ['Nodes', ['Map', 'Report']],
+      ['Battery', ['Run', 'Day', 'Economics']],
+      ['Market', ['Prices', 'Trends']],
+      ['Learn', ['Method', 'Glossary']],
     ]);
     for (const g of SUB_TABS) {
       const box = screen.getByRole('heading', { name: `Inside ${g.group}` }).closest('section')!;
@@ -65,13 +67,21 @@ describe('Site guide', () => {
 });
 
 describe('Limits', () => {
-  it('has the five points, the perfect-foresight upper bound and a link to Method', () => {
+  it('is a section of Method with the five points and the perfect-foresight upper bound', () => {
     view(<Limits />);
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(LIMITS.map((l) => l.title));
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Limits');
+    expect(document.getElementById('limits')).toBeTruthy(); // `#/learn/method?s=limits` scrolls here
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([...LIMITS.map((l) => l.title), 'What a what-if is']);
     expect(LIMITS).toHaveLength(5);
     expect(document.body.textContent).toContain(`${TERMS.perfectForesight.label} is an upper bound`);
-    fireEvent.click(screen.getByRole('link', { name: /Read the full list on the Method page/ }));
-    expect(go).toHaveBeenCalledWith('method');
+  });
+});
+
+describe('Guide sections', () => {
+  it('ends with the Site guide and About, which `#/learn?s=` opens', () => {
+    const ids = GUIDE_SECTIONS.map((s) => s.id);
+    expect(ids.slice(-2)).toEqual(['site-guide', 'about']);
+    expect(ids.slice(0, 2)).toEqual(['ercot', 'money']);
   });
 });
 
@@ -95,6 +105,8 @@ describe('v6 copy', () => {
     view(<Glossary />);
     const terms = [...document.querySelectorAll('dt')].map((t) => t.textContent);
     for (const t of ['Basis', 'Duration curve', 'Daily spread', 'What-if', 'Toll equivalent']) expect(terms).toContain(t);
+    // v7: the words the node report uses.
+    for (const t of ['Premium over hub', 'Percentile (rank)', 'P90, P50, P10', 'Month-block resampling', 'Interconnection queue']) expect(terms).toContain(t);
     const def = (label: string) => [...document.querySelectorAll('dt')].find((x) => x.textContent === label)!.nextElementSibling!.textContent!;
     expect(def('What-if')).toMatch(/not a forecast/);
   });
@@ -105,7 +117,7 @@ describe('Glossary', () => {
     view(<Glossary />);
     const terms = [...document.querySelectorAll('dt')].map((t) => t.textContent!);
     // With V5 on (the web-v5 CI job) the page also lists the four V5 terms (src/v5/glossary.ts).
-    expect(terms).toHaveLength(Object.keys(GLOSSARY).filter((id) => !id.endsWith('_v4')).length + (V5 ? 4 : 0));
+    expect(terms).toHaveLength(Object.keys(GLOSSARY).filter((id) => !id.endsWith('_v4')).length + (V5 ? 4 : 0) + Object.keys(V7_TERMS).length);
     expect(terms).toEqual([...terms].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
     const def = (label: string) => [...document.querySelectorAll('dt')].find((t) => t.textContent === label)!.nextElementSibling!.textContent;
     expect(def(TERMS.captureRate.label)).toBe(TERMS.captureRate.definition);

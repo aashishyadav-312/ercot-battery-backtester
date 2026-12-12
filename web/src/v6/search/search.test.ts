@@ -18,16 +18,16 @@ const DATA: SearchData = { locations: LOCS, places: PLACES };
 const SCENARIO = 'loc=HB_HOUSTON&mw=250&dur=4&year=2024';
 
 describe('global search', () => {
-  it('finds a node by code, with its load zone and county, and builds the Studio address first', () => {
+  it('finds a node by code, with its load zone and county, and builds the Battery address first', () => {
     const [hit] = runSearch('keechi_u1', DATA, SCENARIO);
     expect([hit.group, hit.label, hit.sub]).toEqual(['Locations', 'KEECHI_U1', 'LZ_SOUTH · Hays County']);
-    expect(hit.actions.map((a) => a.label)).toEqual(['Run in Studio', 'Show on Atlas', 'Prices']);
+    expect(hit.actions.map((a) => a.label)).toEqual(['Run a battery', 'Show on map', 'Prices']);
     const studio = new URL(hit.actions[0].href.replace('#', 'http://x/#'));
-    expect(studio.hash.startsWith('#/studio?')).toBe(true);
-    const q = new URLSearchParams(studio.hash.slice('#/studio?'.length));
+    expect(studio.hash.startsWith('#/battery?')).toBe(true);
+    const q = new URLSearchParams(studio.hash.slice('#/battery?'.length));
     expect([q.get('loc'), q.get('mw'), q.get('dur'), q.get('year')]).toEqual(['KEECHI_U1', '250', '4', '2024']); // the battery is kept, the place changes
-    expect(hit.actions[1].href).toBe('#/atlas?loc=KEECHI_U1');
-    expect(hit.actions[2].href.startsWith('#/markets?loc=KEECHI_U1&mw=250')).toBe(true);
+    expect(hit.actions[1].href).toBe('#/nodes?loc=KEECHI_U1');
+    expect(hit.actions[2].href.startsWith('#/market?loc=KEECHI_U1&mw=250')).toBe(true);
   });
 
   it('ignores case, spaces and underscores, and ranks exact, then prefix, then contains', () => {
@@ -39,9 +39,9 @@ describe('global search', () => {
   it('finds a county and a city with the site report as the default action', () => {
     const county = runSearch('travis', DATA).find((r) => r.label === 'Travis County')!;
     expect(county.group).toBe('Places');
-    expect(county.actions.map((a) => a.label)).toEqual(['Open site report', 'Show on Atlas']);
+    expect(county.actions.map((a) => a.label)).toEqual(['Open site report', 'Show on map']);
     expect(county.actions[0].href).toBe('#/site?lat=30.3300&lon=-97.7800');
-    expect(county.actions[1].href).toBe('#/atlas?lat=30.3300&lon=-97.7800');
+    expect(county.actions[1].href).toBe('#/nodes?lat=30.3300&lon=-97.7800');
     const city = runSearch('austin', DATA).find((r) => r.label === 'Austin')!;
     expect(city.sub).toBe('City, Travis County');
     expect(city.actions[0].href).toBe('#/site?lat=30.2700&lon=-97.7400');
@@ -52,7 +52,7 @@ describe('global search', () => {
       const r = runSearch(text, DATA);
       expect(r, text).toHaveLength(1);
       expect(r[0].actions[0]).toEqual({ label: 'Open site report', href: '#/site?lat=30.2700&lon=-97.7400' });
-      expect(r[0].actions[1].href).toBe('#/atlas?lat=30.2700&lon=-97.7400');
+      expect(r[0].actions[1].href).toBe('#/nodes?lat=30.2700&lon=-97.7400');
     }
   });
 
@@ -62,13 +62,17 @@ describe('global search', () => {
   });
 
   it('finds pages by name and goes to them', () => {
-    expect(runSearch('markets', DATA).filter((r) => r.group === 'Pages').map((r) => [r.label, r.actions[0].href])).toEqual([
-      ['Markets', '#/markets'], ['Markets · Trends', '#/markets/trends'], ['Markets · Today', '#/markets/today'],
+    expect(runSearch('market', DATA).filter((r) => r.group === 'Pages').map((r) => [r.label, r.actions[0].href])).toEqual([
+      ['Market', '#/market'], ['Market · Trends', '#/market/trends'],
     ]);
+    expect(runSearch('markets', DATA)[0].actions[0].href).toBe('#/market'); // the old tab name still finds its page
+    expect(runSearch('today', DATA)[0].actions[0].href).toBe('#/market'); // Today was removed: its name leads to Prices
     expect(runSearch('glossary', DATA)[0].actions[0].href).toBe('#/learn/glossary');
-    expect(runSearch('findings', DATA)[0].actions[0].href).toBe('#/learn/findings');
-    expect(runSearch('research', DATA)[0].actions[0].href).toBe('#/learn/findings'); // the old tab name still finds its page
-    expect(runSearch('day', DATA).map((r) => r.actions[0].href)).toContain('#/studio/day');
+    expect(runSearch('findings', DATA)[0].actions[0].href).toBe('#/market/trends'); // Findings was removed: its charts are in Trends
+    expect(runSearch('research', DATA)[0].actions[0].href).toBe('#/market/trends');
+    expect(runSearch('limits', DATA)[0].actions[0].href).toBe('#/learn/method');
+    expect(runSearch('about', DATA)[0].actions[0].href).toBe('#/learn');
+    expect(runSearch('day', DATA).map((r) => r.actions[0].href)).toContain('#/battery/day');
   });
 
   it('returns nothing for an empty or unmatched query, and works without the place files', () => {
@@ -78,12 +82,12 @@ describe('global search', () => {
   });
 
   it('suggests the first page of each tab when nothing is typed', () => {
-    expect(suggestedPages().map((r) => r.actions[0].href)).toEqual(['#/home', '#/atlas', '#/studio', '#/markets', '#/learn']);
+    expect(suggestedPages().map((r) => r.actions[0].href)).toEqual(['#/home', '#/nodes', '#/battery', '#/market', '#/learn']);
   });
 
   it('builds addresses with one function each', () => {
     expect(withLocation('', 'HB_NORTH')).toMatch(/^loc=HB_NORTH&mw=100&dur=2/);
-    expect(locationActions('HB_NORTH', '')[0].href).toMatch(/^#\/studio\?loc=HB_NORTH&/);
+    expect(locationActions('HB_NORTH', '')[0].href).toMatch(/^#\/battery\?loc=HB_NORTH&/);
     expect(placeActions(31.5, -97.1)[0].href).toBe('#/site?lat=31.5000&lon=-97.1000');
   });
 });

@@ -45,10 +45,10 @@ export interface FigureLinks { west: string | null; kept: string | null; best: s
  */
 export function figureLinks(m: HomeModel, index: IndexRun[]): FigureLinks {
   const west = m.west && m.houston
-    ? hashFor('studio', homeForm(m, index, 'HB_WEST'), { cmp: compareQuery([{ location: 'HB_HOUSTON', year: m.year, durationH: m.durationH }]) })
+    ? hashFor('battery', homeForm(m, index, 'HB_WEST'), { cmp: compareQuery([{ location: 'HB_HOUSTON', year: m.year, durationH: m.durationH }]) })
     : null;
-  const kept = m.houston?.kept != null ? hashFor('studio', homeForm(m, index, 'HB_HOUSTON', 'da'), { [STUDIO_SECTION_PARAM]: 'plan' }) : null;
-  const best = m.best ? `#/atlas?${new URLSearchParams({ loc: m.best.node.code })}` : null;
+  const kept = m.houston?.kept != null ? hashFor('battery', homeForm(m, index, 'HB_HOUSTON', 'da'), { [STUDIO_SECTION_PARAM]: 'plan' }) : null;
+  const best = m.best ? `#/nodes?${new URLSearchParams({ loc: m.best.node.code })}` : null;
   return { west, kept, best };
 }
 
@@ -86,7 +86,7 @@ export function hubRanking(index: IndexRun[], year: number, durationH: number, d
     if (!r) continue;
     const da = r.da_rt_revenue_per_kw_year ?? null;
     const form: CustomForm = { ...FORM_DEFAULTS, location: code, durationH, degCost: deg, rtePct, socPct: PRECOMPUTED.socPct, startDate: r.first_day, endDate: r.last_day, strategy };
-    rows.push({ code, pf: r.revenue_per_kw_year, da, kept: r.capture_rate ?? null, value: strategy === 'da' ? da ?? -Infinity : r.revenue_per_kw_year, href: hashFor('studio', form) });
+    rows.push({ code, pf: r.revenue_per_kw_year, da, kept: r.capture_rate ?? null, value: strategy === 'da' ? da ?? -Infinity : r.revenue_per_kw_year, href: hashFor('battery', form) });
   }
   return rows.sort((a, b) => b.value - a.value);
 }
@@ -122,16 +122,16 @@ export function bestDayFor(w: Walkthrough | null, m: HomeModel, location = 'HB_H
 
 /** The address of Day replay on that best day. */
 export function dayLink(m: HomeModel, index: IndexRun[], date: string, location = 'HB_HOUSTON'): string {
-  return hashFor('studio/day', homeForm(m, index, location), { date });
+  return hashFor('battery/day', homeForm(m, index, location), { date });
 }
 
 /** The default scenario at Studio, Markets and the Atlas, for the card buttons. */
 export function toolLinks(m: HomeModel, index: IndexRun[], location = 'HB_HOUSTON') {
   const form = homeForm(m, index, location);
-  return { atlas: '#/atlas', studio: hashFor('studio', form), day: hashFor('studio/day', form), markets: hashFor('markets', form) };
+  return { atlas: '#/nodes', studio: hashFor('battery', form), day: hashFor('battery/day', form), markets: hashFor('market', form) };
 }
 
 /* ------------------------------------------------------------------ tour */
 
 /** The five targets of the tour, in order: the search box, the Atlas tab, the Studio card, the Day replay card and the Markets tab. */
-export const TOUR_ANCHORS = ['hero-search', 'tab-atlas', 'card-studio', 'card-day', 'tab-markets'] as const;
+export const TOUR_ANCHORS = ['hero-search', 'home-range', 'tab-nodes'] as const;

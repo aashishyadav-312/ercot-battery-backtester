@@ -1,4 +1,4 @@
-// Markets > Prices (#/markets): the prices themselves, for the scenario's location, year and battery length.
+// Markets > Prices (#/market): the prices themselves, for the scenario's location, year and battery length.
 // Statistics are pure functions in stats.ts; this file lays them out.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Anchor, Button, Group, SegmentedControl, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core';
@@ -151,7 +151,7 @@ export function PricesView({ form, query, first, second, b }: ViewProps) {
       {b && <BasisSection a={form.location} b={b} first={first} second={second} />}
 
       <Group gap="md" wrap="wrap" aria-label="Related pages">
-        <Anchor component={ScenarioLink} page="studio">Open the year in Studio</Anchor>
+        <Anchor component={ScenarioLink} page="studio">Open the year in Battery</Anchor>
         {bestDay && <Anchor href={`${scenarioHash('day', query)}&date=${bestDay.date}`} data-testid="best-day-link">Replay the widest-spread day ({bestDay.date})</Anchor>}
       </Group>
     </Stack>

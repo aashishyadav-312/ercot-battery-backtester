@@ -62,12 +62,12 @@ describe('tab and pill labels', () => {
   const words = (s: string) => s.trim().split(/\s+/).length;
 
   it('names the header tabs and sub-tabs as the plan says', () => {
-    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Atlas', 'Studio', 'Markets', 'Learn']);
+    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Nodes', 'Battery', 'Market', 'Learn']);
     expect(Object.fromEntries(TABS.map((t) => [t.tab, t.views.map((v) => v.label)]))).toMatchObject({
-      atlas: ['Map'],
-      studio: ['Battery', 'Day', 'Economics'],
-      markets: ['Prices', 'Trends', 'Today'],
-      learn: ['Basics', 'Site guide', 'Findings', 'Method', 'Limits', 'Glossary', 'About'],
+      nodes: ['Map', 'Report'],
+      battery: ['Run', 'Day', 'Economics'],
+      market: ['Prices', 'Trends'],
+      learn: ['Guide', 'Method', 'Glossary'],
     });
   });
 

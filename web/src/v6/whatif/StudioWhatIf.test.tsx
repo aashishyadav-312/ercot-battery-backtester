@@ -44,7 +44,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 beforeEach(() => {
-  history.replaceState(null, '', '#/studio');
+  history.replaceState(null, '', '#/battery');
   impl.current = () => ({ status: 'idle', progress: 0 });
   useRunMock.mockClear();
   window.localStorage.clear();
@@ -95,7 +95,7 @@ const calls = () => useRunMock.mock.calls.filter(([p]) => p !== null) as [{ loca
 describe('what if', () => {
   it('reads ws and wd from the address and gives them to the run, with the base run beside it', () => {
     impl.current = (_p, w) => done(w && (w.spreadScale !== 1 || w.dropTopDays !== 0) ? scaled(RUN, 0.5) : RUN);
-    view('#/studio?loc=KEECHI_U1&year=2025&ws=70&wd=5');
+    view('#/battery?loc=KEECHI_U1&year=2025&ws=70&wd=5');
     const c = calls();
     expect(c.some(([, w]) => w.spreadScale === 0.7 && w.dropTopDays === 5)).toBe(true);
     expect(c.some(([, w]) => w.spreadScale === 1 && w.dropTopDays === 0)).toBe(true); // the base run
@@ -105,7 +105,7 @@ describe('what if', () => {
   });
 
   it('writes the controls to the address and removes them on Reset', async () => {
-    view('#/studio?loc=KEECHI_U1&year=2025');
+    view('#/battery?loc=KEECHI_U1&year=2025');
     expect(screen.queryByTestId('whatif-banner')).toBeNull();
     expect(calls().every(([, w]) => w.spreadScale === 1 && w.dropTopDays === 0)).toBe(true);
     fireEvent.change(screen.getByTestId('whatif-spread-slider'), { target: { value: '60' } });
@@ -121,13 +121,13 @@ describe('what if', () => {
   });
 
   it('keeps ws and wd inside their limits', () => {
-    view('#/studio?loc=KEECHI_U1&year=2025&ws=500&wd=99');
+    view('#/battery?loc=KEECHI_U1&year=2025&ws=500&wd=99');
     expect(calls().some(([, w]) => w.spreadScale === 1.5 && w.dropTopDays === 30)).toBe(true);
   });
 
   it('puts a chip on each tile with the change from the base', async () => {
     impl.current = (_p, w) => done(w && w.spreadScale !== 1 ? scaled(RUN, 0.5) : RUN);
-    view('#/studio?loc=KEECHI_U1&year=2025&ws=70');
+    view('#/battery?loc=KEECHI_U1&year=2025&ws=70');
     await waitFor(() => screen.getByTestId('chip-pf'));
     expect(text('chip-pf')).toBe('-50% vs base');
     expect(text('chip-da')).toBe('-50% vs base');
@@ -136,14 +136,14 @@ describe('what if', () => {
 
   it('shows no chip while the base run is still on its way', () => {
     impl.current = (_p, w) => (w && w.spreadScale === 1 ? { status: 'loading', progress: 0.2 } : done(scaled(RUN, 0.5)));
-    view('#/studio?loc=KEECHI_U1&year=2025&ws=70');
+    view('#/battery?loc=KEECHI_U1&year=2025&ws=70');
     expect(screen.queryByTestId('chip-pf')).toBeNull();
     expect(screen.getByTestId('total-pf')).toBeTruthy();
   });
 
   it('draws the base next to the what-if on the monthly and cumulative charts', async () => {
     impl.current = (_p, w) => done(w && w.dropTopDays ? scaled(RUN, 0.7) : RUN);
-    view('#/studio?loc=KEECHI_U1&year=2025&wd=10');
+    view('#/battery?loc=KEECHI_U1&year=2025&wd=10');
     await waitFor(() => screen.getByTestId('chart-Cumulative revenue, what-if and base'));
     expect(screen.queryByTestId('cumulative')).toBeNull();
     expect(screen.getByTestId('chart-Revenue by month')).toBeTruthy();
@@ -153,7 +153,7 @@ describe('what if', () => {
 describe('compare', () => {
   it('has one column for the main scenario and one for each cmp entry, with the shared inputs', () => {
     impl.current = (p) => done(scaled(RUN, p?.location === 'HB_WEST' ? 1.2 : p?.location === 'KEECHI_U1' ? 0.8 : 1));
-    view('#/studio?loc=HB_HOUSTON&year=2025&deg=10&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&ws=80');
+    view('#/battery?loc=HB_HOUSTON&year=2025&deg=10&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&ws=80');
     const head = within(screen.getByTestId('compare-table')).getAllByRole('columnheader');
     expect(head).toHaveLength(1 + 3); // the figure column, then main and the two others
     expect(screen.getByTestId('compare-col-0').textContent).toContain('Main scenario');
@@ -170,7 +170,7 @@ describe('compare', () => {
   });
 
   it('adds the current scenario, up to three, without duplicates', async () => {
-    view('#/studio?loc=HB_HOUSTON&year=2025');
+    view('#/battery?loc=HB_HOUSTON&year=2025');
     const add = () => screen.getByTestId('add-compare') as HTMLButtonElement;
     expect(screen.queryByTestId('compare-table')).toBeNull();
     fireEvent.click(add());
@@ -188,7 +188,7 @@ describe('compare', () => {
   });
 
   it('removes one, and makes another the main scenario while the old main takes its place', async () => {
-    view('#/studio?loc=HB_HOUSTON&year=2025&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4');
+    view('#/battery?loc=HB_HOUSTON&year=2025&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4');
     fireEvent.click(screen.getByTestId('make-main-1'));
     await waitFor(() => expect(query().get('loc')).toBe('KEECHI_U1'));
     expect(query().get('dur')).toBe('4');
@@ -201,7 +201,7 @@ describe('compare', () => {
   });
 
   it('says so when a scenario has no prices', () => {
-    view('#/studio?loc=HB_HOUSTON&year=2025&cmp=NOWHERE_X:2025:2');
+    view('#/battery?loc=HB_HOUSTON&year=2025&cmp=NOWHERE_X:2025:2');
     expect(screen.getByRole('alert').textContent).toContain('No prices for NOWHERE_X in 2025');
   });
 });
@@ -215,7 +215,7 @@ describe('my prices', () => {
   };
 
   it('runs an upload as My prices and keeps the file out of the address', async () => {
-    view('#/studio?loc=HB_HOUSTON&year=2025');
+    view('#/battery?loc=HB_HOUSTON&year=2025');
     await upload(csv(8760));
     await waitFor(() => expect(query().get('loc')).toBe('MY_PRICES'));
     expect(query().get('from')).toBe('2025-01-01');
@@ -229,7 +229,7 @@ describe('my prices', () => {
   });
 
   it('gives a clear error for a wrong row count and for a value that is not a number, and changes nothing', async () => {
-    view('#/studio?loc=HB_HOUSTON&year=2025');
+    view('#/battery?loc=HB_HOUSTON&year=2025');
     await upload(csv(500));
     expect(text('own-error')).toContain('Found 500 price rows');
     await upload('x\n' + Array.from({ length: 8760 }, (_, i) => (i === 7 ? 'oops' : '5')).join('\n'));
@@ -238,7 +238,7 @@ describe('my prices', () => {
   });
 
   it('is kept out of the comparison, and Clear returns to the default place', async () => {
-    view('#/studio?loc=HB_HOUSTON&year=2025');
+    view('#/battery?loc=HB_HOUSTON&year=2025');
     await upload(csv(35040));
     await waitFor(() => expect((screen.getByTestId('add-compare') as HTMLButtonElement).disabled).toBe(true));
     expect(text('cmp-why')).toContain('My prices');
@@ -249,7 +249,7 @@ describe('my prices', () => {
 
 describe('saved scenarios', () => {
   it('saves the address under an automatic name, lists it, reloads it and deletes it', async () => {
-    view('#/studio?loc=HB_WEST&year=2025&dur=4&ws=90');
+    view('#/battery?loc=HB_WEST&year=2025&dur=4&ws=90');
     fireEvent.click(screen.getByTestId('save-scenario'));
     expect(JSON.parse(window.localStorage.getItem(SAVED_KEY)!)).toHaveLength(1);
     expect(screen.getByTestId('saved-menu').textContent).toContain('Saved (1)');
@@ -267,11 +267,11 @@ describe('saved scenarios', () => {
   });
 
   it('keeps 20 and no more', () => {
-    view('#/studio?loc=HB_WEST&year=2025');
+    view('#/battery?loc=HB_WEST&year=2025');
     const many = Array.from({ length: 20 }, (_, i) => ({ id: `x${i}`, name: `n${i}`, query: `loc=A&dur=${i}`, savedAt: '2026-01-01T00:00:00Z' }));
     window.localStorage.setItem(SAVED_KEY, JSON.stringify(many));
     cleanup();
-    view('#/studio?loc=HB_WEST&year=2025');
+    view('#/battery?loc=HB_WEST&year=2025');
     fireEvent.click(screen.getByTestId('save-scenario'));
     const list = JSON.parse(window.localStorage.getItem(SAVED_KEY)!);
     expect(list).toHaveLength(20);

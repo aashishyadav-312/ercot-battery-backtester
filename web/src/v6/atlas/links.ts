@@ -48,7 +48,7 @@ export const pinsFromHash = (hash: string): CompareEntry[] => parseCompare(new U
 /** The hash with `cmp` set to the pins, or removed when there are none. Every other parameter stays. */
 export function withCmp(hash: string, pins: CompareEntry[]): string {
   const i = hash.indexOf('?');
-  const path = i < 0 ? hash || '#/atlas' : hash.slice(0, i);
+  const path = i < 0 ? hash || '#/nodes' : hash.slice(0, i);
   const q = new URLSearchParams(i < 0 ? '' : hash.slice(i + 1));
   if (pins.length) q.set('cmp', compareQuery(pins)); else q.delete('cmp');
   const s = q.toString();

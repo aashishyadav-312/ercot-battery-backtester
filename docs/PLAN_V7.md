@@ -429,6 +429,11 @@ pool); reduced motion draws without animation.
 **Tests:** node card and table rows build the right report address; search on a county lands on its nearest node's report;
 `#/site?...` redirect; Home renders top nodes from a fixture and loads no run file.
 
+**From Step 3 (shell):** the tour's second step ("Range") points at an element with `data-tour="home-range"` on Home. Put that attribute on the top-nodes
+list you add to Home (until it exists the step points at the Nodes tab). The search actions in `v6/search/search.ts` still say "Open site report" for
+a place; make that open the node report. `route.ts` and `App.tsx` are done: the Report page is `v7/report/ReportPage.tsx`.
+
+
 ---
 
 ## Step 8: final review (Opus 5.5, high or extra high)

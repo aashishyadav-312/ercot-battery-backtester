@@ -19,8 +19,6 @@ const REBUILT = [
   'pages/Atlas.tsx',
   'components/atlas/AtlasMap.tsx',
   'pages/Studio.tsx',
-  'components/live/HubTiles.tsx',
-  'components/live/ErrorDetails.tsx',
   'components/live/MoveArrow.tsx',
   'v4/dc/DataCenter.tsx',
   'v4/dc/ModeSwitch.tsx',

@@ -31,11 +31,13 @@ describe('years and durations from the manifest', () => {
   it('falls back to the one file the site always had when the manifest is missing or empty', () => {
     for (const raw of [null, {}, { files: [] }, { files: [{ year: 'x' }] }]) expect(atlasFiles(raw).map((f) => f.file)).toEqual(['nodes_2025_2h.json']);
   });
-  it('opens on the year in the address, else the latest full year at 2 hours (2026 is year to date)', () => {
+  it('opens on the year in the address, else the latest year at 2 hours (v7: the year to date once its file exists)', () => {
     expect(pickFile(files, { year: 2024, durationH: 2 })?.file).toBe('nodes_2024_2h.json');
     expect(pickFile(files, { year: 2026, durationH: 2 })?.file).toBe('nodes_2026_2h.json');
-    expect(pickFile(files, {})?.file).toBe('nodes_2025_2h.json');
-    expect(pickFile(files, { year: 2030, durationH: 1 })?.file).toBe('nodes_2025_2h.json');
+    expect(pickFile(files, {})?.file).toBe('nodes_2026_2h.json');
+    expect(pickFile(files, { year: 2030, durationH: 1 })?.file).toBe('nodes_2026_2h.json');
+    // Until a 2026 file is published the latest one on file opens.
+    expect(pickFile(files.filter((f) => f.year < 2026), {})?.file).toBe('nodes_2025_2h.json');
     expect(pickFile([], {})).toBeNull();
     expect(fileFor(files, 2024, 4)).toBeNull();
     expect(yearPill(2026)).toBe('2026 YTD');
@@ -142,17 +144,17 @@ describe('battery layers', () => {
 describe('node links and the compare list', () => {
   const q = (h: string) => new URLSearchParams(h.slice(h.indexOf('?') + 1));
   it('Studio, Day and Prices open at the node, keeping the battery from the address', () => {
-    const hash = '#/atlas?mw=50&rte=90&lat=31&lon=-100&mode=realistic&cmp=HB_WEST:2025:2';
+    const hash = '#/nodes?mw=50&rte=90&lat=31&lon=-100&mode=realistic&cmp=HB_WEST:2025:2';
     const s = nodeLink('studio', hash, 'RUSSEKST_RN', 2025, 4);
-    expect(s.startsWith('#/studio?')).toBe(true);
+    expect(s.startsWith('#/battery?')).toBe(true);
     expect(q(s).get('loc')).toBe('RUSSEKST_RN');
     expect(q(s).get('year')).toBe('2025');
     expect(q(s).get('dur')).toBe('4');
     expect(q(s).get('mw')).toBe('50');
     expect(q(s).get('rte')).toBe('90');
     expect(q(s).has('lat')).toBe(false);
-    expect(nodeLink('day', hash, 'RUSSEKST_RN', 2025, 4).startsWith('#/studio/day?')).toBe(true);
-    expect(nodeLink('prices', hash, 'RUSSEKST_RN', 2025, 4).startsWith('#/markets?')).toBe(true);
+    expect(nodeLink('day', hash, 'RUSSEKST_RN', 2025, 4).startsWith('#/battery/day?')).toBe(true);
+    expect(nodeLink('prices', hash, 'RUSSEKST_RN', 2025, 4).startsWith('#/market?')).toBe(true);
     expect(q(nodeLink('prices', hash, 'RUSSEKST_RN', 2025, 4)).get('loc')).toBe('RUSSEKST_RN');
   });
   it('opens at the Atlas year when the node has a file for it, else its latest year, else not at all', () => {
@@ -170,18 +172,18 @@ describe('node links and the compare list', () => {
     expect(full).toBe(pins);
     expect(full).toHaveLength(3);
     expect(removePin(full, 'B').map((p) => p.location)).toEqual(['A', 'C']);
-    const href = compareLink('#/atlas?mw=50', full);
-    expect(href.startsWith('#/studio?')).toBe(true);
+    const href = compareLink('#/nodes?mw=50', full);
+    expect(href.startsWith('#/battery?')).toBe(true);
     expect(q(href).get('cmp')).toBe('A:2025:2,B:2025:2,C:2025:2');
     expect(q(href).get('mw')).toBe('50');
   });
   it('writes the pins to the address and reads them back', () => {
     const pins = [{ location: 'A', year: 2025, durationH: 2 }];
-    const h = withCmp('#/atlas?mw=50', pins);
+    const h = withCmp('#/nodes?mw=50', pins);
     expect(h).toContain('cmp=A%3A2025%3A2');
     expect(pinsFromHash(h)).toEqual(pins);
-    expect(withCmp(h, [])).toBe('#/atlas?mw=50');
-    expect(withCmp('#/atlas', [])).toBe('#/atlas');
+    expect(withCmp(h, [])).toBe('#/nodes?mw=50');
+    expect(withCmp('#/nodes', [])).toBe('#/nodes');
   });
 });
 

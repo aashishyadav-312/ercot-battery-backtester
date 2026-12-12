@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../../state';
-import { PHONE_MAX, tourSteps, markTourSeen, onTourRequest, placePopover, shouldAutoStart, type Placement } from './steps';
+import { PHONE_MAX, tourSteps, type TourStep, markTourSeen, onTourRequest, placePopover, shouldAutoStart, type Placement } from './steps';
 import classes from './Tour.module.css';
 
 const STEPS = tourSteps();
 
 const anchorOf = (id: string) => document.querySelector<HTMLElement>(`[data-tour="${id}"]`);
+/** The element a step points at: its own anchor, else its fallback. */
+const targetOf = (s: TourStep) => anchorOf(s.anchor) ?? (s.fallback ? anchorOf(s.fallback) : null);
 
 /**
- * The five-step first-visit tour. A non-modal dialog: no scrim, no focus trap, a soft outline on the element it points at.
+ * The three-step first-visit tour. A non-modal dialog: no scrim, no focus trap, a soft outline on the element it points at.
  * Own component rather than Mantine's Popover, which is built for one fixed target and not for one popover that moves.
  */
 export function Tour() {
@@ -65,7 +67,7 @@ export function Tour() {
   // Outline the anchor.
   useEffect(() => {
     if (step === null) return;
-    const el = anchorOf(STEPS[step].anchor);
+    const el = targetOf(STEPS[step]);
     el?.setAttribute('data-tour-active', '');
     return () => el?.removeAttribute('data-tour-active');
   }, [step]);
@@ -76,8 +78,8 @@ export function Tour() {
     if (!d || step === null) return;
     const vp = { width: window.innerWidth, height: window.innerHeight };
     const anchor = STEPS[step].anchor;
-    const el = anchorOf(anchor);
-    // On a phone only the first step docks to the bottom; the tab steps sit under their tab, which stays put in the sticky header. The two card steps scroll their card into view first.
+    const el = targetOf(STEPS[step]);
+    // On a phone only the first step docks to the bottom; the tab steps sit under their tab, which stays put in the sticky header. A step on the page scrolls it into view first.
     const docked = vp.width < PHONE_MAX && anchor === 'hero-search';
     setPhone(docked);
     if (docked || !el) { setPlace(null); return; }
@@ -85,7 +87,7 @@ export function Tour() {
     setPlace(placePopover({ left: r.left, top: r.top, width: r.width, height: r.height }, { width: d.offsetWidth, height: d.offsetHeight }, vp, (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + 8));
   }, [step]);
   useLayoutEffect(() => {
-    const el = step === null ? null : anchorOf(STEPS[step].anchor);
+    const el = step === null ? null : targetOf(STEPS[step]);
     // The tabs live in the sticky header; the cards are further down Home and need to be on screen.
     if (el && !el.closest('header')) el.scrollIntoView?.({ block: 'center', behavior: 'auto' });
     reposition();

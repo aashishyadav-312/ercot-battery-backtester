@@ -14,8 +14,11 @@ describe('custom-run URL parameters', () => {
   });
 
   it('falls back to defaults for an empty or unreadable query', () => {
-    expect(parseForm('', coverage)).toEqual(FORM_DEFAULTS);
-    expect(parseForm('loc=NOWHERE&mw=abc&dur=&strat=zzz', coverage)).toEqual(FORM_DEFAULTS);
+    // The default year is the latest on file, to date: the end is cut to the last day with prices.
+    const ytd = { ...FORM_DEFAULTS, endDate: '2026-10-31' };
+    expect(parseForm('', coverage)).toEqual(ytd);
+    expect(parseForm('loc=NOWHERE&mw=abc&dur=&strat=zzz', coverage)).toEqual(ytd);
+    expect(parseForm('', [])).toEqual(FORM_DEFAULTS);
   });
 
   it('clamps out-of-range numbers', () => {
@@ -32,7 +35,8 @@ describe('custom-run URL parameters', () => {
     expect(fitRange('HB_HOUSTON', '2026-03-01', '2026-12-31', coverage)).toEqual({ startDate: '2026-03-01', endDate: '2026-10-31' });
     expect(fitRange('HB_HOUSTON', '2025-11-01', '2026-02-01', coverage)).toEqual({ startDate: '2025-11-01', endDate: '2025-12-31' });
     expect(fitRange('HB_HOUSTON', '2025-05-01', '2025-04-01', coverage)).toEqual({ startDate: '2025-05-01', endDate: '2025-05-01' });
-    expect(fitRange('HB_HOUSTON', '2019-01-01', '2019-12-31', coverage)).toEqual({ startDate: '2025-01-01', endDate: '2025-12-31' });
+    // A year with no prices falls back to the default year (the latest on file), cut to the days it has.
+    expect(fitRange('HB_HOUSTON', '2019-01-01', '2019-12-31', coverage)).toEqual({ startDate: '2026-01-01', endDate: '2026-10-31' });
   });
 
   it('converts percent to a fraction for the solver', () => {
@@ -45,11 +49,12 @@ describe('custom-run URL parameters', () => {
   });
 
   it('recognizes inputs that match a precomputed result', () => {
-    expect(precomputedKey(FORM_DEFAULTS)).toMatchObject({ location: 'HB_HOUSTON', year: 2025, duration: 2, deg: 10 });
-    expect(precomputedKey({ ...FORM_DEFAULTS, powerMw: 250 })).toMatchObject({ duration: 2 }); // power only scales totals
-    expect(precomputedKey({ ...FORM_DEFAULTS, durationH: 1.5 })).toBeNull();
-    expect(precomputedKey({ ...FORM_DEFAULTS, rtePct: 90 })).toBeNull();
-    expect(precomputedKey({ ...FORM_DEFAULTS, socPct: 50 })).toBeNull();
+    const full25 = { ...FORM_DEFAULTS, startDate: '2025-01-01', endDate: '2025-12-31' };
+    expect(precomputedKey(full25)).toMatchObject({ location: 'HB_HOUSTON', year: 2025, duration: 2, deg: 10 });
+    expect(precomputedKey({ ...full25, powerMw: 250 })).toMatchObject({ duration: 2 }); // power only scales totals
+    expect(precomputedKey({ ...full25, durationH: 1.5 })).toBeNull();
+    expect(precomputedKey({ ...full25, rtePct: 90 })).toBeNull();
+    expect(precomputedKey({ ...full25, socPct: 50 })).toBeNull();
     expect(precomputedKey({ ...FORM_DEFAULTS, degCost: 5 })).toBeNull();
   });
 });

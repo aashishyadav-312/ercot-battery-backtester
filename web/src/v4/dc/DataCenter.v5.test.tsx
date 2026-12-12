@@ -66,7 +66,7 @@ function deps() {
   return { d, runs };
 }
 const open = (query: string, d: DcDeps) => {
-  window.history.replaceState(null, '', `#/studio?${query}`);
+  window.history.replaceState(null, '', `#/battery?${query}`);
   return render(<MantineProvider><DataCenterView coverage={COVERAGE} deps={d} /></MantineProvider>);
 };
 
@@ -152,7 +152,7 @@ describe('Data Center mode with V5 on', () => {
     const partial = (await d.loadTwelveCp!(2025));
     const short: TwelveCpYear = { ...partial, complete: false, intervals: partial.intervals.slice(0, 10), months_finished: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
     d.loadTwelveCp = async () => short;
-    window.history.replaceState(null, '', '#/studio?mode=dc&loc=HB_WEST&year=2025');
+    window.history.replaceState(null, '', '#/battery?mode=dc&loc=HB_WEST&year=2025');
     render(<MantineProvider><DataCenterView coverage={cov} deps={d} /></MantineProvider>);
     const msg = await screen.findByTestId('dc-cmp-12cp-partial', {}, { timeout: 60000 });
     expect(msg.textContent).toContain('10 of 12 peaks (Jan to Oct)');

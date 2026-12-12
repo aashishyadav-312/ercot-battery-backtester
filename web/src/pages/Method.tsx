@@ -13,6 +13,8 @@ import {
 } from '../data/method';
 import { TERMS } from '../copy/terms';
 import { V4, V5 } from '../config/features';
+import { hashParam } from '../shell/route';
+import { Limits } from './Learn';
 
 const V4Method = lazy(() => import('../v4/method/V4Method'));
 const V5Method = lazy(() => import('../v5/method/V5Method'));
@@ -48,6 +50,35 @@ export default function Method() {
   const rows = m && index ? assumptionRows(m, index, anc) : [];
   const modo = index ? modoRows(index) : [];
   const last = index ? partialYears(index).at(-1) : undefined;
+  // `#/learn/method?s=limits` (the old Limits page) scrolls to the Limits section. The page grows for a moment after it opens (the
+  // technical notes and the V4 sections load), so the scroll is repeated a few times, and stops as soon as the visitor scrolls themselves.
+  useEffect(() => {
+    let timers: number[] = [];
+    let touched = false;
+    const stop = () => { touched = true; };
+    const scroll = () => {
+      const el = document.getElementById('limits');
+      if (!el || touched) return;
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      el.focus({ preventScroll: true });
+    };
+    const to = () => {
+      timers.forEach(window.clearTimeout);
+      timers = [];
+      touched = false;
+      if (hashParam(window.location.hash, 's') !== 'limits') return;
+      requestAnimationFrame(scroll);
+      timers = [400, 1200, 2500].map((ms) => window.setTimeout(scroll, ms));
+    };
+    to();
+    window.addEventListener('hashchange', to);
+    for (const ev of ['wheel', 'touchstart', 'keydown']) window.addEventListener(ev, stop, { passive: true, once: true });
+    return () => {
+      timers.forEach(window.clearTimeout);
+      window.removeEventListener('hashchange', to);
+      for (const ev of ['wheel', 'touchstart', 'keydown']) window.removeEventListener(ev, stop);
+    };
+  }, []);
   const link = (label: string, page: Parameters<typeof go>[0]) => (
     <Anchor component="button" type="button" size="sm" onClick={() => go(page)}>{label}</Anchor>
   );
@@ -56,7 +87,7 @@ export default function Method() {
     <Stack gap="lg" maw={880}>
       <PageHeader title="Method">
         <Text size="lg" c="dimmed" maw={680} lh={1.5}>
-          What the model does, what it assumes and what it leaves out. Every number on the other pages comes from the committed
+          What the model does, what it assumes and what it leaves out (the limits are at the end). Every number on the other pages comes from the committed
           files in <code>results/</code>, or is solved in your browser from ERCOT price files with the same model.
         </Text>
       </PageHeader>
@@ -64,7 +95,7 @@ export default function Method() {
       <Section title="What the model does">
         <Text size="sm">
           It models one battery, one day at a time. For each 15-minute interval, a linear program picks how much to charge and
-          discharge to maximise revenue. Each day starts and ends at the same charge: empty in the precomputed runs, your choice in Studio.
+          discharge to maximise revenue. Each day starts and ends at the same charge: empty in the precomputed runs, your choice in Battery.
         </Text>
       </Section>
 
@@ -91,7 +122,7 @@ export default function Method() {
         </Text>
         <Text size="sm">
           <b>{TERMS.dayAheadPlan.label}</b> plans the day on day-ahead prices and is paid at real-time prices. It is closer to what
-          an operator can do. Studio’s Plan vs perfect section compares the two.
+          an operator can do. Battery’s Plan vs perfect section compares the two.
         </Text>
       </Section>
 
@@ -100,7 +131,7 @@ export default function Method() {
 
       <Section title="What-ifs and ranges">
         <Text size="sm">
-          Studio can scale each day’s price spread, remove the best days or run your own prices. Economics can show the range
+          Battery can scale each day’s price spread, remove the best days or run your own prices. Economics can show the range
           across past years. Each one re-runs past prices and sits beside the unchanged result: a what-if, never a forecast.
           The Technical notes give the exact rules.
         </Text>
@@ -109,7 +140,7 @@ export default function Method() {
       <Section title="What it leaves out">
         <List size="sm" spacing={4}>
           <List.Item>Forecast error beyond the day-ahead plan.</List.Item>
-          <List.Item>Ancillary services in the base results. A separate screen adds them; see {link('Findings', 'research')}.</List.Item>
+          <List.Item>Ancillary services in the base results. The revenue stack on {link('Market, Trends', 'trends')} adds them.</List.Item>
           <List.Item>Transmission and interconnection costs.</List.Item>
           <List.Item>Capacity fade in the backtest. Degradation is a flat cost per MWh discharged.</List.Item>
           <List.Item>Market impact. The battery is a price taker.</List.Item>
@@ -138,7 +169,7 @@ export default function Method() {
       <Section title="Locations and data">
         <Text size="sm">
           {nodes ? locationSentences(nodes, HUBS.length).join(' ') : ''}{' '}
-          Studio, Day replay and Markets also run any node with prices on file. The {link('Atlas', 'atlas')} maps every node.
+          Battery, Day and Market also run any node with prices on file. {link('Nodes', 'atlas')} maps every node.
         </Text>
       </Section>
 
@@ -146,7 +177,7 @@ export default function Method() {
         <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 20, fontWeight: 600, letterSpacing: '-0.014em' }}>Technical notes<span aria-hidden="true">{notesOpen ? '−' : '+'}</span></summary>
         <Stack gap="lg" mt="sm">
           <Sub title="Energy plus ancillary services">
-            <Text size="sm">The separate energy plus ancillary screen in Findings co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
+            <Text size="sm">The energy plus ancillary screen in Market, Trends co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
             <Text size="sm">The new screen uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>
             {anc && (
               <Table.ScrollContainer {...scroller('Reserve backing table, scrolls sideways when it does not fit', 480)}>
@@ -159,7 +190,7 @@ export default function Method() {
             <Text size="sm">These are explicit, configurable screening parameters. Full-hour pre-RTC Regulation/RRS backing is conservative relative to the remaining-operating-hour SOC rule. Post-RTC Regulation/RRS durations and ECRS follow <Anchor href="https://www.ercot.com/mktrules/issues/NPRR1282" target="_blank" rel="noreferrer">NPRR1282</Anchor>; earlier ECRS and Non-Spin follow <Anchor href="https://www.ercot.com/mktrules/issues/NPRR1096" target="_blank" rel="noreferrer">NPRR1096</Anchor>. RRS is represented as sustained reserve, not a separate Fast Frequency Response product.</Text>
             <Text size="sm">All five awards share the inverter with scheduled charging/discharging. Upward reserves share stored energy, and Regulation Down requires empty charging headroom; both interval boundaries must satisfy these constraints, with efficiency included. This conservative capacity split does not credit reserves supplied by interrupting charging. Daily state of charge still begins and ends empty. {anc ? solverSentence(anc) : ''} Achieved gaps and time limits are recorded in the result file. Early cached runs used a longer 10-second limit. Numerical solver ranges are shown for time-limited results, separately from unmodeled operating risk. The original energy-only fallback retains its 10-second limit and 0.01% target. A time-limited feasible schedule is not a proven optimum. If a known feasible energy-only schedule earns more, it is used with zero AS awards and the original dual bound is retained.</Text>
             <Alert color="yellow" title="Capacity screening, not realized earnings">No ancillary deployment trajectory, deployment energy cash flow, mileage, performance penalties, outages, qualification or market-depth constraints are simulated. A large battery could not necessarily sell these modeled awards at historical clearing prices. AS prices are system-wide, but allocation and earnings can vary by location because energy has an opportunity cost. The parameter max_as_share allows a capacity-exposure sensitivity; the committed base case allows up to {pct(anc?.max_as_share ?? 1)} of rated power. Energy revenue is net of the selected discharge degradation charge; AS deployment degradation is omitted.</Alert>
-            <Text size="sm">The RTC+B stack uses paired calendar days{anc && last ? ` in ${shortDate(anc.rtc_date)} to ${shortDate(last.hubs)} windows` : ''}, reports actual $/kW for each window, and never labels a partial period as a full year. The price basis and reserve rules also change between windows, so this is descriptive rather than a causal estimate of RTC+B. The Houston 2025 figures for this screen, and how they compare with <Anchor href={MODO_LINKS[0].href} target="_blank" rel="noreferrer">Modo’s February 2026 estimate</Anchor>, are in {link('Findings', 'research')}. No calibration was applied to force agreement with Modo.</Text>
+            <Text size="sm">The RTC+B stack uses paired calendar days{anc && last ? ` in ${shortDate(anc.rtc_date)} to ${shortDate(last.hubs)} windows` : ''}, reports actual $/kW for each window, and never labels a partial period as a full year. The price basis and reserve rules also change between windows, so this is descriptive rather than a causal estimate of RTC+B. The Houston 2025 figures for this screen, and how they compare with <Anchor href={MODO_LINKS[0].href} target="_blank" rel="noreferrer">Modo’s February 2026 estimate</Anchor>, are in {link('Market, Trends', 'trends')}. No calibration was applied to force agreement with Modo.</Text>
           </Sub>
 
           <Sub title="RTC+B">
@@ -176,7 +207,7 @@ export default function Method() {
           <Sub title="Cycles and custom runs">
             <Text size="sm">Cycles are MWh discharged divided by MWh of energy capacity, summed over the year. Also left out: state-of-charge limits from market rules, and revenue from capacity or other programs.</Text>
             <Text size="sm">
-              Studio solves the same daily model in your browser (HiGHS{anc?.software?.highspy ? ` ${anc.software.highspy}` : ''} compiled to WebAssembly, the version the Python pipeline uses), including the MILP re-solve, on published price files: the {HUBS.length + (nodes?.nodes.length ?? 0)} detailed locations, plus every resource node, hub and load zone in the node price files. A parity test holds it within 0.5% of the Python results. A range shorter than a calendar year is scaled to 365 days and labeled <Badge size="sm" variant="dot" color="yellow">Annualized</Badge>. Energy arbitrage only.
+              Battery solves the same daily model in your browser (HiGHS{anc?.software?.highspy ? ` ${anc.software.highspy}` : ''} compiled to WebAssembly, the version the Python pipeline uses), including the MILP re-solve, on published price files: the {HUBS.length + (nodes?.nodes.length ?? 0)} detailed locations, plus every resource node, hub and load zone in the node price files. A parity test holds it within 0.5% of the Python results. A range shorter than a calendar year is scaled to 365 days and labeled <Badge size="sm" variant="dot" color="yellow">Annualized</Badge>. Energy arbitrage only.
             </Text>
             <Text size="sm">
               The year is split into calendar months and solved on a pool of background workers (one fewer than your processor’s cores, at most six), so charts fill in as months finish. The months are joined with the same summary code as a single run, and a test holds the two equal. Results stay in memory while the page is open, so moving a slider back is instant. Precomputed runs still load at once when the inputs match one.
@@ -205,7 +236,7 @@ export default function Method() {
 
           <Sub title="Context layers">
             <Text size="sm">
-              Markets Trends (battery fleet capacity), the Atlas battery layers (operating and planned storage) and Studio’s charging pattern (solar and wind share) show public data beside the results.
+              Market Trends (battery fleet capacity), the Nodes battery layers (operating and planned storage) and Battery’s charging pattern (solar and wind share) show public data beside the results.
               They come from EIA-860M and ERCOT’s Fuel Mix Report; none of it enters the optimizer.
               The wording describes what moved together and never says one caused the other.
               Planned projects may never be built.
@@ -247,6 +278,8 @@ export default function Method() {
           </Text>
         </Stack>
       </Paper>
+
+      <Limits />
     </Stack>
   );
 }

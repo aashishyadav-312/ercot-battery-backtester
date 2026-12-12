@@ -6,7 +6,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HomeView } from './Home';
 import { pct, usd } from '../data/format';
 import type { IndexRun, LocationsFile, NodesFile, TexasGeo } from '../data/types';
-import type { LiveLoad, LiveState } from '../live/live';
 import { retiredIn } from '../copy/retired';
 import { locName } from '../data/site';
 
@@ -26,10 +25,8 @@ const GEO: TexasGeo = {
 };
 const { year, duration_h: dur, deg_cost_per_mwh: deg } = NODES.meta;
 const run = (loc: string, h = dur) => INDEX.find((r) => r.location === loc && r.year === year && r.duration_h === h && r.deg_cost_per_mwh === deg)!;
-const NONE: LiveLoad = { source: 'none', reason: 'HTTP 502: upstream ERCOT API returned <html>Bad gateway</html>' };
 
-const view = (live: LiveLoad | null = NONE, index = INDEX) =>
-  render(<HomeView index={index} nodes={NODES} locs={LOCS} geo={GEO} live={{ load: live, now: Date.now() }} />);
+const view = (index = INDEX) => render(<HomeView index={index} nodes={NODES} locs={LOCS} geo={GEO} />);
 
 describe('Home shows the loaded numbers', () => {
   it('hero subhead compares West with Houston and the best node with its hub, from the data', () => {
@@ -48,12 +45,12 @@ describe('Home shows the loaded numbers', () => {
     view();
     const ys = INDEX.map((r) => r.year);
     const hubs = new Set(INDEX.filter((r) => r.location.startsWith('HB_')).map((r) => r.location)).size;
-    expect(screen.getByTestId('hero-eyebrow').textContent).toBe(`Live ERCOT prices · ${NODES.nodes.length + hubs} locations · ${Math.min(...ys)}–${Math.max(...ys)}`);
+    expect(screen.getByTestId('hero-eyebrow').textContent).toBe(`ERCOT prices · ${NODES.nodes.length + hubs} locations · ${Math.min(...ys)}–${Math.max(...ys)}`);
   });
 
   it('compares the top and bottom hubs when West no longer beats Houston', () => {
     const swapped = INDEX.map((r) => (r.location === 'HB_WEST' && r.year === year ? { ...r, revenue_per_kw_year: 1 } : r));
-    view(NONE, swapped);
+    view(swapped);
     const pf = (c: string) => swapped.find((r) => r.location === c && r.year === year && r.duration_h === dur && r.deg_cost_per_mwh === deg)!.revenue_per_kw_year;
     const ranked = ['HB_HOUSTON', 'HB_NORTH', 'HB_SOUTH', 'HB_WEST', 'HB_PAN'].sort((a, b) => pf(b) - pf(a));
     const [hi, lo] = [ranked[0], ranked.at(-1)!];
@@ -98,58 +95,13 @@ describe('Home shows the loaded numbers', () => {
   });
 });
 
-const STATE: LiveState = {
-  version: 1, checkedAt: '2026-11-03T18:05:00.000Z',
-  errors: ['NP6-905-CD: HTTP 429 Too Many Requests {"statusCode":429,"message":"Rate limit is exceeded. Try again in 12 seconds."}'],
-  hubs: ['HB_HOUSTON', 'HB_WEST'], nodes: [],
-  today: { date: '2026-11-03', startUtc: '2026-11-03T06:00:00.000Z', hours: 24, rt: { HB_HOUSTON: [30.9, 31.4], HB_WEST: [25.1, 24.7] }, da: null },
-  tomorrow: { date: '2026-11-04', startUtc: '2026-11-04T06:00:00.000Z', hours: 24, da: null, daFirstSeenAt: null },
-};
-
-describe('Home live section', () => {
-  it('with no feed says "Live prices unavailable" and folds the raw reason under Details', () => {
-    view(NONE);
-    expect(document.body.textContent).toContain('Live prices unavailable');
-    const details = screen.getByText('Details').closest('details')!;
-    expect(details.open).toBe(false);
-    expect(details.textContent).toContain(NONE.source === 'none' ? NONE.reason : '');
-    // the raw text appears nowhere outside the closed Details
-    const outside = document.body.textContent!.replace(details.textContent!, '');
-    expect(outside).not.toContain('Bad gateway');
-  });
-
-  it('with partial ERCOT errors shows tiles, a plain sentence, and the raw errors only under Details', () => {
-    view({ source: 'worker', state: STATE });
-    expect(document.body.textContent).toContain('Some prices could not be updated. Showing the last good values from');
-    const details = screen.getByText('Details').closest('details')!;
-    expect(details.textContent).toContain('Rate limit is exceeded');
-    expect(document.body.textContent!.replace(details.textContent!, '')).not.toContain('Rate limit');
-  });
-
-  it('live chip shows the latest Houston price and links to the hub prices', () => {
-    const now = Date.parse('2026-11-03T06:35:00.000Z'); // 5 min after the second interval ends
-    render(<HomeView index={INDEX} nodes={NODES} locs={LOCS} geo={GEO} live={{ load: { source: 'worker', state: STATE }, now }} />);
-    const chip = screen.getByTestId('live-chip');
-    expect(chip.getAttribute('data-state')).toBe('live');
-    expect(chip.textContent).toMatch(/^Live · Houston \$31\.40\/MWh · 12:30 AM CT$/);
-  });
-
-  it('live chip says delayed with the age, and unavailable with no feed', () => {
-    const now = Date.parse('2026-11-03T09:30:00.000Z');
-    render(<HomeView index={INDEX} nodes={NODES} locs={LOCS} geo={GEO} live={{ load: { source: 'worker', state: STATE }, now }} />);
-    expect(screen.getByTestId('live-chip').getAttribute('data-state')).toBe('delayed');
-    expect(screen.getByTestId('live-chip').textContent).toBe('Delayed · 3 h old · Houston $31.40/MWh');
-    cleanup();
-    view(NONE);
-    expect(screen.getByTestId('live-chip').textContent).toBe('Live prices unavailable');
-    expect(screen.getByTestId('live-chip').getAttribute('data-state')).toBe('unavailable');
-  });
-
-  it('hub tiles colour moves by the same rule as the ticker: up for a rise, down for a fall', () => {
-    view({ source: 'worker', state: STATE });
-    const tiles = screen.getByRole('list', { name: 'Latest real-time price at each hub' });
-    const dirs = [...tiles.querySelectorAll('[data-dir]')].map((e) => e.getAttribute('data-dir'));
-    expect(dirs).toEqual(['up', 'down']); // Houston 30.90 -> 31.40, West 25.10 -> 24.70
+describe('Home has no live section', () => {
+  it('shows no live chip, no hub tiles and no Today strip', () => {
+    view();
+    expect(screen.queryByTestId('live-chip')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Hub prices right now' })).toBeNull();
+    expect(document.body.textContent).not.toContain('Live prices');
+    expect(document.querySelector('a[href*="today"]')).toBeNull();
   });
 });
 

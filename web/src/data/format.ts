@@ -1,3 +1,4 @@
+import { latestYear } from '../v7/config/latestYear';
 /** Dollars with the minus (U+2212) before the sign: −$1.87, never $-1.87. A value that rounds to zero has no minus. */
 export function usd(v: number | null | undefined, d = 1) {
   if (v == null || Number.isNaN(v)) return '–';
@@ -17,7 +18,7 @@ export function fmtDate(iso: string) {
 }
 
 export function yearLabel(y: number) {
-  return y === 2026 ? '2026 YTD' : String(y);
+  return y === latestYear() ? `${y} YTD` : String(y); // the latest year on file is always a year to date
 }
 
 export const durLabel = (h: number) => `${h}h`;

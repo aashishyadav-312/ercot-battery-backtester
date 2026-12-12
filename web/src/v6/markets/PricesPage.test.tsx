@@ -69,7 +69,7 @@ const option = (name: RegExp | string) => JSON.parse(screen.getByRole('img', { n
 
 describe('Prices page', () => {
   it('asks for the prices of the address location and year, and shows the KPI row from them', async () => {
-    open('#/markets?loc=HB_WEST&dur=1&year=2025');
+    open('#/market?loc=HB_WEST&dur=1&year=2025');
     await waitFor(() => expect(screen.getByTestId('price-kpis').textContent).toContain(usd(596 / 48, 2)));
     expect(loadPrices).toHaveBeenCalledWith('HB_WEST', 2025);
     const k = kpis(gridOf(FILES.HB_WEST.rt), 1);
@@ -79,7 +79,7 @@ describe('Prices page', () => {
   });
 
   it('sizes the spread to the scenario battery length and says what it is', async () => {
-    open('#/markets?loc=HB_WEST&dur=2&year=2025');
+    open('#/market?loc=HB_WEST&dur=2&year=2025');
     await waitFor(() => expect(screen.getByTestId('spread-explainer').textContent).toContain('2 hours'));
     expect(screen.getByTestId('spread-explainer').textContent).toContain('before losses');
     const spreads = dailySpreads(gridOf(FILES.HB_WEST.rt), 2);
@@ -88,7 +88,7 @@ describe('Prices page', () => {
   });
 
   it('switches the heatmap between real-time, day-ahead and the difference', async () => {
-    open('#/markets?loc=HB_WEST&dur=1&year=2025');
+    open('#/market?loc=HB_WEST&dur=1&year=2025');
     await waitFor(() => screen.getByRole('img', { name: /Price by hour and month/ }));
     const cell = (o: { series: { data: number[][] }[] }, h: number) => o.series[0].data.find((c) => c[0] === h && c[1] === 0)![2];
     expect(cell(option(/Price by hour and month/), 3)).toBe(-1);
@@ -99,7 +99,7 @@ describe('Prices page', () => {
   });
 
   it('clips the duration curve at the 99th percentile and calls out the high-price shares', async () => {
-    open('#/markets?loc=HB_WEST&dur=1&year=2025');
+    open('#/market?loc=HB_WEST&dur=1&year=2025');
     await waitFor(() => screen.getByRole('img', { name: /Price duration curve/ }));
     expect(option(/Price duration curve/).yAxis.max).toBeUndefined();
     const card = screen.getByRole('region', { name: 'Price duration curve' });
@@ -110,7 +110,7 @@ describe('Prices page', () => {
   });
 
   it('counts the hours below zero by month', async () => {
-    open('#/markets?loc=HB_WEST&dur=1&year=2025');
+    open('#/market?loc=HB_WEST&dur=1&year=2025');
     await waitFor(() => screen.getByRole('img', { name: /Hours below \$0/ }));
     expect(option(/Hours below \$0/).series[0].data.slice(0, 2)).toEqual([1, 0]);
   });
@@ -118,14 +118,14 @@ describe('Prices page', () => {
 
 describe('basis section', () => {
   it('is absent for a hub with no second location', async () => {
-    open('#/markets?loc=HB_WEST&dur=1&year=2025');
+    open('#/market?loc=HB_WEST&dur=1&year=2025');
     await waitFor(() => screen.getByRole('img', { name: /Price by hour and month/ }));
     expect(screen.queryByTestId('basis-section')).toBeNull();
     expect(loadPrices).not.toHaveBeenCalledWith('HB_NORTH', 2025);
   });
 
   it('appears when b is set, with the correlation and the monthly mean', async () => {
-    open('#/markets?loc=HB_WEST&dur=1&year=2025&b=HB_NORTH');
+    open('#/market?loc=HB_WEST&dur=1&year=2025&b=HB_NORTH');
     const section = await screen.findByTestId('basis-section');
     await waitFor(() => expect(within(section).getByTestId('basis-correlation').textContent).toContain('1.00'));
     expect(within(section).getByTestId('basis-correlation').textContent).toContain('48 matching intervals');
@@ -134,7 +134,7 @@ describe('basis section', () => {
   });
 
   it('a node opens against the hub of its load zone, and the visitor can clear it', async () => {
-    open('#/markets?loc=ABC_RN&dur=1&year=2025');
+    open('#/market?loc=ABC_RN&dur=1&year=2025');
     const section = await screen.findByTestId('basis-section');
     expect(section.textContent).toContain('Basis: ABC_RN minus HB_NORTH');
     fireEvent.click(screen.getByRole('button', { name: 'Clear comparison' }));
@@ -143,7 +143,7 @@ describe('basis section', () => {
   });
 
   it('says so when the second location has no prices', async () => {
-    open('#/markets?loc=HB_WEST&dur=1&year=2025&b=NOPE_RN');
+    open('#/market?loc=HB_WEST&dur=1&year=2025&b=NOPE_RN');
     expect(await screen.findByText('No prices for NOPE_RN this year')).toBeTruthy();
   });
 });

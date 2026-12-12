@@ -28,7 +28,7 @@ export function HubRanking({ m, index }: { m: HomeModel; index: IndexRun[] }) {
     <article className={base.card} data-testid="ranking">
       <h3 className={base.cardTitle}>Hub revenue, ranked</h3>
       <p className={base.meta} data-testid="ranking-meta">{yearLabel(year)} · {shownDur}-hour battery · ${m.deg}/MWh degradation · {planWord} · {TERMS.revenueUnit.label}</p>
-      <p className={base.look}>Click a hub to open it in Studio. {TERMS.captureRate.label} is how much of the perfect-foresight revenue a day-ahead plan keeps.</p>
+      <p className={base.look}>Click a hub to open it in Battery. {TERMS.captureRate.label} is how much of the perfect-foresight revenue a day-ahead plan keeps.</p>
       <div className={classes.pills}>
         <div role="group" aria-label="Year" className={classes.pillGroup}>
           {years.map((y) => <button key={y} type="button" className={classes.pill} aria-pressed={y === year} onClick={() => setYear(y)}>{yearLabel(y)}</button>)}

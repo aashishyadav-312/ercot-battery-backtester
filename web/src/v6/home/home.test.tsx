@@ -8,7 +8,6 @@ import { HomeView } from '../../pages/Home';
 import { buildHome } from '../../data/home';
 import { num, pct, usd } from '../../data/format';
 import type { IndexRun, LocationsFile, NodesFile, Run, TexasGeo, Walkthrough } from '../../data/types';
-import type { LiveLoad, LiveState } from '../../live/live';
 import { parseForm } from '../../custom/params';
 import { parseCompare, scenarioQuery } from '../scenario/scenario';
 import { onSearchOpen } from '../search/events';
@@ -25,12 +24,6 @@ const GEO: TexasGeo = {
   source: 'test',
   state: { type: 'Feature', properties: { name: 'Texas' }, geometry: { type: 'Polygon', coordinates: [[[-106, 36], [-94, 36], [-94, 26], [-106, 26], [-106, 36]]] } },
   counties: { type: 'FeatureCollection', features: [] },
-};
-const NONE: LiveLoad = { source: 'none', reason: 'offline' };
-const STATE: LiveState = {
-  version: 1, checkedAt: '2026-11-03T18:05:00.000Z', errors: [], hubs: ['HB_HOUSTON', 'HB_WEST'], nodes: [],
-  today: { date: '2026-11-03', startUtc: '2026-11-03T06:00:00.000Z', hours: 24, rt: { HB_HOUSTON: [30.9, 31.4], HB_WEST: [25.1, 24.7] }, da: null },
-  tomorrow: { date: '2026-11-04', startUtc: '2026-11-04T06:00:00.000Z', hours: 24, da: null, daFirstSeenAt: null },
 };
 const M = buildHome(INDEX, NODES);
 const { year, duration_h: dur, deg_cost_per_mwh: deg } = NODES.meta;
@@ -53,7 +46,7 @@ vi.mock('../../data/loader', async (orig) => ({
 afterEach(cleanup);
 beforeEach(() => { window.location.hash = '#/home'; });
 
-const view = (index = INDEX, load: LiveLoad = NONE) => render(<HomeView index={index} nodes={NODES} locs={LOCS} geo={GEO} live={{ load, now: Date.now() }} />);
+const view = (index = INDEX) => render(<HomeView index={index} nodes={NODES} locs={LOCS} geo={GEO} />);
 const q = (hash: string) => new URLSearchParams(hash.slice(hash.indexOf('?') + 1));
 
 describe('the hero search box', () => {
@@ -74,15 +67,15 @@ describe('the hero search box', () => {
     view();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Where in Texas does a battery earn the most?');
     expect(screen.getByTestId('chip-3')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Explore the Atlas' }).getAttribute('href')).toBe('#/atlas');
-    expect(screen.getByRole('link', { name: 'Run your own battery' }).getAttribute('href')).toBe('#/studio');
+    expect(screen.getByRole('link', { name: 'Explore nodes' }).getAttribute('href')).toBe('#/nodes');
+    expect(screen.getByRole('link', { name: 'Run your own battery' }).getAttribute('href')).toBe('#/battery');
   });
 });
 
 describe('the three figures are links to the tool that reproduces them', () => {
   it('West against Houston opens Studio at West with Houston in compare', () => {
     const href = figureLinks(M, INDEX).west!;
-    expect(href.startsWith('#/studio?')).toBe(true);
+    expect(href.startsWith('#/battery?')).toBe(true);
     const p = q(href);
     expect(p.get('loc')).toBe('HB_WEST');
     expect(p.get('dur')).toBe(String(dur));
@@ -103,7 +96,7 @@ describe('the three figures are links to the tool that reproduces them', () => {
 
   it('the best node opens that node on the Atlas', () => {
     const top = NODES.nodes.find((n) => n.rank === 1)!;
-    expect(figureLinks(M, INDEX).best).toBe(`#/atlas?loc=${top.code}`);
+    expect(figureLinks(M, INDEX).best).toBe(`#/nodes?loc=${top.code}`);
   });
 
   it('are the hrefs of the three figures on the page, and the numbers beside them did not change', () => {
@@ -128,7 +121,7 @@ describe('Pick a tool', () => {
     view();
     const section = screen.getByRole('heading', { name: 'Four tools, one battery' }).closest('section')!;
     const cards = within(section).getAllByRole('listitem');
-    expect(cards.map((c) => c.querySelector('h3')!.textContent)).toEqual(['Atlas', 'Studio', 'Day replay', 'Markets']);
+    expect(cards.map((c) => c.querySelector('h3')!.textContent)).toEqual(['Nodes', 'Battery', 'Day replay', 'Market']);
     expect(document.body.textContent).not.toContain('Four ways in');
     const links = toolLinks(M, INDEX);
     expect(within(cards[0]).getByRole('link').getAttribute('href')).toBe(links.atlas);
@@ -165,7 +158,7 @@ describe('Pick a tool', () => {
     const best = bestDayFor(WALK, M)!;
     const card = screen.getByTestId('tool-day-replay');
     const p = q(within(card).getByRole('link').getAttribute('href')!);
-    expect(within(card).getByRole('link').getAttribute('href')!.startsWith('#/studio/day?')).toBe(true);
+    expect(within(card).getByRole('link').getAttribute('href')!.startsWith('#/battery/day?')).toBe(true);
     expect(p.get('date')).toBe(best.date);
     expect(p.get('loc')).toBe('HB_HOUSTON');
   });
@@ -219,7 +212,7 @@ describe('Hub ranking', () => {
     const code = row.getAttribute('data-testid')!.slice(4);
     fireEvent.click(row.querySelector('td')!);
     const p = q(window.location.hash);
-    expect(window.location.hash.startsWith('#/studio?')).toBe(true);
+    expect(window.location.hash.startsWith('#/battery?')).toBe(true);
     expect(p.get('loc')).toBe(code);
     expect(p.get('strat')).toBe('da');
     expect(p.get('year')).toBe(String(year));
@@ -238,10 +231,10 @@ describe('what left Home', () => {
     for (const gone of ['What a schedule keeps', 'The gap that matters', 'Longer earns more per kW', 'Four ways in']) expect(document.body.textContent).not.toContain(gone);
   });
 
-  it('keeps the live strip, linked to Markets Today, and ends with the Book a call band', () => {
-    view(INDEX, { source: 'worker', state: STATE });
-    expect(screen.getByRole('heading', { name: 'Hub prices right now' })).toBeTruthy();
-    expect(document.querySelector('a[href="#/markets/today"]')).toBeTruthy();
+  it('has no live strip (the header ticker is the one live element) and ends with the Book a call band', () => {
+    view();
+    expect(screen.queryByRole('heading', { name: 'Hub prices right now' })).toBeNull();
+    expect(document.querySelector('a[href*="today"]')).toBeNull();
     const band = screen.getByTestId('book-band');
     expect(band.textContent).toContain('Working on a site in ERCOT? Talk it through.');
     expect(within(band).getByRole('link', { name: /Book a call/ }).getAttribute('target')).toBe('_blank');
@@ -253,18 +246,19 @@ describe('what left Home', () => {
 describe('the tour targets exist on Home', () => {
   it('the search box and both cards are on the page; the tabs are in the header', async () => {
     view();
-    for (const id of ['hero-search', 'card-studio', 'card-day']) expect(document.querySelector(`[data-tour="${id}"]`), id).toBeTruthy();
-    expect(TOUR_ANCHORS.filter((a) => a.startsWith('tab-'))).toEqual(['tab-atlas', 'tab-markets']);
+    // `home-range` is added by v7 Step 7 (top nodes); until then the tour's second step falls back to the Nodes tab.
+    expect(document.querySelector('[data-tour="hero-search"]')).toBeTruthy();
+    expect(TOUR_ANCHORS.filter((a) => a.startsWith('tab-'))).toEqual(['tab-nodes']);
   });
 });
 
 describe('a Studio link can name a section', () => {
   it('reads and removes the at parameter', () => {
-    expect(wantedSection('#/studio?loc=HB_WEST&at=plan')).toBe('plan');
-    expect(wantedSection('#/studio?loc=HB_WEST&at=nonsense')).toBeNull();
-    expect(wantedSection('#/studio')).toBeNull();
-    expect(withoutSection('#/studio?loc=HB_WEST&at=plan')).toBe('#/studio?loc=HB_WEST');
-    expect(withoutSection('#/studio?at=plan')).toBe('#/studio');
+    expect(wantedSection('#/battery?loc=HB_WEST&at=plan')).toBe('plan');
+    expect(wantedSection('#/battery?loc=HB_WEST&at=nonsense')).toBeNull();
+    expect(wantedSection('#/battery')).toBeNull();
+    expect(withoutSection('#/battery?loc=HB_WEST&at=plan')).toBe('#/battery?loc=HB_WEST');
+    expect(withoutSection('#/battery?at=plan')).toBe('#/battery');
   });
 });
 
@@ -272,7 +266,7 @@ describe('the site report next steps', () => {
   it('Prices here builds a Markets address at the node', async () => {
     const { pricesHere } = await import('../../v5/site/nextSteps');
     const p = q(pricesHere('ANSON1_ALL', { durationH: 2, year: 2025, mode: 'foresight' }));
-    expect(pricesHere('ANSON1_ALL', { durationH: 2, year: 2025, mode: 'foresight' }).startsWith('#/markets?')).toBe(true);
+    expect(pricesHere('ANSON1_ALL', { durationH: 2, year: 2025, mode: 'foresight' }).startsWith('#/market?')).toBe(true);
     expect(p.get('loc')).toBe('ANSON1_ALL');
     expect(p.get('year')).toBe('2025');
     expect(p.get('strat')).toBe('pf');

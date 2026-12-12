@@ -1,4 +1,4 @@
-// Studio > Day (#/studio/day): replay one day of the scenario. A year strip to pick the day, then the day's prices, what the
+// Studio > Day (#/battery/day): replay one day of the scenario. A year strip to pick the day, then the day's prices, what the
 // battery does and its state of charge on one time axis, with a cursor that plays across the day or follows a scrubber.
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Anchor, Button, SegmentedControl, Skeleton, Stack, Text, TextInput } from '@mantine/core';
@@ -22,11 +22,11 @@ const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'Abort
 
 type Loaded = { key: string; detail?: DayDetail; error?: string };
 
-/** `#/studio/day?<scenario>&date=...` for a day, from the address now. */
+/** `#/battery/day?<scenario>&date=...` for a day, from the address now. */
 function dayHash(date: string): string {
   const q = new URLSearchParams(scenarioQuery(hashQuery(window.location.hash)));
   q.set('date', date);
-  return `#/studio/day?${q}`;
+  return `#/battery/day?${q}`;
 }
 
 export default function DayPage() {
@@ -204,7 +204,7 @@ export default function DayPage() {
       )}
 
       <nav className={classes.links} aria-label="Related pages">
-        <Anchor component={ScenarioLink} page="studio">Open the year in Studio</Anchor>
+        <Anchor component={ScenarioLink} page="studio">Open the year in Battery</Anchor>
         <Anchor component={ScenarioLink} page="prices">Prices for this location</Anchor>
       </nav>
     </div>

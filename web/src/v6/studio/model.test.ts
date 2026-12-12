@@ -53,7 +53,7 @@ describe('year to date', () => {
 });
 
 describe('the address', () => {
-  const form = { ...FORM_DEFAULTS, location: 'KEECHI_U1', durationH: 1.5, degCost: 3 };
+  const form = { ...FORM_DEFAULTS, location: 'KEECHI_U1', durationH: 1.5, degCost: 3, startDate: '2025-01-01', endDate: '2025-12-31' };
 
   it('holds the whole scenario and reads back to the same inputs', () => {
     const cov = buildCoverage(BUILTIN, NODES);
@@ -73,7 +73,7 @@ describe('the address', () => {
 
   it('a day link carries the scenario and the date', () => {
     const h = dayHref(form, 'ws=70', '2025-07-14');
-    expect(h.startsWith('#/studio/day?')).toBe(true);
+    expect(h.startsWith('#/battery/day?')).toBe(true);
     const q = new URLSearchParams(h.split('?')[1]);
     expect(q.get('date')).toBe('2025-07-14');
     expect(q.get('loc')).toBe('KEECHI_U1');

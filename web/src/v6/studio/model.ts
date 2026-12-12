@@ -71,12 +71,12 @@ export function withExtras(current: string, whatIf: WhatIf, cmp: CompareEntry[])
   return q.toString();
 }
 
-/** `#/studio/day?<scenario>&date=2025-07-14`: where a day of the table or the calendar goes. */
+/** `#/battery/day?<scenario>&date=2025-07-14`: where a day of the table or the calendar goes. */
 export function dayHref(form: CustomForm, current: string, date: string): string {
   const q = new URLSearchParams(studioQuery(form, current));
   q.delete('date');
   q.set('date', date);
-  return `#/studio/day?${q}`;
+  return `#/battery/day?${q}`;
 }
 
 /* ------------------------------------------------------------------ section anchors */

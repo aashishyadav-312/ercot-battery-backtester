@@ -29,8 +29,8 @@ describe('year note', () => {
 
 describe('degradation note', () => {
   it('lists the precomputed costs', () => {
-    expect(degNote([0, 10])).toBe('Precomputed at $0 and $10/MWh. Any other cost: set it in Studio.');
-    expect(degNote([5])).toBe('Precomputed at $5/MWh. Any other cost: set it in Studio.');
+    expect(degNote([0, 10])).toBe('Precomputed at $0 and $10/MWh. Any other cost: set it in Battery.');
+    expect(degNote([5])).toBe('Precomputed at $5/MWh. Any other cost: set it in Battery.');
   });
 });
 

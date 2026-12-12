@@ -4,17 +4,20 @@ Written by V7 Step 0 from the code. Later steps read this instead of exploring.
 
 ## Routes (`web/src/shell/route.ts`, hash URLs `#/<tab>[/<view>]?<query>`)
 
-| Tab | Views (slug) | Page component |
-|---|---|---|
-| Home | Overview | `pages/Home.tsx` (`HomeV5.tsx` when V5 is on, which it is) |
-| Atlas | Map | `pages/Atlas.tsx` |
-| Studio | Battery, Day (`day`), Economics (`economics`) | `pages/Studio.tsx`, `v6/day/DayPage.tsx`, `pages/Economics.tsx` |
-| Markets | Prices, Trends (`trends`), Today (`today`) | `v6/markets/PricesPage.tsx`, `TrendsPage.tsx`, `pages/Live.tsx` |
-| Learn | Basics, Site guide (`site-guide`), Findings (`findings`), Method, Limits, Glossary, About (`about`) | `pages/Learn.tsx`, `Guide.tsx`, `Research.tsx`, `Method.tsx`, ... |
+Updated by Step 3. Five tabs. The page ids in code (`atlas`, `studio`, ...) are unchanged; only the tab ids and addresses changed.
 
-Not a tab view: the site report `#/site?...` (`v5/site/SiteReport.tsx`, cards in `v4/site/`). Old addresses are resolved in
-`route.ts` (`REPLACED`, `RESEARCH_VIEWS`, `RETIRED_VIEWS`, `LEARN_SECTION`, `TAB_ALIAS`, `VIEW_ALIAS`); the query is kept.
-`App.tsx` wires pages to routes (`PAGES`, `FLAT_HEADINGS`); lazy chunks for Live, SiteReport, Atlas, Studio.
+| Tab | Views (address) | Page id and component |
+|---|---|---|
+| Home | `#/home` | `home`: `pages/Home.tsx` |
+| Nodes | Map `#/nodes`, Report `#/nodes/report` | `atlas`: `pages/Atlas.tsx`; `report`: `v7/report/ReportPage.tsx` (placeholder until Step 5) |
+| Battery | Run `#/battery`, Day `#/battery/day`, Economics `#/battery/economics` | `studio`: `pages/Studio.tsx`; `day`: `v6/day/DayPage.tsx`; `economics`: `pages/Economics.tsx` |
+| Market | Prices `#/market`, Trends `#/market/trends` | `prices`: `v6/markets/PricesPage.tsx`; `trends`: `TrendsPage.tsx` |
+| Learn | Guide `#/learn`, Method `#/learn/method`, Glossary `#/learn/glossary` | `learn`: `pages/Guide.tsx` (ends with the Site guide and About sections from `pages/Learn.tsx`); `method`: `pages/Method.tsx` (ends with Limits); `glossary` |
+
+Sections are opened with `s=`: `#/learn?s=site-guide`, `#/learn?s=about`, `#/learn/method?s=limits`. Not a tab view: the site report `#/site?...`.
+Every older address (v6 and before) is resolved in `route.ts` (`REPLACED`, `RESEARCH_VIEWS`, `RETIRED_VIEWS`, `LEARN_SECTION`, `TAB_ALIAS`,
+`VIEW_ALIAS`); the query is kept. `route.test.ts` has one line per old address. Default year: `v7/config/latestYear.ts` (latest year in the node index).
+`App.tsx` wires pages to routes (`VIEWS`); `Report` is lazy.
 
 ## `web/src/v6` file map
 

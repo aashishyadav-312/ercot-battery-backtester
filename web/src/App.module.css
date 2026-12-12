@@ -22,3 +22,6 @@
   text-decoration: none;
 }
 .skip:focus { top: 12px; }
+
+/* "Data through" on pages that have no view bar (Home, the site report). */
+.through { display: flex; justify-content: flex-end; margin-bottom: 8px; }

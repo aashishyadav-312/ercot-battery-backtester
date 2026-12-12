@@ -116,7 +116,7 @@ export function defaultYear(coverage: DcCoverage[], loc: string): number | null 
 
 /** True for a Studio link that opens Data Center mode. */
 export function isDcHash(hash: string): boolean {
-  if (!/^#\/studio(\?|$)/.test(hash)) return false;
+  if (!/^#\/(battery|studio)(\?|$)/.test(hash)) return false;
   return new URLSearchParams(hash.split('?')[1] ?? '').get('mode') === 'dc';
 }
 
@@ -197,7 +197,7 @@ export function dcQuery(f: DcForm): string {
   return q.toString();
 }
 
-export const dcHash = (f: DcForm): string => `#/studio?${dcQuery(f)}`;
+export const dcHash = (f: DcForm): string => `#/battery?${dcQuery(f)}`;
 
 /**
  * Link from the Site Value card: the site, its nearest node and the card's year, duration and mode. The battery keeps the default
@@ -212,7 +212,7 @@ export function dcLinkFromSite(x: { loc: string; year: number; durationH: number
   q.set('lon', x.site.lon.toFixed(4));
   if (x.site.node) q.set('node', x.site.node);
   if (x.site.km != null) q.set('km', x.site.km.toFixed(1));
-  return `#/studio?${q}`;
+  return `#/battery?${q}`;
 }
 
 // ---------------------------------------------------------------- validation and engine inputs

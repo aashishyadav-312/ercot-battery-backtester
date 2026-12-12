@@ -17,7 +17,7 @@ export function yearNote(index: IndexRun[] | null, year: number): string | null 
 export function degNote(degs: readonly number[]): string {
   const list = degs.map((d) => `$${d}`);
   const costs = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');
-  return `Precomputed at ${costs}/MWh. Any other cost: set it in Studio.`;
+  return `Precomputed at ${costs}/MWh. Any other cost: set it in Battery.`;
 }
 
 /** One sentence under the Economics KPI row, from the computed result. */
