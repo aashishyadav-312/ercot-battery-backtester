@@ -62,11 +62,14 @@ export interface MonthRow {
  */
 export function monthRows(a: AssetFile): MonthRow[] {
   return a.months.map((m: AssetMonth) => {
+    // The file's energy and AS dollars cover the days with data; perKw and opportunity are scaled to the full month. Scale the bars the
+    // same way, so they add up to perKw.
+    const scale = m.daysCovered !== null && m.daysInMonth !== null && m.daysCovered > 0 && m.daysCovered < m.daysInMonth ? m.daysInMonth / m.daysCovered : 1;
     const energy = per(m.energy, a.mw);
     const as = per(m.as, a.mw);
     return {
-      month: m.month, energy, as,
-      total: m.perKw ?? (energy !== null || as !== null ? (energy ?? 0) + (as ?? 0) : per(m.total, a.mw)),
+      month: m.month, energy: energy === null ? null : energy * scale, as: as === null ? null : as * scale,
+      total: m.perKw ?? (energy !== null || as !== null ? ((energy ?? 0) + (as ?? 0)) * scale : per(m.total, a.mw) === null ? null : per(m.total, a.mw)! * scale),
       opportunity: m.opportunity, capture: m.capture, rank: m.rank, rankPrev: m.rankPrev,
       coverage: m.daysCovered !== null && m.daysInMonth ? Math.min(1, m.daysCovered / m.daysInMonth) : null,
     };
@@ -77,7 +80,7 @@ export function monthRows(a: AssetFile): MonthRow[] {
 export function coverageNote(row: MonthRow): string | null {
   if (row.coverage === null || row.coverage >= 1) return null;
   const pct = Math.round(row.coverage * 100);
-  return `${monthLabel(row.month)} has real-time data for ${pct}% of its days; ERCOT has not posted the rest, so that month's real-time energy is understated.`;
+  return `${monthLabel(row.month)} has real-time data for ${pct}% of its days; ERCOT has not posted the rest, so that month's real-time energy comes from the days that were, scaled up to a full month.`;
 }
 
 export interface Headline {

@@ -56,6 +56,12 @@ describe('monthly view', () => {
     expect(rows[5].energy).toBe(30);
     expect(rows[5].total).toBe(36);
   });
+  it('scales the bars of a partial month to the full month, so they add up to the file perKw', () => {
+    const partial = monthRows({ ...asset, months: [{ ...asset.months[0], daysCovered: 15, daysInMonth: 30, energy: 1_000_000, as: 200_000, perKw: 12 }] });
+    expect(partial[0].energy).toBe(20);
+    expect(partial[0].as).toBe(4);
+    expect(partial[0].total).toBe(12);
+  });
   it('flags a month with unposted days', () => {
     const partial = monthRows({ ...asset, months: [{ ...asset.months[0], daysCovered: 25, daysInMonth: 31 }] });
     expect(coverageNote(partial[0])).toContain('81%');

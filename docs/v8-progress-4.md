@@ -31,6 +31,7 @@ V8 Step 4 (asset page and actual vs optimal day), Dec 12, 2026. Branch `v8-4-ass
 ## Gaps and notes
 
 - The 22 battery nodes with no price file (Step 1 note) have no optimal day, so their replay says there are no prices for the day; the page itself works. Step 2 is expected to price them.
+- Partial months: bars are scaled by daysInMonth/daysCovered so they add up to the file perKw (Step 2 said perKw and opportunity are full-month, energy/as dollars cover the days with data). Rank, rankPrev and capture may be null (read as dashes).
 - Online date comes from `online` in the asset file; the page shows nothing if it is absent.
 - Checked on screen with a synthetic battery (HB_HOUSTON prices, made-up output): page and replay render, dashed lines line up. Not checked against real Step 2 files, because they did not exist yet.
 - Checks: `tsc` clean, full `npm test` 1,328 pass before the last chart tweak; the affected folders (v6/day, v8, copy, shell) pass after it.
