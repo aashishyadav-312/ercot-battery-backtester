@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import dataVersion from '../../data/data-version.json';
+import { DATA_URL } from '../../v7/data/live';
 import { PRICE_CACHE_SIZE, listLocations, loadPrices, priceFileUrl, resetPricesForTests, type NodesIndex } from '.';
 
 vi.mock('../../data/loader', () => ({
@@ -15,8 +16,10 @@ vi.mock('../../data/loader', () => ({
   }),
 }));
 
-const BASE = `${import.meta.env.BASE_URL}data/prices/`;
+const BASE = `${import.meta.env.BASE_URL}data/prices/`; // built-in files
 const V = dataVersion.version;
+const LIVE = `${DATA_URL}prices/nodes/`; // node files in the shared data
+const GENERATED = '2026-12-12';
 const NODES: NodesIndex = {
   format: 'EBP1',
   generated: '2025-12-31',
@@ -39,7 +42,8 @@ const PRICE_BYTES = readFileSync(new URL('../../../../results/prices/HB_HOUSTON_
 
 function stubFetch(nodes: NodesIndex | null) {
   const fetchMock = vi.fn(async (url: string) => {
-    if (url.startsWith(`${BASE}nodes/index.json`)) return nodes ? new Response(JSON.stringify(nodes)) : new Response('not found', { status: 404 });
+    if (url.startsWith(`${DATA_URL}meta.json`)) return new Response(JSON.stringify({ generated: GENERATED, through: { prices: '2026-12-05' } }));
+    if (url.startsWith(`${LIVE}index.json`)) return nodes ? new Response(JSON.stringify(nodes)) : new Response('not found', { status: 404 });
     if (url.endsWith('.ebp') || url.includes('.ebp?')) return new Response(PRICE_BYTES);
     return new Response('?', { status: 404 });
   });
@@ -80,7 +84,7 @@ describe('with node files', () => {
   it('prefers the built-in file, then the node file', async () => {
     stubFetch(NODES);
     expect(await priceFileUrl('HB_WEST', 2025)).toBe(`${BASE}HB_WEST_2025.ebp?v=${V}`);
-    expect(await priceFileUrl('ABC_RN', 2026)).toBe(`${BASE}nodes/2026/ABC_RN.ebp?v=${V}`);
+    expect(await priceFileUrl('ABC_RN', 2026)).toBe(`${LIVE}2026/ABC_RN.ebp?v=${GENERATED}`);
     expect(await priceFileUrl('ABC_RN', 2024)).toBeNull();
   });
 
@@ -89,7 +93,7 @@ describe('with node files', () => {
     const nodeIndexFetches = () => fetchMock.mock.calls.filter(([u]) => String(u).includes('nodes/index.json')).length;
     expect(await priceFileUrl('HB_WEST', 2025)).toBe(`${BASE}HB_WEST_2025.ebp?v=${V}`);
     expect(nodeIndexFetches()).toBe(0);
-    expect(await priceFileUrl('ABC_RN', 2025)).toBe(`${BASE}nodes/2025/ABC_RN.ebp?v=${V}`);
+    expect(await priceFileUrl('ABC_RN', 2025)).toBe(`${LIVE}2025/ABC_RN.ebp?v=${GENERATED}`);
     expect(nodeIndexFetches()).toBe(1);
   });
 });

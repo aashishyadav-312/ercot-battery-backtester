@@ -44,25 +44,24 @@ for (const f of readdirSync(prices).sort()) {
     n++;
   }
 }
-// Price files for every node (v6 Step 1). They live on the `data-prices` branch, checked out as .data-prices/ (for local dev:
-// `git worktree add .data-prices data-prices`). The folder is optional: when it is missing nothing is copied and the site offers
-// only the built-in locations. Only index.json and the stats files go into the data-version hash, so a new node file does not
-// change the URL of every other data file; the .ebp files themselves are fetched by year and location.
-const nodes = join(here, '..', '..', '.data-prices', 'nodes');
-let nodeBytes = 0;
-if (existsSync(join(nodes, 'index.json'))) {
-  const to = join(dst, 'prices', 'nodes');
-  mkdirSync(to, { recursive: true });
-  for (const e of readdirSync(nodes, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
-    if (e.isDirectory()) {
-      cpSync(join(nodes, e.name), join(to, e.name), { recursive: true });
-      for (const f of readdirSync(join(nodes, e.name))) nodeBytes += readFileSync(join(nodes, e.name, f)).length;
-    } else if (e.name === 'index.json' || /^stats_\d{4}\.json$/.test(e.name)) {
-      cpSync(join(nodes, e.name), join(to, e.name));
-      hash.update(`prices/nodes/${e.name}`).update(readFileSync(join(nodes, e.name)));
-      n++;
-    }
-  }
+// Shared data for v7 and later (branch `data-live`, checked out as .data-live/; for local dev:
+// `git worktree add .data-live data-live`). Copied to public/data/live/ so dev, tests and `vite preview` can read it from the
+// default data base. Production builds do not need it: the deploy sets VITE_DATA_URL to the site's /data/ folder, where one
+// copy serves every version. The folder is optional: when it is missing nothing is copied and the site offers only the
+// built-in locations. The files are not in the data-version hash: the app versions them with meta.json's `generated`.
+const live = join(here, '..', '..', '.data-live');
+let liveBytes = 0;
+if (existsSync(live)) {
+  const to = join(dst, 'live');
+  cpSync(live, to, {
+    recursive: true,
+    filter: (from) => {
+      const name = from.split(/[\\/]/).pop();
+      return name !== '.git' && name !== 'README.md';
+    },
+  });
+  const sum = (dir) => readdirSync(dir, { withFileTypes: true }).reduce((t, e) => t + (e.isDirectory() ? sum(join(dir, e.name)) : readFileSync(join(dir, e.name)).length), 0);
+  liveBytes = sum(to);
 }
 // V4 and V5 data (results/v4/**, results/v5/**, for example results/v4/geo and results/v4/stack). Copied as-is, hashed with the rest.
 function copyTree(from, to, root = 'v4/', rel = '') {
@@ -98,5 +97,5 @@ if (!existsSync(join(dst, 'v4', 'stack', 'index.json'))) {
 const version = hash.digest('hex').slice(0, 12);
 writeFileSync(join(here, '..', 'src', 'data', 'data-version.json'), JSON.stringify({ version }) + '\n');
 console.log(
-  `copied ${n} files from results/ to public/data/, ${(priceBytes / 1048576).toFixed(1)} MB of price files${nodeBytes ? `, ${(nodeBytes / 1048576).toFixed(1)} MB of node price files` : ''} (data version ${version})`,
+  `copied ${n} files from results/ to public/data/, ${(priceBytes / 1048576).toFixed(1)} MB of built-in price files${liveBytes ? `, ${(liveBytes / 1048576).toFixed(1)} MB of shared data` : ''} (data version ${version})`,
 );

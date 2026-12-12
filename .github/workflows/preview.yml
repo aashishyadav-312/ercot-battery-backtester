@@ -1,10 +1,10 @@
-name: Refresh the v6 preview
+name: Refresh the version previews
 
-# The /v6/ preview is built by deploy.yml on main (it checks out branch v6). A push to v6 re-runs that deploy so the
-# preview follows v6. The root site is rebuilt from main as before.
+# /v6/, /v7/ and later are built by deploy.yml on main (it checks out each branch vN). A push to a version branch re-runs
+# that deploy so the preview follows the branch. A step branch such as v7-3-shell does not match. The root site is rebuilt from main as before.
 on:
   push:
-    branches: [v6]
+    branches: ['v[0-9]+']
   workflow_dispatch:
 
 permissions:
