@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// v4 Step 9: the Revenue pill on Project economics (Energy | Full stack | Data Center site).
+// v4 Step 9: the Revenue pill on Project economics (Energy | Full stack).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,6 @@ import { fixtureFile } from '../v4/fixture';
 import type { StackMode } from '../v4/stack';
 import { DEFAULTS, compute } from '../data/economics';
 import { usd } from '../data/format';
-import { setDcCase } from '../v4/dc/dcCase';
 
 vi.mock('../v4/flag', () => ({ V4: true }));
 // v6 Step 9: the scenario comes from the address (ScenarioBar) and its revenue from v6/sizing/runs, mocked here with the same row.
@@ -48,7 +47,7 @@ beforeAll(() => {
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
   window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
 });
-beforeEach(() => { stackAvailable = true; setDcCase(null); window.history.replaceState(null, '', HASH); });
+beforeEach(() => { stackAvailable = true; window.history.replaceState(null, '', HASH); });
 afterEach(cleanup);
 
 describe('Revenue pill', () => {
@@ -107,54 +106,12 @@ describe('Revenue pill', () => {
   });
 });
 
-describe('Data Center site', () => {
-  it('is hidden when the user did not come from Data Center mode', async () => {
+describe('An old Data Center link', () => {
+  it('opens Energy: Data Center mode is gone, so the case in the link is ignored', async () => {
+    window.history.replaceState(null, '', `${HASH}&rev=dc&dc=88.5&dcd=4&tcos=12cp`);
     wrap();
-    await screen.findByLabelText('Full stack');
+    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(ENERGY), 0)}/kW`));
     expect(screen.queryByLabelText('Data Center site')).toBeNull();
-  });
-
-  it('uses the current Data Center case total and keeps it in the URL', async () => {
-    setDcCase({ perKwYr: 88.5, label: '50 MW / 100 MWh at Houston hub, 2025' });
-    wrap();
-    fireEvent.click(await screen.findByLabelText('Data Center site'));
-    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(88.5), 0)}/kW`));
-    expect(verdict()).toContain('Data Center site revenue');
-    expect(window.location.hash).toContain('rev=dc');
-    expect(window.location.hash).toContain('dc=88.5');
-    expect(screen.getByLabelText('Revenue source', { selector: 'section' }).textContent).toContain('50 MW / 100 MWh at Houston hub, 2025');
-  });
-
-  it('carries the case duration in the URL and costs the battery at it, with a one-line note', async () => {
-    setDcCase({ perKwYr: 88.5, label: '50 MW / 200 MWh at Houston hub, 2025', durationH: 4 });
-    wrap();
-    fireEvent.click(await screen.findByLabelText('Data Center site'));
-    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(88.5, 4), 0)}/kW`));
-    expect(npvAt(88.5, 4)).not.toBeCloseTo(npvAt(88.5, 2), 0); // the duration changes the answer
-    expect(window.location.hash).toContain('dcd=4');
-    const line = screen.getByLabelText('Revenue source', { selector: 'section' }).textContent!;
-    expect(line).toContain('battery duration is the case');
-    expect(line).toContain('4h'); // the scenario text shows the duration in use
-  });
-
-  it('opens from a link with the duration, and goes back to Energy when the duration is changed', async () => {
-    window.history.replaceState(null, '', `${HASH}&rev=dc&dc=88.5&dcd=4`);
-    const { rerender } = wrap();
-    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(88.5, 4), 0)}/kW`));
-    // The user picks another duration in the scenario bar, which writes the address.
-    window.history.replaceState(null, '', HASH.replace('dur=2', 'dur=1') + '&rev=dc&dc=88.5&dcd=4');
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
-    rerender(<MantineProvider><Economics /></MantineProvider>);
-    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(ENERGY, 1), 0)}/kW`)); // back on Energy, costed at the new 1 h
-    expect(window.location.hash).not.toContain('rev=dc');
-    expect(window.location.hash).not.toContain('dcd');
     expect((screen.getByLabelText('Energy') as HTMLInputElement).checked).toBe(true);
-  });
-
-  it('opens from a link that carries the case', async () => {
-    window.history.replaceState(null, '', `${HASH}&rev=dc&dc=61.25`);
-    wrap();
-    await waitFor(() => expect(verdict()).toContain(`NPV ${usd(npvAt(61.25), 0)}/kW`));
-    expect((screen.getByLabelText('Data Center site') as HTMLInputElement).checked).toBe(true);
   });
 });

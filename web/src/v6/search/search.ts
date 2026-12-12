@@ -68,6 +68,7 @@ interface PageEntry { page: RoutedPage; label: string; names: string[] }
 const ALIASES: Partial<Record<RoutedPage, string[]>> = {
   studio: ['studio', 'revenue', 'custom'], atlas: ['atlas', 'map', 'screener'], report: ['node report', 'site report'], prices: ['markets', 'live', 'today'], trends: ['research', 'findings'],
   learn: ['basics', 'site guide', 'about', 'author', 'contact', 'learn'], method: ['limits'], fleet: ['fleet scorecard', 'scorecard', 'batteries', 'operators'],
+  largeLoad: ['large load', 'data center', 'data centre', 'sizer', '4cp', 'curtailment', 'backup power'],
 };
 /** Every page a visitor can open, with the names they might type: its own label, its tab's, and a few old names. */
 export const PAGE_ENTRIES: PageEntry[] = TABS.flatMap((t) =>

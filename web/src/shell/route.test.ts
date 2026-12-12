@@ -35,7 +35,7 @@ describe('the table', () => {
       home: [['Overview', '']],
       nodes: [['Map', ''], ['Report', 'report']],
       fleet: [['Overview', ''], ['Asset', 'asset']],
-      battery: [['Run', ''], ['Day', 'day'], ['Economics', 'economics']],
+      battery: [['Run', ''], ['Day', 'day'], ['Economics', 'economics'], ['Large load', 'large-load']],
       market: [['Prices', ''], ['Trends', 'trends']],
       learn: [['Guide', ''], ['Method', 'method'], ['Glossary', 'glossary']],
     });
@@ -43,7 +43,7 @@ describe('the table', () => {
 
   it('gives each view the address the plan lists', () => {
     expect(PAGES.filter((p) => p !== 'site' && p !== 'watch').map((p) => `#/${pathOf(p)}`)).toEqual([
-      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/economics', '#/market', '#/market/trends',
+      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/economics', '#/battery/large-load', '#/market', '#/market/trends',
       '#/learn', '#/learn/method', '#/learn/glossary',
     ]);
     expect(tabPath('market')).toBe('market');
@@ -207,9 +207,15 @@ describe('new routes', () => {
     }
   });
 
-  it('keeps Data Center mode inside Battery', () => {
-    const r = resolveHash('#/battery?mode=dc&loc=HB_WEST');
-    expect([r.page, r.redirected, r.canonical]).toEqual(['studio', false, '#/battery?mode=dc&loc=HB_WEST']);
+  it('sends Data Center mode links to Battery > Large load and maps the names that still mean something', () => {
+    for (const start of ['#/battery', '#/studio']) {
+      const r = resolveHash(`${start}?mode=dc&loc=HB_WEST&year=2025&load=300&as=1&mw=50&mwh=100&strat=realistic&rate=17.14`);
+      expect([r.page, r.tab, r.redirected, r.canonical]).toEqual(['largeLoad', 'battery', true, '#/battery/large-load?loc=HB_WEST&year=2025&lmw=300&as=1']);
+    }
+    expect(resolveHash('#/battery?mode=dc').canonical).toBe('#/battery/large-load');
+    expect(resolveHash('#/battery/large-load?lmw=200&fmw=50')).toMatchObject({ page: 'largeLoad', redirected: false, canonical: '#/battery/large-load?lmw=200&fmw=50' });
+    // Battery without mode=dc is untouched.
+    expect(resolveHash('#/battery?mode=battery&loc=HB_WEST').page).toBe('studio');
   });
 
   it('builds a hash with the four selector values that resolves back to the same page', () => {

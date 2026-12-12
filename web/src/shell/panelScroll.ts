@@ -1,4 +1,4 @@
-// Sticky inputs panels (Studio, Data Center mode, Economics) scroll inside themselves. Browsers already bring a focused field into
+// Sticky inputs panels (Studio, Economics) scroll inside themselves. Browsers already bring a focused field into
 // view; this makes it explicit so an input in the hidden part of the panel is never left out of sight (tab, Shift+Tab, a label click).
 import type { FocusEvent } from 'react';
 

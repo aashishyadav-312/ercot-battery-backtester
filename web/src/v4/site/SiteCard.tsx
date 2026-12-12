@@ -3,7 +3,6 @@ import { downloadCsv, usd } from '../../data/format';
 import type { nearestNodes } from '../geo/nearest';
 import { StackNotes, FixtureBanner } from '../Parts';
 import { SitePrint } from './SitePrint';
-import { dcLinkFromSite } from '../dc/dcForm';
 import {
   resolveSettings, siteCsv, stripFor, studioHash, studioLocation, writeSiteToHash, upperBoundCaveat, type Point, type Settings, type SiteData,
 } from './siteValue';
@@ -133,14 +132,8 @@ export function SiteCard({ pin, near, counts, county, city, source, initial, onS
           <div className={classes.actions}>
             {studioLoc && <a className={classes.action} href={studioHash(studioLoc, settings)} data-testid="site-studio">Open in Battery</a>}
             {studioLoc && (
-              <a
-                className={classes.action} data-testid="site-dc"
-                href={dcLinkFromSite({
-                  loc: studioLoc, year: settings.year, durationH: settings.durationH, mode: settings.mode,
-                  site: { label: pin.label, lat: pin.lat, lon: pin.lon, node: nearList[0]?.code ?? null, km: nearList[0]?.km ?? null },
-                })}
-              >
-                Data Center mode
+              <a className={classes.action} data-testid="site-large-load" href={`#/battery/large-load?${new URLSearchParams({ loc: studioLoc, year: String(settings.year) })}`}>
+                Large load
               </a>
             )}
             {reportHref && <a className={classes.action} href={reportHref} data-testid="site-report-link">Open report</a>}

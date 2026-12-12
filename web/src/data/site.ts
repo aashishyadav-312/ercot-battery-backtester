@@ -4,7 +4,6 @@ import type { IndexRun } from './types';
 import { TERMS } from '../copy/terms';
 import dcRules from '../custom/config/datacenter_rules.json';
 import { v4ConfigTerms } from '../v4/glossary';
-import twelveRules from '../custom/config/twelvecp_rules.json';
 import v5Config from '../v5/config.json';
 import { v5Terms } from '../v5/glossary';
 import { V5 } from '../config/features';
@@ -56,7 +55,7 @@ for (const [id, key] of SHARED) GLOSSARY[id] = { ...GLOSSARY[id], term: TERMS[ke
 export function glossaryEntries(v5: boolean = V5): (GlossaryTerm & { id: string })[] {
   const short = new Map<string, string>(SHARED.map(([id, key]) => [id, TERMS[key].definition]));
   // V5 adds its terms to the page only; with V5 off the Glossary is the same as before.
-  const extra: Record<string, GlossaryTerm> = v5 ? v5Terms(twelveRules, dcRules, v5Config) : {};
+  const extra: Record<string, GlossaryTerm> = v5 ? v5Terms(dcRules, v5Config) : {};
   // V7 adds its terms in every build.
   return Object.entries({ ...GLOSSARY, ...extra, ...V7_TERMS })
     .filter(([id]) => !id.endsWith('_v4'))

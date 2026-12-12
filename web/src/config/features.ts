@@ -1,4 +1,4 @@
-// Feature flags. V4 (site intelligence: map context, Site Value card, revenue stack, Data Center mode) is on for everyone (V4_DEFAULT_ON).
+// Feature flags. V4 (site intelligence: map context, Site Value card, revenue stack, Large load rules) is on for everyone (V4_DEFAULT_ON).
 // Once it is on, ?v4=0 or VITE_V4=0 turns it off again (the unit tests run with VITE_V4=0, see vite.config.ts).
 
 /** The release switch. Step 8 flips this in its own final commit, so that commit can be reverted alone. */

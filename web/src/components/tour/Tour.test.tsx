@@ -24,7 +24,7 @@ beforeEach(() => {
   const btn = document.createElement('button');
   btn.textContent = 'Outside';
   document.body.append(hero, btn);
-  for (const t of ['nodes', 'fleet']) {
+  for (const t of ['nodes', 'fleet', 'battery']) {
     const a = document.createElement('a');
     a.setAttribute('data-tour', `tab-${t}`);
     document.body.append(a);
@@ -63,8 +63,8 @@ describe('tour rules', () => {
     set.mockRestore();
   });
 
-  it('copy: three steps with the exact titles, search first', () => {
-    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Search', 'Range', 'Watch']);
+  it('copy: four steps with the exact titles, search first', () => {
+    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Search', 'Range', 'Watch', 'Large load']);
     expect(PHONE_MAX).toBe(640);
   });
 
@@ -91,7 +91,7 @@ describe('Tour', () => {
     await mount();
     const d = screen.getByRole('dialog', { name: 'Search' });
     expect(d.getAttribute('aria-modal')).toBeNull();
-    expect(screen.getByText('1 of 3')).toBeTruthy();
+    expect(screen.getByText('1 of 4')).toBeTruthy();
     expect(document.activeElement).toBe(d);
     fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -128,13 +128,16 @@ describe('Tour', () => {
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     fireEvent.click(next(), { detail: 0 }); // a keyboard activation has detail 0
     expect(screen.getByRole('dialog', { name: 'Range' }).hasAttribute('data-animate')).toBe(false);
-    expect(screen.getByText('2 of 3')).toBeTruthy();
+    expect(screen.getByText('2 of 4')).toBeTruthy();
     // No `home-range` on the page: the step points at the Nodes tab instead of at nothing.
     expect(document.querySelector('[data-tour="tab-nodes"]')!.hasAttribute('data-tour-active')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }), { detail: 0 });
     expect(screen.getByRole('dialog', { name: 'Search' })).toBeTruthy();
     for (let i = 0; i < 2; i++) fireEvent.click(next(), { detail: 0 });
     expect(screen.getByRole('dialog', { name: 'Watch' })).toBeTruthy();
+    fireEvent.click(next(), { detail: 0 });
+    expect(screen.getByRole('dialog', { name: 'Large load' })).toBeTruthy();
+    expect(document.querySelector('[data-tour="tab-battery"]')!.hasAttribute('data-tour-active')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();

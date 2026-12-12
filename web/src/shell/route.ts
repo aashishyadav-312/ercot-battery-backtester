@@ -11,7 +11,7 @@ export type RoutedPage =
   | 'site' | 'watch' | 'home'
   | 'atlas' | 'report'
   | 'fleet' | 'fleetAsset'
-  | 'studio' | 'day' | 'economics'
+  | 'studio' | 'day' | 'economics' | 'largeLoad'
   | 'prices' | 'trends'
   | 'learn' | 'method' | 'glossary';
 /**
@@ -101,6 +101,7 @@ export const TABS: TabDef[] = [
       { page: 'studio', slug: '', label: 'Run' },
       { page: 'day', slug: 'day', label: 'Day' },
       { page: 'economics', slug: 'economics', label: 'Economics' },
+      { page: 'largeLoad', slug: 'large-load', label: 'Large load' },
     ],
   },
   {
@@ -205,8 +206,20 @@ export function resolveHash(hash: string): ResolvedRoute {
     dest = { page: 'home' };
     redirected = raw !== '';
   }
-  // `#/learn?s=glossary` (before Learn had sub-pages) opens that sub-page.
   const params = new URLSearchParams(q);
+  // V10: Data Center mode (`#/battery?mode=dc&load=100&loc=HB_WEST`, also `#/studio?mode=dc`) became Battery > Large load. The names that
+  // still mean something carry over (`load` is now `lmw`; `loc`, `year` and `as` keep their names). Battery size, load factor, strategy,
+  // 4CP rate, value of lost load and the rest were Data Center inputs that Large load works out itself, so they are dropped.
+  if (dest.page === 'studio' && tabId === 'battery' && params.get('mode') === 'dc') {
+    const mapped = new URLSearchParams();
+    for (const k of ['loc', 'year']) if (params.get(k)) mapped.set(k, params.get(k)!);
+    if (params.get('load')) mapped.set('lmw', params.get('load')!);
+    if (params.get('as') === '1' || params.get('as') === '0') mapped.set('as', params.get('as')!);
+    dest = { page: 'largeLoad' };
+    q = mapped.toString();
+    redirected = true;
+  }
+  // `#/learn?s=glossary` (before Learn had sub-pages) opens that sub-page.
   const asked = params.get('s');
   const moved = dest.page === 'learn' ? LEARN_SECTION[asked ?? ''] : undefined;
   if (moved) {

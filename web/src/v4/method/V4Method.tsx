@@ -1,4 +1,4 @@
-// Method page, v4 Step 8: the revenue stack (C) and Data Center mode (D). Loaded lazily by pages/Method.tsx, only with V4 on.
+// Method page, v4 Step 8: the revenue stack (C) and the 4CP and SB 6 rules the Large load page uses (D). Loaded lazily by pages/Method.tsx, only with V4 on.
 // Every rule, rate, date and result figure is read from a config or a result file; the sentences around them are the only copy.
 import { useEffect, useState } from 'react';
 import { Alert, Anchor, Badge, List, Paper, Stack, Table, Text, Title } from '@mantine/core';
@@ -9,7 +9,7 @@ import { loadAsRules, loadMethodFacts } from '../../data/loader';
 import { TERMS } from '../../copy/terms';
 import { AS_UPPER_BOUND_NOTE } from '../config';
 import {
-  asRulesAssumptions, coverageLines, dataCenterAssumptions, HEADROOM_LINES, parseMethodFacts, reserveDurations,
+  asRulesAssumptions, coverageLines, HEADROOM_LINES, parseMethodFacts, reserveDurations,
   type Assumption, type MethodFacts,
 } from './methodFacts';
 
@@ -71,7 +71,6 @@ export default function V4Method() {
   const asRules = rules as { rtcb_go_live?: { date?: string; source?: string }; price_basis?: { foresight?: string; realistic?: string; sources?: string[] }; description?: string } | null;
   const reserve = rules ? reserveDurations(rules) : [];
   const asItems = rules ? asRulesAssumptions(rules) : [];
-  const dcItems = dataCenterAssumptions(dcRules);
   const review = dcRules.fourCp.review;
   const goLive = asRules?.rtcb_go_live;
 
@@ -138,17 +137,16 @@ export default function V4Method() {
         )}
       </Section>
 
-      <Section title="Data Center mode">
+      <Section title="Large load">
         <Text size="sm">
-          Data Center mode values a battery next to a large load. It adds three things to the merchant result: ancillary services when a
-          stack exists for the settings, the transmission charge the battery avoids at the four coincident peaks (4CP), and cover for the load
-          while it is curtailed under Senate Bill 6 (SB 6). Without export, the battery can only discharge into the site’s own load.
+          The Large load page sizes a battery for a data center or other large load. Two Texas rules shape it: the transmission charge set from
+          the four coincident peaks (4CP), which a battery can lower, and Senate Bill 6 (SB 6), which covers large loads and their backup power.
+          Its own inputs, costs and assumptions, each with a source and date, are in the rules box on that page.
         </Text>
         <Sub title="4CP">
           <Text size="sm">{dcRules.fourCp.method.text} <Text span size="xs" c="dimmed">({dcRules.fourCp.method.citation}, <Anchor size="xs" href={dcRules.fourCp.method.source} {...ext}>source</Anchor>)</Text></Text>
           <Text size="sm">
-            Two strategies: <b>{TERMS.perfectForesight.label}</b> knows the peak intervals, and the realistic one discharges on days when the day’s
-            peak load is close to the month’s highest so far. The realistic one counts only the intervals it actually covered.
+            The page counts each 4CP interval the battery covers, and values the load it cut at the 4CP rate.
           </Text>
           <Paper withBorder p="md" data-testid="v4-4cp-review" style={{ borderInlineStartWidth: 4, borderInlineStartColor: 'var(--mantine-color-yellow-6)' }}>
             <Text size="sm" fw={600} mb={4}>4CP may change</Text>
@@ -169,9 +167,6 @@ export default function V4Method() {
             ))}
           </List>
           <Text size="xs" c="dimmed">Source: <Anchor size="xs" href={dcRules.sb6.ruleStatusSource} {...ext}>ERCOT status report</Anchor>.</Text>
-        </Sub>
-        <Sub title="Assumptions in Data Center mode">
-          <AssumptionList items={dcItems} intro="These defaults are labelled choices, not rules. Each can be changed in the Advanced inputs. They are read from the config file." />
         </Sub>
       </Section>
     </>
