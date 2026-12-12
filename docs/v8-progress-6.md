@@ -31,10 +31,9 @@ Branch `v8-6-links`, merged into `v8`. No change on `main`.
 
 `web/src/v8/links/fleetLinks.test.tsx` (8), one new ReportPage test, `tests/test_refresh_live.py` (+7). Web: 1,296 pass (1 skipped), `tsc` clean.
 
-## Open until Step 2 lands
+## Confirmed with Step 2
 
-- `build_fleet` flags are assumed to be `--month YYYY-MM --out <data-live dir>`; fleet row fields assumed `id, name, lat, lon, perKw,
-  capture` with `capture` a fraction. If Step 2 differs, `_build_month` (refresh_live) and `FleetAssetLite` (fleetLinks) are the two places to change.
-- A fresh container has no `data/raw` caches and the committed `results/v8/fleet/resource_map.json` is from Dec 2025 to Sep 2026.
-  A battery that appears in a later month is not in the map; Step 2's build should place it as unmatched (node from the DAM file)
-  rather than skip it, and the map should be rebuilt when the disclosure caches are all present.
+- `python -m scripts.build_fleet --month YYYY-MM [--out .data-live] [--no-meta]` (what `_build_month` calls). It sets `through.fleet` itself; the refresh sets it again (same value) and moves `generated`.
+- Rows: `id` = ERCOT settlement point, `name` = EIA unit name for matched ones (`matched: true`, with `lat`/`lon`). The join here is by name and position as planned; unmatched ERCOT-named batteries have no position and never show in a node report.
+- Months must be built oldest first (rank change reads the previous month's file); the refresh does that.
+- Open: a battery that first appears in a later month is not in the committed resource map. That is Step 2's build to handle (place it as unmatched); not checked here.

@@ -52,7 +52,8 @@ python -m scripts.refresh_live --fleet-only --max-minutes 9    # run again until
 
 1. Lists the months that are complete (SCED and DAM) and not in `fleet/index.json` (`--dry-run` stops here and prints them).
 2. For each, oldest first: fetches the SCED cache (about 2 min), the DAM cache (30 s), the real-time ancillary prices (about
-   1 min) into `data/raw/` if they are not there, then runs `python -m scripts.build_fleet --month YYYY-MM --out .data-live`.
+   1 min) into `data/raw/` if they are not there, then runs `python -m scripts.build_fleet --month YYYY-MM --out .data-live`
+   (about 3 minutes once the caches exist).
 3. After each month it checks that the build listed the month in `fleet/index.json` (it stops with an error if not), and at the
    end sets `meta.json` `through.fleet` to the last day of the newest month and moves `generated` (the `?v=` cache buster).
 
@@ -63,8 +64,9 @@ minutes by passing `--max-minutes 9` and, if a run is cut off by the tool, simpl
 `data/raw/` cache: the monthly run downloads only the new month. A full rebuild from December 2025 needs all ten caches (about
 35 minutes of downloads; the copies in the project files, `v8/disclosure/`, skip that).
 
-Opportunity needs the price files of the month's year on `data-live`, so run the price refresh first (the default order does).
-Nothing here edits `fleet/` by hand: a month's file is rewritten only by `build_fleet`, and `fleet/output/` keeps the latest
+`build_fleet` also needs the all-point real-time price cache for the month (`data/raw/RT15_ALLSP_<year>-<MM>`, the cache the price refresh makes;
+it downloads it itself if missing), and reads the previous month's `fleet/<prev>.json` from `.data-live` for rank change, so months
+are built oldest first (the step does). It does not read `prices/nodes/`. Nothing here edits `fleet/` by hand: a month's file is rewritten only by `build_fleet`, and `fleet/output/` keeps the latest
 three months (older output files are dropped from the build, not from git history).
 
 ## Follow-up commands (Step 2 onward)
