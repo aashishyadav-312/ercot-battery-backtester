@@ -42,7 +42,7 @@ separate 10-location site report, six Atlas metrics.
   Dec 10. Hubs now use the refreshed price files, so Home's West hub figure ($42.2/kW-yr) equals Battery's.
 - Counties for 253 more node reports (from the plant geocodes), so the report header and Home list name them.
 - Home scrolled sideways on a phone (the Top nodes table); fixed.
-- Method page has a Node reports section (premium, percentile, range, P90/P50/P10, stress rerun, batteries nearby).
+- Method: a Node reports part in the Technical notes (premium, percentile, range, P90/P50/P10, stress rerun, batteries nearby).
 - First load: the default year now comes from `meta.json`, so Home no longer downloads the 206 kB price index.
 - Removed unused code (Findings Markdown renderer, old site report next steps).
 

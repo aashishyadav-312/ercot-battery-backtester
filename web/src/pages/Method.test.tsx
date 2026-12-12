@@ -35,7 +35,7 @@ describe('Method', () => {
     const { container } = view();
     await screen.findByText('Reserve backing (hours)', undefined, { timeout: 2000 }).catch(() => {});
     const heads = [...container.querySelectorAll('section > h2')].map((h) => h.textContent).filter((h) => !V4_SECTIONS.includes(h ?? ''));
-    expect(heads).toEqual(['What the model does', 'Assumptions', 'Two strategies', 'What-ifs and ranges', 'Node reports', 'What it leaves out', 'Checked against real fleet revenue', 'Locations and data']);
+    expect(heads).toEqual(['What the model does', 'Assumptions', 'Two strategies', 'What-ifs and ranges', 'What it leaves out', 'Checked against real fleet revenue', 'Locations and data']);
     const details = container.querySelectorAll('details');
     expect(details).toHaveLength(1);
     expect(details[0].open).toBe(false);

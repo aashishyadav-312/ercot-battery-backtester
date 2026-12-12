@@ -137,14 +137,7 @@ export default function Method() {
         <Text size="sm">
           Battery can scale each day’s price spread, remove the best days or run your own prices. Economics can show the range
           across past years. Each one re-runs past prices and sits beside the unchanged result: a what-if, never a forecast.
-          The Technical notes give the exact rules.
-        </Text>
-      </Section>
-
-      <Section title="Node reports">
-        <Text size="sm">
-          Every node, hub and load zone has a report on {link('Nodes, Report', 'report')}: this model from 2022
-          to {meta?.through.nodeRuns ? fmtDate(meta.through.nodeRuns) : 'the latest prices'}, refreshed monthly. Technical notes explain each figure.
+          Each {link('node report', 'report')} adds a range built from past months. The Technical notes give the exact rules.
         </Text>
       </Section>
 
@@ -188,7 +181,7 @@ export default function Method() {
         <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 20, fontWeight: 600, letterSpacing: '-0.014em' }}>Technical notes<span aria-hidden="true">{notesOpen ? '−' : '+'}</span></summary>
         <Stack gap="lg" mt="sm">
           <Sub title="Node reports">
-            <Text size="sm">Prices are ERCOT’s public real-time (NP6-905-CD) and day-ahead (NP4-190-CD) settlement point prices, for every resource node, hub and load zone, refreshed once a month.</Text>
+            <Text size="sm">Every resource node, hub and load zone is run from January 2022 to {meta?.through.nodeRuns ? fmtDate(meta.through.nodeRuns) : 'the latest day with prices'}, at 1, 2 and 4 hours, with both strategies. Prices are ERCOT’s public real-time (NP6-905-CD) and day-ahead (NP4-190-CD) settlement point prices, refreshed once a month.</Text>
             <List size="sm" spacing={4}>
                   <List.Item><b>Complete month.</b> A month counts once at least {pct(COMPLETE_SHARE)} of its days were solved; other months are left blank.</List.Item>
                   <List.Item><b>{V7_TERMS.premium_over_hub.term}.</b> The node’s perfect-foresight revenue minus its hub’s, for the same month and battery length.</List.Item>
