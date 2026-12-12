@@ -19,7 +19,8 @@ runs/...                         V7: all-node results by year and duration
 reports/...                      V7: node report inputs
 assets/...                       V7: batteries operating and queued
 fleet/...                        V8: monthly fleet scorecard
-digest/...                       V9: weekly digest and feeds
+digest/<DATE>.json, latest.json     V9: weekly digest (DATE = the Monday after the week), index.json, feed.xml (Atom),
+                                 assets/<DATE>.json (batteries seen at that build, for the next diff)
 congestion/...                   V12
 track/...                        V13
 ```
