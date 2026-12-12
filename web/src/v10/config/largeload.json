@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "asOf": "2026-12-12",
+  "notes": "Rules, costs and defaults for the Large load sizer (v10). Every entry has a source and an asOf. asOf is the date of the source (publication, order or effective date); checked is the day a v10 session opened the page again. Entries marked assumption: true are not rules or published facts: they are labelled defaults, derived ranges or placeholders the visitor can change, and the page says 'assumption' beside them. Statute and 4CP text reuse web/src/custom/config/datacenter_rules.json (v4); a test pins the shared numbers to it.",
+  "frame": {
+    "honest": {
+      "text": "A battery bridges hours, not months. It can get a large load power sooner and ride it through curtailment, but trading earnings help rather than pay for it: the average ERCOT battery earned about {earnShare} of its installed cost a year in 2026.",
+      "tokens": ["earnShare"],
+      "source": "https://modoenergy.com/research/ercot-bess-battery-revenues-november-2026-benchmark-texas-arbitrage",
+      "asOf": "2026-12-04",
+      "checked": "2026-12-12"
+    },
+    "fleetRevenue": {
+      "valueUsdPerKwMonth": 2.15,
+      "text": "Settled fleet-average ERCOT battery revenue in September 2026 was $2.15/kW-month, about $26/kW-yr. The page computes earnShare = (value x 12) / (installed cost per kW at the same duration), shown as a range over the battery cost range, so the percentage is never typed in the UI.",
+      "source": "https://modoenergy.com/research/ercot-bess-battery-revenues-november-2026-benchmark-texas-arbitrage",
+      "asOf": "2026-12-04",
+      "checked": "2026-12-12"
+    }
+  },
+  "rules": {
+    "sb6Threshold": {
+      "valueMw": 75,
+      "text": "SB 6 large load standards apply to a new or expanded interconnection above 75 MW at a single site (PURA 37.0561). ERCOT's NPRR 1234 defines Large Load as 75 MW or more of aggregate peak demand at a site; its interconnection rules took effect 2025-12-15.",
+      "citation": "PURA 37.0561(a), (c); ERCOT NPRR 1234",
+      "sources": [
+        "https://capitol.texas.gov/tlodocs/89R/billtext/html/SB00006F.htm",
+        "https://www.ercot.com/mktrules/issues/NPRR1234"
+      ],
+      "asOf": "2025-12-15",
+      "checked": "2026-12-12"
+    },
+    "sb6Backup": {
+      "minShareOfDemand": 0.5,
+      "text": "Large loads must disclose on-site backup generation that cannot export to the grid and can serve at least 50% of on-site demand. In an energy emergency ERCOT may direct them to deploy that backup or curtail load. The proposed PUCT rules implementing this were still draft in March 2026.",
+      "citation": "PURA 37.0561(e)",
+      "sources": [
+        "https://www.foley.com/insights/publications/2026/03/public-utility-commission-of-texas-issues-proposed-rules-for-large-load-interconn/",
+        "https://capitol.texas.gov/tlodocs/89R/billtext/html/SB00006F.htm"
+      ],
+      "asOf": "2026-03-31",
+      "checked": "2026-12-12"
+    },
+    "ercotCurtailment": {
+      "text": "ERCOT may order a large load to curtail or deploy backup, before or during an energy emergency alert, after other market services are used. A transmission-voltage load interconnected after 2025-12-31 must have a utility protocol, with equipment installed, to curtail during firm load shed.",
+      "citation": "PURA 37.0561(e) and the curtailment protocol provision",
+      "sources": [
+        "https://capitol.texas.gov/tlodocs/89R/billtext/html/SB00006F.htm",
+        "https://www.foley.com/insights/publications/2026/03/public-utility-commission-of-texas-issues-proposed-rules-for-large-load-interconn/"
+      ],
+      "asOf": "2026-03-31",
+      "checked": "2026-12-12"
+    },
+    "pclr": {
+      "status": "proposed, draft language",
+      "text": "Provisional Controllable Load Resource (PCLR): part of the load is firm and the rest is flexible and dispatched by SCED, curtailable on an interim basis until transmission upgrades are built. Eligible for the energy market, not ancillary services, per draft language. Proposed to let large loads energize sooner.",
+      "source": "https://gridlab.org/wp-content/uploads/2026/07/GridLab_ERCOT-Large-Load-Interconnection-Pathways.pdf",
+      "asOf": "2026-07",
+      "checked": "2026-12-12"
+    },
+    "colocation": {
+      "status": "one approved case",
+      "text": "PUCT Docket 59220 (order 2026-07-24), the first SB 6 net-metering case: co-located data centers must fully curtail within 30 minutes of an ERCOT emergency instruction, without compensation, and are strictly prohibited from demand response, ancillary services, Emergency Response Service and load management programs. The curtailment obligation is not capped by the paired generator's size. This is one order for one site, so the page treats ancillary services as off by default.",
+      "source": "https://www.whitecase.com/insight-alert/puct-affirms-curtailment-authority-over-co-located-data-centers-first-net-metering",
+      "asOf": "2026-08-05",
+      "checked": "2026-12-12"
+    }
+  },
+  "costs": {
+    "battery": {
+      "lowUsdPerKwh": 200,
+      "highUsdPerKwh": 375,
+      "assumption": true,
+      "text": "Installed cost range for a utility-scale battery, derived not published for ERCOT. Low: Modo's global median for 4-hour projects (about $201/kWh). High: Modo's global 2-hour median (about $325/kWh) plus the 15% US premium Modo reports (about $374/kWh). BNEF's 2026 survey gives a global turnkey price of $109/kWh (China about $75/kWh, US roughly three times that), which excludes interconnection and development, so it is context, not the range. The mid point used by the verdict is the mean of low and high.",
+      "sources": [
+        "https://modoenergy.com/research/global-battery-capex-september-2026-research",
+        "https://about.bnef.com/insights/commodities/energy-storage-costs-2026/"
+      ],
+      "asOf": "2026-09-09",
+      "checked": "2026-12-12"
+    },
+    "generator": {
+      "capexLowUsdPerKw": 1150,
+      "capexHighUsdPerKw": 1450,
+      "heatRateLowBtuPerKwh": 8000,
+      "heatRateHighBtuPerKwh": 10000,
+      "fixedOmLowUsdPerMwYr": 10000,
+      "fixedOmHighUsdPerMwYr": 17000,
+      "variableOmLowUsdPerMwh": 3.5,
+      "variableOmHighUsdPerMwh": 5,
+      "assumption": true,
+      "text": "On-site gas generator stand-in: simple-cycle gas turbine turnkey cost, heat rate and O&M from a university guide that cites Lazard LCOE+ June 2025. Reciprocating engines (30-45% efficient) are common for data centers but the guide gives no cost for them, and the chapter itself is undated, so this is a labelled stand-in.",
+      "source": "https://uta.pressbooks.pub/poweringlargeloads/chapter/5-natural-gas-generators/",
+      "asOf": "2025-06",
+      "checked": "2026-12-12",
+      "crossCheck": {
+        "text": "Modo's illustrative all-in reciprocating gas-engine power price is $125/MWh against about $66/MWh grid power; use it to sanity-check the generator verdict, not as an input.",
+        "valueUsdPerMwh": 125,
+        "source": "https://modoenergy.com/research/en/us-data-center-onsite-gas-speed-to-power",
+        "asOf": "2026-09-10"
+      }
+    },
+    "gasPrice": {
+      "defaultUsdPerMmbtu": 4,
+      "assumption": true,
+      "text": "Fuel price for the generator option. EIA's Short-Term Energy Outlook gives a 2026 Henry Hub average of almost $4.00/MMBtu (up from $3.10 in 2025); no 2027 figure was confirmed. Enter your own delivered price.",
+      "source": "https://www.eia.gov/outlooks/steo/report/natgas.php",
+      "asOf": "2026-12",
+      "checked": "2026-12-12"
+    }
+  },
+  "fourCp": {
+    "ratePerKwPer4cp": {
+      "value": 17.14,
+      "unit": "$/kW per 4CP interval",
+      "assumption": true,
+      "text": "ERCOT-wide average transmission rate ($68.547301 per kW of average 4CP demand a year, the postage stamp rate, PUCT Docket 57491) divided by 4. A site's own TDSP rate differs. Same value as v4 Data Center mode (web/src/custom/config/datacenter_rules.json), which a test pins. 4CP is under review: SB 6 Section 6 requires the PUCT to review the method by 2026-12-31 and a 12CP replacement is proposed (Project 58000).",
+      "source": "https://interchange.puc.texas.gov/Documents/57491_58_1505349.PDF",
+      "asOf": "2025-06-05",
+      "checked": "2026-12-12"
+    }
+  },
+  "curtailmentProxy": {
+    "defaultTopHours": 177,
+    "mergeGapHours": 1,
+    "assumption": true,
+    "text": "Public data does not say when ERCOT would curtail a flexible load at a node. Proxy: an interval is curtailed when the real-time price at the node's load zone is at or above the trigger; the default trigger is the top 177 hours of the year. 177 hours is the Duke study's expected annual curtailment at a 0.5% energy cut across all areas studied, not an ERCOT figure (ERCOT could add about 10 GW at that rate).",
+    "source": "https://www.utilitydive.com/news/us-grid-headroom-flexible-load-data-center-ai-ev-duke-report/739767/",
+    "asOf": "2025-02-11",
+    "checked": "2026-12-12"
+  },
+  "inputs": {
+    "assumption": true,
+    "text": "Defaults and bounds for the page inputs. They are starting points for a worked example, not facts about any site. Value of earlier power has no public source: enter your own.",
+    "source": "https://github.com/aashishyadav-312/ercot-battery-backtester/blob/v10/docs/PLAN_V10.md",
+    "asOf": "2026-12-12",
+    "fields": {
+      "lmw": { "label": "Load (MW)", "default": 100, "min": 1, "max": 10000, "step": 1 },
+      "fmw": { "label": "Firm grid (MW)", "default": 25, "min": 0, "max": 10000, "step": 1, "note": "must be at most the load" },
+      "bh": { "label": "Backup hours required", "default": 4, "min": 0, "max": 48, "step": 0.5 },
+      "bs": { "label": "Backup share of load", "default": 0.5, "min": 0, "max": 1, "step": 0.05, "note": "SB 6 backup disclosure floor" },
+      "cov": { "label": "Share of events to cover", "default": 0.95, "min": 0.5, "max": 1, "step": 0.01 },
+      "trig": { "label": "Curtailment trigger", "defaultMode": "topHours", "defaultTopHours": 177, "minTopHours": 1, "maxTopHours": 2000, "minUsdPerMwh": 50, "maxUsdPerMwh": 10000 },
+      "rf": { "label": "Reserve floor (%)", "default": 25, "options": [0, 25, 50, 75, 100] },
+      "as": { "label": "Ancillary services allowed", "default": false },
+      "vom": { "label": "Value of earlier power ($/MW-month)", "default": 100000, "min": 0, "max": 5000000, "step": 5000 },
+      "wait": { "label": "Months until firm grid", "default": 24, "min": 0, "max": 120, "step": 1 }
+    }
+  }
+}
