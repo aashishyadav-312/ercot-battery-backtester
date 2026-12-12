@@ -25,7 +25,7 @@ import { DURATIONS, EVENTS, METHOD_HASH, NODE_PRICES_FROM_NOTE, PRINT_NOTE, PRIN
 import { CSV_COLUMNS, reportCsvRows } from './csv';
 import { useGeo, useReport, useReportIndex, useReportParams } from './hooks';
 import { allPctYears, isNode, monthLabel, pctYears, premiumStats, signedUsd, yearTag, type ReportFile } from './model';
-import { reportHash } from './params';
+import { reportHash, type ReportParams } from './params';
 import { buildVerdict } from './verdict';
 import classes from './Report.module.css';
 
@@ -57,7 +57,7 @@ export default function ReportPage() {
       {!code && <Choose />}
       {code && state.status === 'loading' && <p className={classes.status} aria-busy="true" data-testid="report-loading">Loading the report for {code}…</p>}
       {code && state.status === 'missing' && <Missing code={code} dur={params.rd} reason={state.reason} />}
-      {ready && <Report report={ready} dur={params.rd} />}
+      {ready && <Report report={ready} dur={params.rd} near={params.near} />}
     </div>
   );
 }
@@ -104,7 +104,7 @@ function Missing({ code, dur, reason }: { code: string; dur: Dur; reason: string
 
 // ------------------------------------------------------------------ the report
 
-function Report({ report, dur }: { report: ReportFile; dur: Dur }) {
+function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; near: ReportParams['near'] }) {
   const d = String(dur);
   const node = isNode(report);
   const hasSite = node && report.lat !== null && report.lon !== null;
@@ -169,7 +169,7 @@ function Report({ report, dur }: { report: ReportFile; dur: Dur }) {
 
   const scenario = { location: report.code, duration: dur, year: yearForLinks, deg: 10 };
   const hubName = report.hub && report.hub !== report.code ? report.hub : 'the hub';
-  const shareHash = reportHash({ loc: report.code, rd: dur });
+  const shareHash = reportHash({ loc: report.code, rd: dur, near: place });
 
   return (
     <>
@@ -178,6 +178,7 @@ function Report({ report, dur }: { report: ReportFile; dur: Dur }) {
         <div className={classes.headTop}>
           <p className={classes.eyebrow}>Nodes · Report · {dur}-hour battery{pctYear !== undefined ? ` · ${tag(pctYear)}` : ''}</p>
         </div>
+        {place && <p className={classes.nearNote} data-testid="report-near">Nearest node to {place.place}, {Number(place.miles.toFixed(1)).toLocaleString('en-US')} {place.miles === 1 ? 'mile' : 'miles'} away.</p>}
         <Title order={1} className={classes.title} data-testid="report-title">{report.code}</Title>
         <p className={classes.meta} data-testid="report-meta">{meta}</p>
         <div className={`${classes.picker} ${classes.noPrint}`}>
@@ -212,7 +213,7 @@ function Report({ report, dur }: { report: ReportFile; dur: Dur }) {
           </div>
           <div role="group" aria-label="Battery length" className={`${classes.group} ${classes.noPrint}`}>
             {DURATIONS.map((x) => (
-              <button key={x} type="button" className={classes.pill} aria-pressed={x === dur} onClick={() => go(reportHash({ loc: report.code, rd: x }))}>{x} h</button>
+              <button key={x} type="button" className={classes.pill} aria-pressed={x === dur} onClick={() => go(reportHash({ loc: report.code, rd: x, near: place }))}>{x} h</button>
             ))}
           </div>
         </div>

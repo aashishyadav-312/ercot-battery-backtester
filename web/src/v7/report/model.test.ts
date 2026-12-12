@@ -5,9 +5,9 @@ import { readReportParams, reportHash } from './params';
 
 describe('address', () => {
   it('reads loc, rd and rs, with defaults for odd values', () => {
-    expect(readReportParams('#/nodes/report?loc=OECCS_1&rd=4&rs=20')).toEqual({ loc: 'OECCS_1', rd: 4, rs: 20 });
-    expect(readReportParams('#/nodes/report?loc=X&rd=3&rs=15')).toEqual({ loc: 'X', rd: 2, rs: 0 });
-    expect(readReportParams('#/nodes/report')).toEqual({ loc: null, rd: 2, rs: 0 });
+    expect(readReportParams('#/nodes/report?loc=OECCS_1&rd=4&rs=20')).toEqual({ loc: 'OECCS_1', rd: 4, rs: 20, near: null });
+    expect(readReportParams('#/nodes/report?loc=X&rd=3&rs=15')).toEqual({ loc: 'X', rd: 2, rs: 0, near: null });
+    expect(readReportParams('#/nodes/report')).toEqual({ loc: null, rd: 2, rs: 0, near: null });
   });
   it('rd and rs round-trip through the hash; rs 0 is left out', () => {
     for (const rd of [1, 2, 4] as const) expect(readReportParams(reportHash({ loc: 'A_B', rd })).rd).toBe(rd);
