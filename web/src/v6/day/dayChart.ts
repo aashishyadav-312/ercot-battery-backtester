@@ -4,6 +4,10 @@ import { axisBase, tooltipBase, type ChartTheme } from '../../components/Chart';
 import { fade } from '../../theme/chartColors';
 import { clock, type DayView } from './dayModel';
 
+/** What the battery really did that day (V8 asset replay), on the same intervals as the view. Gaps are null. */
+export interface ActualLine { netMw: (number | null)[]; socMwh: (number | null)[] }
+const peak = (xs: (number | null)[], floor: number) => xs.reduce<number>((m, x) => (x !== null && Math.abs(x) > m ? Math.abs(x) : m), floor);
+
 const LEFT = 58;
 const RIGHT = 16;
 /** Top and height of the three panels, px. */
@@ -17,7 +21,10 @@ export const DAY_CHART_HEIGHT = 612;
 const sign = (v: number) => (v < 0 ? '−' : '');
 const money = (v: number | null) => (v == null ? 'n/a' : `${sign(v)}$${Math.abs(v).toFixed(2)}`);
 
-export function dayChartOption(t: ChartTheme, v: DayView, powerMw: number, energyMwh: number, cursor: number | null): EChartsCoreOption {
+export function dayChartOption(t: ChartTheme, v: DayView, powerMw: number, energyMwh: number, cursor: number | null, actual: ActualLine | null = null): EChartsCoreOption {
+  // The axes grow to hold the telemetry, which can run a little past the rated size.
+  const mwMax = actual ? peak(actual.netMw, powerMw) : powerMw;
+  const mwhMax = actual ? peak(actual.socMwh, energyMwh) : energyMwh;
   const labels = v.t.map(clock);
   const base = axisBase(t);
   const mark = (name: string) => cursor == null ? undefined : ({
@@ -36,13 +43,13 @@ export function dayChartOption(t: ChartTheme, v: DayView, powerMw: number, energ
   return {
     aria: { enabled: true },
     title: [title('Prices, $/MWh', 0), title('Battery power, MW', 1), title('State of charge, MWh', 2)],
-    legend: { top: 0, left: 0, icon: 'roundRect', itemWidth: 14, itemHeight: 3, itemGap: 14, textStyle: { color: t.muted, fontSize: 11 }, data: ['Real-time', 'Day-ahead', 'Charging', 'Discharging'] },
+    legend: { top: 0, left: 0, icon: 'roundRect', itemWidth: 14, itemHeight: 3, itemGap: 14, textStyle: { color: t.muted, fontSize: 11 }, data: ['Real-time', 'Day-ahead', 'Charging', 'Discharging', ...(actual ? ['Actual output', 'Actual charge'] : [])] },
     grid: PANELS.map((p) => ({ left: LEFT, right: RIGHT, top: p.top, height: p.height })),
     xAxis: [xAxis(0), xAxis(1), xAxis(2)],
     yAxis: [
       yAxis(0, '', { scale: true }),
-      yAxis(1, '', { min: -powerMw, max: powerMw, splitNumber: 2 }),
-      yAxis(2, '', { min: 0, max: energyMwh, splitNumber: 2 }),
+      yAxis(1, '', { min: -mwMax, max: mwMax, splitNumber: 2 }),
+      yAxis(2, '', { min: 0, max: mwhMax, splitNumber: 2 }),
     ],
     axisPointer: { link: [{ xAxisIndex: 'all' }], lineStyle: { color: t.axis } },
     tooltip: {
@@ -57,6 +64,7 @@ export function dayChartOption(t: ChartTheme, v: DayView, powerMw: number, energ
           `Day-ahead ${money(v.da[i])}`,
           v.chargeMw[i] > 0 ? `Charging ${v.chargeMw[i].toFixed(1)} MW` : v.dischargeMw[i] > 0 ? `Discharging ${v.dischargeMw[i].toFixed(1)} MW` : 'Idle',
           `Charge ${v.socMwh[i].toFixed(1)} MWh`,
+          ...(actual ? [`Actual ${actual.netMw[i] == null ? 'n/a' : `${actual.netMw[i]!.toFixed(1)} MW`}, charge ${actual.socMwh[i] == null ? 'n/a' : `${actual.socMwh[i]!.toFixed(1)} MWh`}`] : []),
         ];
         return rows.join('<br/>');
       },
@@ -75,11 +83,19 @@ export function dayChartOption(t: ChartTheme, v: DayView, powerMw: number, energ
         markLine: mark('battery'),
       },
       { name: 'Discharging', type: 'bar', stack: 'mw', xAxisIndex: 1, yAxisIndex: 1, data: v.dischargeMw, itemStyle: { color: t.discharge } },
+      ...(actual ? [{
+        name: 'Actual output', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: actual.netMw, symbol: 'none', connectNulls: false, z: 5,
+        lineStyle: { color: t.text, width: 1.5, type: 'dashed' as const }, itemStyle: { color: t.text },
+      }] : []),
       {
         name: 'State of charge', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: v.socMwh, symbol: 'none', lineStyle: { color: t.violet, width: 2 }, itemStyle: { color: t.violet },
         areaStyle: { color: fade(t.violet, 0.3) },
         markLine: mark('soc'),
       },
+      ...(actual ? [{
+        name: 'Actual charge', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: actual.socMwh, symbol: 'none', connectNulls: false, z: 5,
+        lineStyle: { color: t.text, width: 1.5, type: 'dashed' as const }, itemStyle: { color: t.text },
+      }] : []),
     ],
   };
 }
