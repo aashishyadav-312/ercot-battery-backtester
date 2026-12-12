@@ -287,5 +287,4 @@
 .thin { margin-top: 12px; }
 .thin .track { height: 4px; margin-top: 0; }
 .thin .small { margin-top: 6px; }
-.exampleChip { flex: 1 1 100%; min-width: 0; height: auto; min-height: var(--tap, 44px); padding-block: 8px; text-align: left; white-space: normal; line-height: 1.3; }
 .inputs a, .resultSection .table a, .resultSection .small a { color: var(--amber-text); text-decoration: underline; text-underline-offset: 2px; }

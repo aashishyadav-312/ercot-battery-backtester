@@ -1,11 +1,8 @@
-// Studio, any node, live (PLAN_V6 Step 4). Pure functions: price coverage for every location, the address, the three example
-// chips, the section anchors, the calendar chart's cells and the headline sentence. The page (StudioView.tsx) only draws them.
+// Studio, any node, live (PLAN_V6 Step 4). Pure functions: price coverage for every location, the address, the section anchors, the calendar chart's cells and the headline sentence. The page (StudioView.tsx) only draws them.
 import type { PriceIndex } from '../../data/loader';
 import { heroFor, type Hero } from '../../data/hero';
-import { yearRange } from '../../data/studio';
-import { locName } from '../../data/site';
-import type { IndexRun, NodesFile, Run } from '../../data/types';
-import { PRECOMPUTED, formQuery, type Coverage, type CustomForm } from '../../custom/params';
+import type { Run } from '../../data/types';
+import { formQuery, type Coverage, type CustomForm } from '../../custom/params';
 import type { NodesIndex } from '../prices';
 import { liveReachesFurther } from '../prices/reach';
 import { compareQuery, scenarioQuery, type CompareEntry } from '../scenario/scenario';
@@ -95,58 +92,6 @@ export const SECTIONS = [
   { id: 'stack', label: 'Stack' },
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]['id'];
-
-/* ------------------------------------------------------------------ try one */
-
-export interface Example {
-  id: 'hub' | 'node' | 'quick';
-  label: string;
-  patch: Partial<CustomForm>;
-}
-
-const wholeYear = (location: string, year: number, index: IndexRun[], coverage: Coverage[]) => yearRange(location, year, index, coverage) ?? {};
-
-/** A full-year precomputed run is one that is not annualized. */
-function latestFullYear(index: IndexRun[]): number | null {
-  const years = index.filter((r) => !r.annualized).map((r) => r.year);
-  return years.length ? Math.max(...years) : null;
-}
-
-/**
- * Three chips that set the scenario, labelled from data: the best hub of the latest full year at four hours, the top node of the
- * latest all-node file, and the current location at one hour with no degradation cost. A chip that has no data behind it is left out.
- */
-export function exampleChips(index: IndexRun[], coverage: Coverage[], allNodes: NodesFile | null, form: CustomForm): Example[] {
-  const out: Example[] = [];
-  const year = latestFullYear(index);
-  const four = PRECOMPUTED.durations[PRECOMPUTED.durations.length - 1];
-  const deg = PRECOMPUTED.degs[PRECOMPUTED.degs.length - 1];
-  if (year != null) {
-    const hubs = index.filter((r) => r.year === year && r.location_type === 'hub' && r.duration_h === four && r.deg_cost_per_mwh === deg && !r.annualized);
-    const best = hubs.sort((a, b) => b.revenue_per_kw_year - a.revenue_per_kw_year)[0];
-    if (best) {
-      out.push({
-        id: 'hub', label: `Best hub of ${year}: ${locName(best.location)}, ${four} hours`,
-        patch: { location: best.location, durationH: four, degCost: deg, rtePct: PRECOMPUTED.rtePct, socPct: PRECOMPUTED.socPct, ...wholeYear(best.location, year, index, coverage) },
-      });
-    }
-  }
-  if (allNodes) {
-    const y = allNodes.meta.year;
-    const top = [...allNodes.nodes].sort((a, b) => a.rank - b.rank).find((n) => coverage.some((c) => c.location === n.code && c.year === y));
-    if (top) {
-      out.push({
-        id: 'node', label: `Top node of ${y}: ${top.code}, ${allNodes.meta.duration_h} hours`,
-        patch: {
-          location: top.code, durationH: allNodes.meta.duration_h, degCost: allNodes.meta.deg_cost_per_mwh, rtePct: allNodes.meta.rte * 100,
-          socPct: PRECOMPUTED.socPct, ...wholeYear(top.code, y, index, coverage),
-        },
-      });
-    }
-  }
-  out.push({ id: 'quick', label: `${locName(form.location)} at 1 hour, no degradation cost`, patch: { durationH: 1, degCost: 0 } });
-  return out;
-}
 
 /* ------------------------------------------------------------------ headline */
 

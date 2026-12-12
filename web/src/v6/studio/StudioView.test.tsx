@@ -9,7 +9,7 @@ import { buildCoverage } from './model';
 import { MONTHS, num, usd } from '../../data/format';
 import { money } from '../../data/studio';
 import type { PriceIndex } from '../../data/loader';
-import type { IndexRun, NodeSelection, NodesFile, Run } from '../../data/types';
+import type { IndexRun, NodeSelection, Run } from '../../data/types';
 import { parseForm } from '../../custom/params';
 import { retiredIn } from '../../copy/retired';
 import type { RunState } from '../solve';
@@ -58,7 +58,6 @@ const RESULTS = resolve(process.cwd(), '../results');
 const read = <T,>(f: string): T => JSON.parse(readFileSync(resolve(RESULTS, f), 'utf8'));
 const INDEX = read<{ runs: IndexRun[] }>('index.json').runs;
 const NODES = read<NodeSelection>('node_selection.json');
-const ALL_NODES = read<NodesFile>('nodes_2025_2h.json');
 const COVERAGE = buildCoverage(read<PriceIndex>('prices/index.json'), {
   format: 'EBP1', generated: '2026-12-01',
   years: { '2025': { through: '2025-12-31', count: 1, bytes: 1, locations: [{ code: 'KEECHI_U1', kind: 'node', zone: 'LZ_SOUTH', bytes: 1 }] } },
@@ -71,8 +70,7 @@ const RUN = read<Run>(PRESET.file);
 function view(hash = '#/battery?year=2025') {
   history.replaceState(null, '', hash);
   const loadRun = vi.fn(async (f: string) => read<Run>(f));
-  const loadAllNodes = vi.fn(async () => ALL_NODES);
-  render(<MantineProvider env="test"><StudioView index={INDEX} nodes={NODES} coverage={COVERAGE} loadRun={loadRun} loadAllNodes={loadAllNodes} /></MantineProvider>);
+  render(<MantineProvider env="test"><StudioView index={INDEX} nodes={NODES} coverage={COVERAGE} loadRun={loadRun} /></MantineProvider>);
   return { loadRun };
 }
 const text = (id: string) => screen.getByTestId(id).textContent;
@@ -125,7 +123,7 @@ describe('a location without a preset runs on the pool', () => {
     view();
     await waitFor(() => screen.getByTestId('total-pf'));
     state.current = { status: 'loading', progress: 0.1 };
-    fireEvent.click(screen.getByTestId('example-quick')); // 1 hour, no degradation cost: not a preset at 2025... it is a different run
+    fireEvent.click(screen.getByTestId('dur-1')); // 1 hour is not a precomputed length at this location, so it is a different run
     fireEvent.change(input('rte'), { target: { value: '90' } });
     await waitFor(() => expect(screen.getByTestId('results').hasAttribute('data-stale')).toBe(true));
     expect(screen.getByTestId('total-pf')).toBeTruthy();
@@ -203,16 +201,6 @@ describe('inputs', () => {
     view('#/battery?loc=KEECHI_U1&year=2025');
     const years = within(screen.getByRole('group', { name: 'Year' })).getAllByRole('button').map((b) => b.textContent);
     expect(years).toEqual(['2025']);
-  });
-
-  it('three example chips built from data set the scenario', async () => {
-    view();
-    await waitFor(() => screen.getByTestId('example-node'));
-    expect(screen.getByTestId('example-hub').textContent).toMatch(/^Best hub of 20\d\d: .+, 4 hours$/);
-    fireEvent.click(screen.getByTestId('example-quick'));
-    expect(query().get('dur')).toBe('1');
-    expect(query().get('deg')).toBe('0');
-    expect(input('duration').value).toContain('1');
   });
 
   it('the address always holds the full scenario, and reloading reproduces the page', async () => {

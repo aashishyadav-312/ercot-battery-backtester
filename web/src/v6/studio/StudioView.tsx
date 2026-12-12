@@ -3,10 +3,10 @@
 // and the last result stays on screen, dimmed; the first run fills the charts in as months finish.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { fmtDate, num, usd } from '../../data/format';
-import { loadNodes, loadRun as loadRunFile } from '../../data/loader';
+import { loadRun as loadRunFile } from '../../data/loader';
 import { locFull } from '../../data/site';
 import { applyPatch, initialForm, presetFor, resultKey, scaleRun } from '../../data/studio';
-import type { IndexRun, NodesFile, Run } from '../../data/types';
+import type { IndexRun, Run } from '../../data/types';
 import { FORM_DEFAULTS, toParams, type Coverage, type CustomForm } from '../../custom/params';
 import { useRun, type CustomRunResult, type WhatIf } from '../solve';
 import { NO_WHATIF, isBaseWhatIf, parseWhatIf } from '../solve/whatif';
@@ -21,7 +21,7 @@ import mine from '../whatif/WhatIf.module.css';
 import { useSectionJump } from '../home/sectionJump';
 import { Inputs } from './Inputs';
 import { Results } from './Sections';
-import { SECTIONS, exampleChips, studioQuery, withExtras } from './model';
+import { SECTIONS, studioQuery, withExtras } from './model';
 import type { NodeSelection } from '../../data/types';
 import classes from '../../pages/Studio.module.css';
 
@@ -55,11 +55,9 @@ interface Props {
   /** Shown above the page title (the V4 mode switch). */
   top?: ReactNode;
   loadRun?: (file: string) => Promise<Run>;
-  /** The latest all-node file, for the "top node" example. */
-  loadAllNodes?: () => Promise<NodesFile>;
 }
 
-export function StudioView({ index, coverage: builtCoverage, top, loadRun = loadRunFile, loadAllNodes = loadNodes }: Props) {
+export function StudioView({ index, coverage: builtCoverage, top, loadRun = loadRunFile }: Props) {
   // My prices, once uploaded, are one more location with one year of prices. `ownRev` re-reads them when they change.
   const [ownRev, setOwnRev] = useState(0);
   const coverage = useMemo<Coverage[]>(() => {
@@ -73,7 +71,6 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
   const [query, setQuery] = useState(currentQuery);
   const [presetRun, setPresetRun] = useState<{ key: string; run: Run; file: string } | null>(null);
   const [presetError, setPresetError] = useState<string | null>(null);
-  const [allNodes, setAllNodes] = useState<NodesFile | null>(null);
   const last = useRef<Shown | null>(null);
 
   const key = resultKey(form);
@@ -99,12 +96,6 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, [coverage, index]);
-
-  useEffect(() => {
-    let live = true;
-    loadAllNodes().then((f) => live && setAllNodes(f)).catch(() => undefined);
-    return () => { live = false; };
-  }, [loadAllNodes]);
 
   // A preset shows as soon as its file arrives (a few hundred kB at most, cached after the first time).
   useEffect(() => {
@@ -148,8 +139,6 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
   // The base run, only when both runs have finished, so a chip never compares two different inputs.
   const baseRun = whatIfOn && state.status === 'done' && baseState.status === 'done' && baseState.result ? named(baseState.result.run) : undefined;
 
-  const examples = useMemo(() => exampleChips(index, coverage, allNodes, form), [index, coverage, allNodes, form]);
-
   return (
     <div className={classes.page}>
       <section className={classes.hero} aria-labelledby="studio-title">
@@ -164,7 +153,7 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
       </section>
 
       <div className={classes.layout}>
-        <Inputs form={form} coverage={coverage} index={index} set={set} preset={preset} examples={examples}>
+        <Inputs form={form} coverage={coverage} index={index} set={set} preset={preset}>
           <WhatIfCard whatIf={whatIf} onChange={setWhatIf} />
           <OwnPricesCard
             year={Number(form.startDate.slice(0, 4))} active={form.location === OWN_CODE}

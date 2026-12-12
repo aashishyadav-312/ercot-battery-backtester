@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { PriceIndex } from '../../data/loader';
-import type { IndexRun, NodesFile, Run } from '../../data/types';
+import type { IndexRun, Run } from '../../data/types';
 import { FORM_DEFAULTS, parseForm, type Coverage } from '../../custom/params';
 import type { NodesIndex } from '../prices';
-import { SECTIONS, buildCoverage, calendarCells, dayHref, exampleChips, headline, isPartYear, studioQuery, yearsOf } from './model';
+import { SECTIONS, buildCoverage, calendarCells, dayHref, headline, isPartYear, studioQuery, yearsOf } from './model';
 
 const RESULTS = resolve(process.cwd(), '../results');
 const read = <T,>(f: string): T => JSON.parse(readFileSync(resolve(RESULTS, f), 'utf8'));
@@ -90,37 +90,6 @@ describe('the address', () => {
 
   it('lists the six sections in order', () => {
     expect(SECTIONS.map((s) => s.label)).toEqual(['Summary', 'Months', 'Days', 'Operation', 'Plan vs perfect', 'Stack']);
-  });
-});
-
-describe('example chips', () => {
-  const allNodes = read<NodesFile>('nodes_2025_2h.json');
-  const cov = buildCoverage(BUILTIN, null);
-
-  it('names the best hub of the latest full year at four hours, from the precomputed runs', () => {
-    const chips = exampleChips(INDEX, cov, null, FORM_DEFAULTS);
-    const year = Math.max(...INDEX.filter((r) => !r.annualized).map((r) => r.year));
-    const best = INDEX.filter((r) => r.year === year && r.location_type === 'hub' && r.duration_h === 4 && r.deg_cost_per_mwh === 10 && !r.annualized)
-      .sort((a, b) => b.revenue_per_kw_year - a.revenue_per_kw_year)[0];
-    const hub = chips.find((c) => c.id === 'hub')!;
-    expect(hub.label).toContain(String(year));
-    expect(hub.patch).toMatchObject({ location: best.location, durationH: 4, degCost: 10, startDate: best.first_day, endDate: best.last_day });
-  });
-
-  it('names the top node of the all-node file when it has prices, and skips down the ranking when it has not', () => {
-    const top = [...allNodes.nodes].sort((a, b) => a.rank - b.rank);
-    const coverage: Coverage[] = [{ location: top[2].code, year: allNodes.meta.year, first: '2025-01-01', last: '2025-12-31' }];
-    const node = exampleChips(INDEX, coverage, allNodes, FORM_DEFAULTS).find((c) => c.id === 'node')!;
-    expect(node.patch.location).toBe(top[2].code);
-    expect(node.patch).toMatchObject({ durationH: allNodes.meta.duration_h, degCost: allNodes.meta.deg_cost_per_mwh, rtePct: allNodes.meta.rte * 100 });
-    expect(exampleChips(INDEX, [], allNodes, FORM_DEFAULTS).find((c) => c.id === 'node')).toBeUndefined();
-  });
-
-  it('the third chip is the current location at one hour with no degradation cost', () => {
-    const chips = exampleChips(INDEX, cov, null, { ...FORM_DEFAULTS, location: 'HB_WEST' });
-    const q = chips.find((c) => c.id === 'quick')!;
-    expect(q.label).toContain('West');
-    expect(q.patch).toEqual({ durationH: 1, degCost: 0 });
   });
 });
 
