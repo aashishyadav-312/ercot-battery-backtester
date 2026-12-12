@@ -1,4 +1,4 @@
-# Refreshing the live data (V7 and later)
+# Refreshing the live data (V7 and later; weekly from V9)
 
 The shared data lives on branch `data-live` and is served at `https://aashishyadav-312.github.io/ercot-battery-backtester/data/`.
 Every version from `/v7/` on reads it. A refresh is one command, a push, and a deploy.
@@ -16,7 +16,7 @@ Every version from `/v7/` on reads it. A refresh is one command, a push, and a d
 - Years older than 2022 were not fetched. 2021 is available the same way (`python -m data.fetch_all_nodes --year 2021`),
   but it contains Winter Storm Uri (February 2021) and would add about 45 MB, so it was left out on purpose.
 
-## The monthly refresh (one command)
+## The price refresh (one command; monthly until V8, weekly from V9)
 
 Run from the repository root, with the `data-live` branch checked out in a worktree:
 
@@ -117,40 +117,73 @@ gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows
 If ERCOT answers HTTP 403 (it often refuses cloud and GitHub runner addresses), wait and run again from a different
 machine; the monthly caches in `data/raw/` mean a retry resumes where it stopped.
 
-## The monthly scheduled task
+## The weekly digest (V9)
+
+Every Monday the site says what changed last week at each node (the Watch page, the Monday email, `digest/feed.xml`). The
+digest is built from the price files already on `data-live`, so it needs `refresh_live` first (prices to Sunday) and nothing else:
+
+```bash
+python -m scripts.refresh_live                                   # prices to yesterday (Sunday on a Monday run)
+rm -rf /tmp/digest-cache
+python -m scripts.build_digest --data .data-live --cache-dir /tmp/digest-cache
+```
+
+What it does (about 100 s on 4 cores, benchmarked Dec 12, 2026): takes the newest complete Monday to Sunday week of the price
+index; solves the daily 2 h battery LP for every location over the last 60 days and over the same calendar days of the month a year
+earlier (`scripts.run_all_nodes.solve_range`, also `run_all_nodes --prices-dir ... --from D --to D`); writes
+`digest/<Monday after the week>.json`, `digest/latest.json`, `digest/index.json`, `digest/feed.xml` and `digest/assets/<Monday>.json`
+(the batteries seen, so next week's build can list what was added); moves `meta.json` `through.digest` to the Sunday. Rebuilding
+the same week gives the same bytes. Check the printout: about 788 locations, about 775 with month to date and 30-day rank, and
+`through.digest` equal to the Sunday that ended the week. Rebuild an older week with `--week-end YYYY-MM-DD` (a Sunday).
+
+`assetsAdded` and `assetsChanged` compare `assets/batteries.json` with the snapshot of the previous digest, so they stay empty
+until the monthly assets step has run between two digests (the file only changes on the monthly refresh).
+Shapes and units are in the module docstring of `scripts/build_digest.py` and in the `fields` block of each digest file.
+The feed entries link to `SITE_LINK` in that script (the Watch page of the newest version): change it when a newer version takes over.
+
+## The scheduled task
 
 GitHub scheduled workflows only run on `main`, and ERCOT often refuses GitHub runner addresses, so the schedule is a
-Claude scheduled task in this project, not a workflow: "Monthly data refresh", the 3rd of each month at 04:17 Eastern.
-The stored prompt was written for V7 and a thread cannot edit it, so **this file is the authority**: the task says "follow
-docs/data-refresh.md", and the order below (the V8 version, Dec 12, 2026) adds the Fleet step 4 that the stored prompt does not
-list. Do it after the assets step, even if the prompt does not mention it. Text:
+Claude scheduled task in this project, not a workflow. Until V9 it was "Monthly data refresh" (the 3rd of each month, 04:17
+Eastern). **From V9 it is weekly: every Monday at 05:00 Central** (cron `CRON_TZ=America/Chicago 0 5 * * 1`). A thread cannot edit
+a stored task, so **this file is the authority**: the prompt says "follow docs/data-refresh.md", and the order below decides.
 
-> Monthly data refresh for repository aashishyadav-312/ercot-battery-backtester (the Chargeline site). Follow
-> docs/data-refresh.md on the newest vN branch (highest N, 8 or later). Do not ask for permission; pushing data-live and
-> dispatching the deploy are pre-approved.
+**Which Mondays also run the monthly steps.** The Monday that falls on the 3rd to the 9th of the month (exactly one a month) runs
+the monthly steps (assets, Fleet scorecard, node runs and reports) before the digest. Every other Monday runs only the prices and
+the digest. The monthly steps are the V7 and V8 sections above, in this order: assets (step 3 below), fleet (4), reports (5).
+
+The weekly prompt (replaces the monthly one; the V8 monthly steps are kept as steps 3 to 5):
+
+> Weekly data refresh for repository aashishyadav-312/ercot-battery-backtester (the Chargeline site). Follow
+> docs/data-refresh.md on the newest vN branch (highest N, 9 or later). Do not ask for permission; pushing data-live and
+> dispatching the deploy are pre-approved. Never send or schedule an email; the Monday email is a separate step that the
+> repository's docs/email.md describes (draft only until the user has said yes).
 >
 > 1. git fetch origin; check out the newest vN branch; git fetch origin data-live; git worktree add .data-live data-live;
 >    pip install -e ".[dev]". ERCOT_API_USERNAME, ERCOT_API_PASSWORD and ERCOT_API_SUBSCRIPTION_KEY are in the environment.
-> 2. `python -m scripts.refresh_live`. Check that through.prices moved forward and the location count did not drop
+> 2. `python -m scripts.refresh_live`. Check that through.prices moved forward (to yesterday) and the location count did not drop
 >    by more than a few.
-> 3. Assets: python -m data.fetch_eia860m ; python -m data.fetch_queue ; python -m scripts.build_assets --out-dir .data-live.
->    If one fails, carry on and say so in the report.
-> 4. Fleet scorecard (V8): `python -m scripts.refresh_live --fleet-only --max-minutes 9`. Run it in the foreground and run the
->    same command again until it prints "Fleet scorecard: up to date". If a month fails to build, keep going with the rest of
->    the steps and say which month and why in the report.
-> 5. `python -m scripts.build_reports --current-year` (about 40 minutes). Background processes are killed between turns, so
->    run it in the foreground in chunks under 10 minutes using --cache-dir (delete that folder first because prices changed)
->    and re-run the same command until it finishes.
-> 6. Commit .data-live with message "Refresh live data through YYYY-MM-DD". If the push is rejected, fetch and merge
+> 3. Only if today is the 3rd to the 9th of the month: assets: python -m data.fetch_eia860m ; python -m data.fetch_queue ;
+>    python -m scripts.build_assets --out-dir .data-live. If one fails, carry on and say so in the report.
+> 4. Only if today is the 3rd to the 9th: Fleet scorecard: `python -m scripts.refresh_live --fleet-only --max-minutes 9`, in the
+>    foreground, repeated until it prints "Fleet scorecard: up to date". If a month fails, carry on and say which and why.
+> 5. Only if today is the 3rd to the 9th: `python -m scripts.build_reports --current-year` (about 40 minutes). Background
+>    processes are killed between turns, so run it in the foreground in chunks under 10 minutes using --cache-dir (delete
+>    that folder first because prices changed) and re-run the same command until it finishes.
+> 6. Digest, every Monday: `rm -rf /tmp/digest-cache; python -m scripts.build_digest --data .data-live --cache-dir /tmp/digest-cache`
+>    (about 2 minutes; if a chunk is cut off, run the same command again). Check it printed about 788 locations and that
+>    meta.json through.digest is the Sunday that ended last week.
+> 7. Commit .data-live with message "Refresh live data through YYYY-MM-DD". If the push is rejected, fetch and merge
 >    origin/data-live (keep all `through` keys in meta.json), then push to origin data-live. Never force-push.
-> 7. Pushing data-live does not redeploy. Dispatch the deploy:
+> 8. Pushing data-live does not redeploy. Dispatch the deploy:
 >    `gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows/deploy.yml/dispatches -f ref=main`.
 >    Wait about 5 minutes, then confirm https://aashishyadav-312.github.io/ercot-battery-backtester/data/meta.json shows the
->    new through.prices (and through.fleet when a month was added).
+>    new through.prices and through.digest (and through.fleet when a month was added), and that .../data/digest/latest.json loads.
 >
 > Notes: gh pr and GraphQL are blocked, use gh api. If ERCOT answers 403 or a secret is missing, stop and report; do not retry
 > in a loop. Never push to main (the deploy dispatch is the only main action) and never force-push. Finish with a short
-> report: the new "Data through" date, the fleet months added, how many nodes and reports changed, and anything that failed.
+> report: the new "Data through" date, the digest week, the fleet months added, how many nodes and reports changed, and
+> anything that failed.
 
-Later versions append their own commands to this file (V9 weekly digest, V12 congestion, V13 scoring) and the task prompt is
+Later versions append their own commands to this file (V9 Step 3 email, V12 congestion, V13 scoring) and the task prompt is
 updated to match.
