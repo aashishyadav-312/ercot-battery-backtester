@@ -16,6 +16,13 @@ describe('parseDigest', () => {
     expect(d.brief.queue).toEqual(['Sun Storage: 200 MW, Pecos County, Planned']);
     expect(d.brief.fleet).toEqual(['COY_ESR1 led September at $36.00 per kW']);
   });
+  it('does not claim "none added" before there is an earlier battery list (first digest)', () => {
+    expect(d.assetsTracked).toBe(true);
+    expect(nodeRow('AAA_RN', d).addedKnown).toBe(true);
+    const first = parseDigest({ ...DIGEST, assetsSince: null, assetsAdded: [] })!;
+    expect(first.assetsTracked).toBe(false);
+    expect(nodeRow('AAA_RN', first)).toMatchObject({ added: [], addedKnown: false });
+  });
   it('is null for something that is not a digest', () => {
     for (const v of [null, 4, [], {}, { week: { from: 'x' } }]) expect(parseDigest(v)).toBeNull();
   });

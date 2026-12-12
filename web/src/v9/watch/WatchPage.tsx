@@ -223,18 +223,18 @@ function NodeRowView({ row, index, picked, full, onPick, onRemove, wait }: { row
         <input type="checkbox" className={classes.check} checked={picked} disabled={!picked && full} onChange={onPick} aria-label={`Compare ${row.code}`} />
       </td>
       <th scope="row"><a className={classes.code} href={href}>{row.code}</a></th>
-      <td className={classes.num} data-testid="watch-spread">
+      <td className={classes.num} data-label="Spread, last week" data-testid="watch-spread">
         {row.spread7 === null ? dash : (<><span className={classes.big}>{usd(row.spread7, 1)}</span><Delta frac={row.spreadChange} text={row.spreadChange === null ? undefined : `${signedPct(row.spreadChange)} vs 4 weeks`} /></>)}
       </td>
-      <td className={classes.num}><Spark values={row.spark} label={`${row.code} spread by week`} /></td>
-      <td className={classes.num} data-testid="watch-mtd">
+      <td className={classes.num} data-label="5 weeks"><Spark values={row.spark} label={`${row.code} spread by week`} /></td>
+      <td className={classes.num} data-label="Month to date" data-testid="watch-mtd">
         {row.mtd === null ? dash : (<><span className={classes.big}>{usd(row.mtd, 2)}</span><Delta frac={row.mtdChange} text={row.mtdLastYear === null ? 'no year-ago figure' : `${signedPct(row.mtdChange)} vs ${usd(row.mtdLastYear, 2)} a year ago`} /></>)}
       </td>
-      <td className={classes.num} data-testid="watch-rank">
+      <td className={classes.num} data-label="30-day rank" data-testid="watch-rank">
         {row.pct30 === null ? dash : (<><span className={classes.big}>{topLabel(row.pct30)}</span><Delta frac={row.rankMoved === null ? null : row.rankMoved / 100} text={pointsText(row.rankMoved)} /></>)}
       </td>
-      <td className={classes.num} data-testid="watch-added">
-        {!row.known ? dash : row.added.length === 0 ? <span className={classes.none}>None</span> : (
+      <td className={classes.num} data-label="Added nearby" data-testid="watch-added">
+        {!row.known ? dash : !row.addedKnown ? <span className={classes.none} title="Counted from the next monthly battery list update">Not tracked yet</span> : row.added.length === 0 ? <span className={classes.none}>None</span> : (
           <span title={row.added.map((a) => `${a.name}${a.mw ? `, ${num(a.mw)} MW` : ''}`).join('\n')}>
             <span className={classes.big}>{row.added.length}</span>
             <span className={classes.delta} data-dir="flat">{row.added.slice(0, 2).map((a) => a.name).join(', ')}{row.added.length > 2 ? ` +${row.added.length - 2}` : ''}</span>
@@ -290,9 +290,9 @@ function AssetRow({ id, index, onRemove }: { id: string; index: number; onRemove
         <a className={classes.code} href={assetHash(id)}>{file.data?.name ?? id}</a>
         <span className={classes.sub2}>{file.data ? [file.data.owner, file.data.county ? `${file.data.county} County` : null, `${num(file.data.mw, file.data.mw % 1 ? 1 : 0)} MW`].filter(Boolean).join(' · ') : missing ? 'No page for this battery yet' : 'Loading…'}</span>
       </th>
-      <td className={classes.num}>{head ? monthLabel(head.month) : <span className={classes.none}>–</span>}</td>
-      <td className={classes.num}>{head && head.perKw !== null ? <><span className={classes.big}>{usd(head.perKw, 2)}</span><span className={classes.delta} data-dir="flat">per kW</span></> : <span className={classes.none}>–</span>}</td>
-      <td className={classes.num}>
+      <td className={classes.num} data-label="Latest month">{head ? monthLabel(head.month) : <span className={classes.none}>–</span>}</td>
+      <td className={classes.num} data-label="Estimated">{head && head.perKw !== null ? <><span className={classes.big}>{usd(head.perKw, 2)}</span><span className={classes.delta} data-dir="flat">per kW</span></> : <span className={classes.none}>–</span>}</td>
+      <td className={classes.num} data-label="Rank">
         {head && head.rank !== null ? (<><span className={classes.big}>#{num(head.rank)}</span><Delta frac={head.moved === null ? null : head.moved / 100} text={moved ? moved.replace(' since last month', '') : 'no earlier rank'} /></>) : <span className={classes.none}>–</span>}
       </td>
       <td><button type="button" className={classes.iconBtn} onClick={onRemove} aria-label={`Stop watching ${file.data?.name ?? id}`} data-testid="watch-remove"><StarIcon filled size={16} /></button></td>
@@ -345,8 +345,8 @@ function RunsSection() {
 
 function ThisWeek({ digest, loading }: { digest: Digest | null; loading: boolean }) {
   const week = weekText(digest?.week ?? null);
-  const lists: { title: string; items: string[]; none: string }[] = digest ? [
-    { title: 'Biggest movers', items: digest.brief.movers, none: 'No node moved far enough to list.' },
+  const lists: { title: string; items: string[]; none: string; note?: string }[] = digest ? [
+    { title: 'Biggest movers', items: digest.brief.movers, none: 'No node moved far enough to list.', note: 'Ranked by the mean daily spread, so one or two spike days can drive a big move. Open a report for the whole range.' },
     { title: 'New in the queue', items: digest.brief.queue, none: 'No new queue entries since the last update.' },
     { title: 'Fleet leaders', items: digest.brief.fleet, none: 'No fleet figures yet.' },
   ] : [];
@@ -364,6 +364,7 @@ function ThisWeek({ digest, loading }: { digest: Digest | null; loading: boolean
             <div key={l.title} className={classes.list}>
               <span className={classes.lab}>{l.title}</span>
               {l.items.length ? <ul>{l.items.map((t, i) => <li key={i}>{t}</li>)}</ul> : <p className={classes.none2}>{l.none}</p>}
+              {l.items.length > 0 && l.note && <p className={classes.listNote}>{l.note}</p>}
             </div>
           ))}
         </div>

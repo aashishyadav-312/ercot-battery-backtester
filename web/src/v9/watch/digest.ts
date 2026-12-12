@@ -30,6 +30,8 @@ export interface Digest {
   through: string | null;
   nodes: Record<string, NodeDigest>;
   assetsAdded: AssetAdded[];
+  /** False when the digest had no earlier battery list to compare with (`assetsSince: null`, the first digest): "none added" would be a guess. */
+  assetsTracked: boolean;
   /** The three short lists of "This week in ERCOT storage", one plain line per item. */
   brief: { movers: string[]; queue: string[]; fleet: string[] };
   generated: string | null;
@@ -77,7 +79,7 @@ export function parseDigest(raw: unknown): Digest | null {
     ? { from: raw.week.from, to: raw.week.to } : null;
   const brief = isObj(raw.brief) ? raw.brief : {};
   const d: Digest = {
-    week, through: str(raw.through), nodes, assetsAdded,
+    week, through: str(raw.through), nodes, assetsAdded, assetsTracked: raw.assetsSince !== null,
     brief: { movers: lines(brief.movers), queue: lines(brief.queue), fleet: lines(brief.fleet) },
     generated: str(raw.generated),
   };
@@ -119,6 +121,8 @@ export interface NodeRow {
   rankMoved: number | null;
   /** Batteries that appeared near this node since the last refresh. */
   added: AssetAdded[];
+  /** False until a digest has an earlier battery list to compare with. */
+  addedKnown: boolean;
 }
 
 const frac = (now: number | null, then: number | null): number | null => (now === null || then === null || !(Math.abs(then) > 1e-9) ? null : (now - then) / Math.abs(then));
@@ -134,6 +138,7 @@ export function nodeRow(code: string, digest: Digest | null): NodeRow {
     pct30: n?.pct30 ?? null,
     rankMoved: n && n.pct30 !== null && n.pct30Prev !== null ? Math.round((n.pct30 - n.pct30Prev) * 10) / 10 : null,
     added: digest ? digest.assetsAdded.filter((a) => a.nearNodes.includes(code)) : [],
+    addedKnown: !!digest?.assetsTracked,
   };
 }
 

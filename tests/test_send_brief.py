@@ -36,7 +36,9 @@ def test_subject_slug_and_week():
     subject, body, slug = sb.render_brief(digest(), SITE)
     assert subject == "ERCOT storage, week of Nov 30"
     assert slug == "week-of-2026-11-30"
-    assert body.startswith("Last week, Nov 30 to Dec 6, 2026. Prices on file through Dec 6.")
+    first, rest = body.split("\n", 1)
+    assert first == "<!-- buttondown-editor-mode: plaintext -->"  # else Buttondown may store it as rich HTML and show the Markdown
+    assert rest.startswith("Last week, Nov 30 to Dec 6, 2026. Prices on file through Dec 6.")
 
 
 def test_movers_numbers_links_and_cap():
@@ -51,7 +53,7 @@ def test_movers_numbers_links_and_cap():
 def test_queue_fleet_and_empty_sections():
     _, body, _ = sb.render_brief(digest(), SITE)
     assert "- Foo BESS, 100 MW, Hays County" in body and "- Bar BESS, 50 MW" in body
-    assert "- September 2026: #1 Elm, $8.19/kW" in body
+    assert "- #1 Elm, $8.19/kW" in body and "in September 2026, the latest month ERCOT has published" in body
     _, empty, _ = sb.render_brief(digest(brief={"movers": [], "queue": [], "fleet": []}), SITE)
     assert "Nothing moved enough" in empty and "No new batteries or queue entries" in empty
     assert "Fleet scorecard" not in empty
@@ -62,6 +64,15 @@ def test_watchlist_uses_subscriber_metadata_with_a_plain_fallback():
     assert "{% if subscriber.metadata.watch %}" in body
     assert "[Open your watchlist](https://example.test/v9/#/watch?{{ subscriber.metadata.watch }})" in body
     assert "[Open the watchlist](https://example.test/v9/#/watch)" in body and "{% endif %}" in body
+
+
+def test_twin_movers_with_the_same_week_spread_share_a_line():
+    movers = [{"code": "AAA_RN", "change": 2.9251, "spread7": 1092.66}, {"code": "BBB_RN", "change": 2.9242, "spread7": 1092.66},
+              {"code": "CCC_RN", "change": 0.5, "spread7": 90.0}]
+    _, body, _ = sb.render_brief(digest(brief={"movers": movers}), SITE)
+    assert ("- [AAA_RN](https://example.test/v9/#/nodes/report?loc=AAA_RN) and [BBB_RN](https://example.test/v9/#/nodes/report?loc=BBB_RN)"
+            " (same prices last week): $1,092.66/MWh, up 293% on the 4 weeks before") in body
+    assert body.count("BBB_RN") == 2 and "- [CCC_RN]" in body
 
 
 def test_site_without_trailing_slash_and_deterministic():
@@ -118,10 +129,13 @@ class Fake:
         return Resp({"id": url.rsplit("/", 1)[1], **json})
 
 
-def run(argv, fake, env=None, tmp=None):
+def run(argv, fake, env=None, tmp=None, approval="Send approved: yes (Dec 14, 2026, owner)"):
     path = tmp / "d.json"
     path.write_text(json.dumps(digest()))
-    return sb.main(["--digest", str(path), "--site", SITE, *argv], session=fake, env={"Buttondown_API_Key": "KEY"} if env is None else env)
+    ok = tmp / "email.md"
+    ok.write_text(f"# Email\n\n`{approval}`\n")
+    return sb.main(["--digest", str(path), "--site", SITE, "--approval-file", str(ok), *argv], session=fake,
+                   env={"Buttondown_API_Key": "KEY"} if env is None else env)
 
 
 def test_default_creates_a_draft_and_never_sends(tmp_path, capsys):
@@ -143,6 +157,18 @@ def test_send_without_approval_sends_nothing(tmp_path, capsys):
     fake = Fake()
     assert run(["--send"], fake, tmp=tmp_path) == 2
     assert fake.calls == [] and "Nothing was sent" in capsys.readouterr().err
+
+
+def test_send_needs_the_recorded_yes_in_the_approval_file(tmp_path, capsys):
+    fake = Fake()
+    assert run(["--send", "--approved"], fake, tmp=tmp_path, approval="Send approved: no") == 2
+    assert fake.calls == [] and "Nothing was sent" in capsys.readouterr().err
+
+
+def test_the_repository_has_not_approved_sending_yet():
+    # Flip this test together with the line in docs/email.md, only after the owner's yes.
+    assert sb.send_approved() is False
+    assert sb.send_approved(sb.APPROVAL_FILE.parent / "missing.md") is False
 
 
 def test_send_with_approval_queues_the_email(tmp_path):
