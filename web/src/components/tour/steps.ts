@@ -3,7 +3,7 @@
 export interface TourStep {
   /** Matches a `data-tour` attribute on the element the step points at. */
   anchor: string;
-  /** Used when `anchor` is not on the page (Home's top-nodes list carries `home-range`; a build without it points at the Nodes tab). */
+  /** Used when `anchor` is not on the page (Home's top-nodes list carries `home-range`, the header's watchlist star `header-watch`; a build without them points at the Nodes tab). */
   fallback?: string;
   title: string;
   body: string;
@@ -12,7 +12,7 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   { anchor: 'hero-search', title: 'Search', body: 'Type a county, a city, a node or a latitude and longitude. Press / on any page to search from anywhere.' },
   { anchor: 'home-range', fallback: 'tab-nodes', title: 'Range', body: 'Open any node to see a range for its year, from a poor year to a good one, built from past months. Slide in more batteries nearby and watch it fall.' },
-  { anchor: 'tab-fleet', title: 'Fleet', body: 'Every operating battery in ERCOT, ranked by what it earned last month and how much of its node\'s opportunity it captured.' },
+  { anchor: 'header-watch', fallback: 'tab-nodes', title: 'Watch', body: 'Press Watch on a node or a battery. The star keeps your list, and every Monday it shows what changed at each one last week.' },
 ];
 
 /** Kept for callers that still pass the flags. The tour is the same for everyone: three steps, search first. */

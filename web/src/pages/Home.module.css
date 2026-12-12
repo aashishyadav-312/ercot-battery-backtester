@@ -20,9 +20,7 @@
 }
 .mono { font-family: var(--mantine-font-family-monospace); font-variant-numeric: tabular-nums; }
 .small { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.small a, .textLink { color: var(--text); font-weight: 600; text-underline-offset: 3px; }
-.textLink { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); text-decoration: none; font-size: 14px; }
-.textLink:hover { text-decoration: underline; }
+.small a { color: var(--text); font-weight: 600; text-underline-offset: 3px; }
 
 /* ------------------------------------------------ hero: text left, map right, one shared glow */
 .hero {
@@ -142,33 +140,6 @@
 .listAlt summary { display: inline-flex; align-items: center; min-height: var(--tap); cursor: pointer; color: var(--text); text-decoration: underline; text-underline-offset: 3px; border-radius: 6px; }
 .listAlt ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
 .listAlt li { padding: 2px 0; }
-
-/* ------------------------------------------------ key numbers */
-.band { padding: 56px 0 8px; border-top: 1px solid var(--line); }
-.keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.key p { margin: 0; }
-.big {
-  font-family: var(--mantine-font-family-headings);
-  font-size: clamp(56px, 7vw, 96px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.big[data-tone='amber'] { color: var(--amber-text); }
-.keyText { margin-top: 16px !important; max-width: 22em; font-size: 15px; line-height: 1.5; color: var(--muted); }
-.keyFoot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px 24px;
-  margin-top: 40px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.keyFoot p { margin: 0; max-width: 46em; font-size: 14px; line-height: 1.55; color: var(--muted); }
 
 /* ------------------------------------------------ sections */
 .section { padding: 64px 0 0; min-width: 0; } /* a flex child: without min-width the wide Top nodes table widens the page on a phone */

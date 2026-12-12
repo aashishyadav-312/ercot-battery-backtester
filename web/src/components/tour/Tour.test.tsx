@@ -64,7 +64,7 @@ describe('tour rules', () => {
   });
 
   it('copy: three steps with the exact titles, search first', () => {
-    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Search', 'Range', 'Fleet']);
+    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Search', 'Range', 'Watch']);
     expect(PHONE_MAX).toBe(640);
   });
 
@@ -134,7 +134,7 @@ describe('Tour', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }), { detail: 0 });
     expect(screen.getByRole('dialog', { name: 'Search' })).toBeTruthy();
     for (let i = 0; i < 2; i++) fireEvent.click(next(), { detail: 0 });
-    expect(screen.getByRole('dialog', { name: 'Fleet' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Watch' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -4,14 +4,11 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { HomeView } from '../../pages/Home';
-import { buildHome } from '../../data/home';
-import { pct, usd } from '../../data/format';
+import { usd } from '../../data/format';
 import type { IndexRun, LocationsFile, NodesFile, TexasGeo } from '../../data/types';
-import { parseForm } from '../../custom/params';
-import { parseCompare, scenarioQuery } from '../scenario/scenario';
 import { onSearchOpen } from '../search/events';
 import { HERO_SEARCH_PLACEHOLDER } from './HeroSearch';
-import { figureLinks, TOUR_ANCHORS } from './model';
+import { TOUR_ANCHORS } from './model';
 import { fallbackRows, parseTop, sparkFromReport, sparkPoints, TOP_COUNT } from '../../v7/home/topNodes';
 import { topLabel, percentiles } from '../../v7/nodes/rank';
 import { wantedSection, withoutSection } from './sectionJump';
@@ -25,9 +22,6 @@ const GEO: TexasGeo = {
   state: { type: 'Feature', properties: { name: 'Texas' }, geometry: { type: 'Polygon', coordinates: [[[-106, 36], [-94, 36], [-94, 26], [-106, 26], [-106, 36]]] } },
   counties: { type: 'FeatureCollection', features: [] },
 };
-const M = buildHome(INDEX, NODES);
-const { year, duration_h: dur, deg_cost_per_mwh: deg } = NODES.meta;
-const run = (loc: string, y = year, h = dur) => INDEX.find((r) => r.location === loc && r.year === y && r.duration_h === h && r.deg_cost_per_mwh === deg)!;
 
 // Top nodes: the report files are not published in unit tests, so the list reads /data/ through this mock (undefined data = not published).
 const live = vi.hoisted(() => ({ files: new Map<string, unknown>(), asked: [] as string[] }));
@@ -41,7 +35,6 @@ afterEach(cleanup);
 beforeEach(() => { window.location.hash = '#/home'; live.files.clear(); live.asked.length = 0; });
 
 const view = (index = INDEX) => render(<HomeView index={index} nodes={NODES} locs={LOCS} geo={GEO} />);
-const q = (hash: string) => new URLSearchParams(hash.slice(hash.indexOf('?') + 1));
 
 describe('the hero search box', () => {
   it('says what to search for and opens the global search', () => {
@@ -66,47 +59,12 @@ describe('the hero search box', () => {
   });
 });
 
-describe('the three figures are links to the tool that reproduces them', () => {
-  it('West against Houston opens Studio at West with Houston in compare', () => {
-    const href = figureLinks(M, INDEX).west!;
-    expect(href.startsWith('#/battery?')).toBe(true);
-    const p = q(href);
-    expect(p.get('loc')).toBe('HB_WEST');
-    expect(p.get('dur')).toBe(String(dur));
-    expect(p.get('deg')).toBe(String(deg));
-    expect(p.get('year')).toBe(String(year));
-    expect(parseCompare(p.get('cmp'))).toEqual([{ location: 'HB_HOUSTON', year, durationH: dur }]);
-    // the scenario is the whole run, so the revenue in Studio is the figure on Home
-    expect(p.get('from')).toBe(run('HB_WEST').first_day);
-    expect(p.get('to')).toBe(run('HB_WEST').last_day);
-  });
-
-  it('the share kept opens Studio at Houston, at Plan vs perfect, on the day-ahead plan', () => {
-    const p = q(figureLinks(M, INDEX).kept!);
-    expect(p.get('loc')).toBe('HB_HOUSTON');
-    expect(p.get('at')).toBe('plan');
-    expect(p.get('strat')).toBe('da');
-  });
-
-  it('the best node opens its report, at this battery length', () => {
-    const top = NODES.nodes.find((n) => n.rank === 1)!;
-    expect(figureLinks(M, INDEX).best).toBe(`#/nodes/report?loc=${top.code}&rd=${dur}`);
-  });
-
-  it('are the hrefs of the three figures on the page, and the numbers beside them did not change', () => {
+describe('the headline figures are gone (v9)', () => {
+  it('has no three key numbers or their links, and no digest means no This week section', () => {
     view();
-    const links = figureLinks(M, INDEX);
-    expect(screen.getByTestId('key-west-link').getAttribute('href')).toBe(links.west);
-    expect(screen.getByTestId('key-kept-link').getAttribute('href')).toBe(links.kept);
-    expect(screen.getByTestId('key-ratio-link').getAttribute('href')).toBe(links.best);
-    expect(screen.getByTestId('key-west').textContent).toBe(usd(run('HB_WEST').revenue_per_kw_year, 1));
-    expect(screen.getByTestId('key-kept').textContent).toBe(pct(run('HB_HOUSTON').capture_rate));
-  });
-
-  it('an address from a figure reads back as the same battery', () => {
-    const p = q(figureLinks(M, INDEX).west!);
-    const form = parseForm(scenarioQuery(p.toString()), []);
-    expect(form).toMatchObject({ location: 'HB_WEST', durationH: dur, degCost: deg, rtePct: Math.round(NODES.meta.rte * 100) });
+    for (const id of ['key-west', 'key-kept', 'key-ratio', 'key-west-link', 'key-kept-link', 'key-ratio-link', 'this-week']) expect(screen.queryByTestId(id), id).toBeNull();
+    expect(document.body.textContent).not.toContain('Compare them in Battery');
+    expect(document.body.textContent).not.toContain('What each number means');
   });
 });
 
@@ -154,14 +112,14 @@ describe('Top nodes now', () => {
     expect(rows()[0].textContent).toContain(topLabel(pct.get(TOP[0].code)));
   });
 
-  it('reads only the list when it has what it needs, and one small report file per row only for the sparklines', () => {
+  it('reads only the list and the weekly digest when it has what it needs, and one small report file per row only for the sparklines', () => {
     view();
-    expect([...new Set(live.asked)]).toEqual(['reports/top.json']); // the fallback rows carry their own sparkline: no other file
+    expect([...new Set(live.asked)].sort()).toEqual(['digest/latest.json', 'reports/top.json']); // the fallback rows carry their own sparkline: no other file
     cleanup();
     live.asked.length = 0;
     live.files.set('reports/top.json', TOP.map((n) => ({ code: n.code, hub: n.hub, county: null, p50: 50, pct: 90 })));
     view();
-    expect([...new Set(live.asked)].sort()).toEqual(['reports/top.json', ...TOP.map((n) => `reports/nodes/${n.code}.json`)].sort());
+    expect([...new Set(live.asked)].sort()).toEqual(['digest/latest.json', 'reports/top.json', ...TOP.map((n) => `reports/nodes/${n.code}.json`)].sort());
     expect(live.asked.some((p) => p.startsWith('runs/'))).toBe(false); // no run file: Home draws the one file it was given
   });
 
@@ -206,8 +164,7 @@ describe('the tour targets exist on Home', () => {
     view();
     expect(document.querySelector('[data-tour="hero-search"]')).toBeTruthy();
     expect(document.querySelector('[data-tour="home-range"]')).toBeTruthy();
-    expect(TOUR_ANCHORS).toEqual(['hero-search', 'home-range', 'tab-fleet']);
-    expect(TOUR_ANCHORS.filter((a) => a.startsWith('tab-'))).toEqual(['tab-fleet']);
+    expect(TOUR_ANCHORS).toEqual(['hero-search', 'home-range', 'header-watch']); // the third is the header's watchlist star (v9 Step 2)
   });
 });
 
