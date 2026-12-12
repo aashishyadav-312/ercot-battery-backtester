@@ -1,28 +1,21 @@
-// Add to compare, Save, and the Saved menu (v6 Step 8): a row above the results.
+// Save and the Saved menu (v6 Step 8): a row above the results. v9 Step 4 took out "Add to compare": comparing starts from the watchlist (`cmp=` in the address still opens the Compare section).
 import { useEffect, useRef, useState } from 'react';
-import { MAX_COMPARE, cannotAdd } from '../compare/model';
-import type { CompareEntry } from '../scenario/scenario';
-import type { CustomForm } from '../../custom/params';
 import { SAVED_MAX, addSaved, loadSaved, removeSaved, storeSaved, type Saved } from './saved';
 import classes from '../../pages/Studio.module.css';
 import mine from './WhatIf.module.css';
 
 interface Props {
-  form: CustomForm;
-  cmp: CompareEntry[];
   /** The scenario query now in the address, for Save. */
   query: string;
-  onAdd: () => void;
   /** Open a saved scenario: the whole query replaces the address. */
   onLoad: (query: string) => void;
 }
 
-export function Toolbar({ form, cmp, query, onAdd, onLoad }: Props) {
+export function Toolbar({ query, onLoad }: Props) {
   const [saved, setSaved] = useState<Saved[]>(() => loadSaved());
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const why = cannotAdd(cmp, form);
 
   useEffect(() => {
     if (!open) return;
@@ -45,10 +38,7 @@ export function Toolbar({ form, cmp, query, onAdd, onLoad }: Props) {
   };
 
   return (
-    <div className={mine.toolbar} role="group" aria-label="Compare and saved scenarios" data-testid="toolbar">
-      <button type="button" className={classes.secondary} onClick={onAdd} disabled={!!why} aria-describedby={why ? 'cmp-why' : undefined} data-testid="add-compare">
-        Add to compare ({cmp.length} of {MAX_COMPARE})
-      </button>
+    <div className={mine.toolbar} role="group" aria-label="Saved scenarios" data-testid="toolbar">
       <button type="button" className={classes.secondary} onClick={save} data-testid="save-scenario">Save</button>
       <div className={mine.menuWrap} ref={wrap}>
         <button type="button" className={classes.secondary} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} data-testid="saved-menu">
@@ -69,7 +59,6 @@ export function Toolbar({ form, cmp, query, onAdd, onLoad }: Props) {
           </div>
         )}
       </div>
-      {why && <p className={mine.note} id="cmp-why" data-testid="cmp-why">{why}</p>}
       {note && <p className={mine.note} role="status" data-testid="save-note">{note} Saved scenarios live in this browser only.</p>}
     </div>
   );

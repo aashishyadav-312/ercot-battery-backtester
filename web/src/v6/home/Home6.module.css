@@ -35,12 +35,6 @@
   color: var(--faint);
 }
 
-/* ------------------------------------------------ the three figures are links */
-.keyLink { display: block; color: inherit; text-decoration: none; border-radius: var(--r-card); }
-.keyLink:hover .keyOpen, .keyLink:focus-visible .keyOpen { text-decoration: underline; }
-.keyLink:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
-.keyOpen { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text); text-underline-offset: 3px; }
-
 /* ------------------------------------------------ pick a tool */
 .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .tool { display: flex; flex-direction: column; min-width: 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); }

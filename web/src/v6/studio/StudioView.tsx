@@ -13,7 +13,7 @@ import { NO_WHATIF, isBaseWhatIf, parseWhatIf } from '../solve/whatif';
 import { hashQuery, parseCompare, scenarioQuery, type CompareEntry } from '../scenario/scenario';
 import { OWN_CODE, hasOwnPrices, isOwnCode, ownYear, setOwnPrices, solverLocation } from '../prices/own';
 import { CompareSection } from '../compare/CompareSection';
-import { addEntry, removeEntry, swapMain } from '../compare/model';
+import { removeEntry, swapMain } from '../compare/model';
 import { WhatIfCard } from '../whatif/WhatIfCard';
 import { OwnPricesCard } from '../whatif/OwnPricesCard';
 import { Toolbar } from '../whatif/Toolbar';
@@ -179,8 +179,7 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
             </div>
           )}
           <Toolbar
-            form={form} cmp={cmp} query={scenarioQuery(query)}
-            onAdd={() => setCmp((c) => addEntry(c, form))}
+            query={scenarioQuery(query)}
             onLoad={(q) => { window.location.hash = `#/battery?${q}`; }}
           />
           <nav className={classes.anchors} aria-label="Sections of this run" data-testid="anchors">

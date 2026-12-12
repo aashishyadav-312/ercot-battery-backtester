@@ -16,16 +16,6 @@ export const entryKey = (e: CompareEntry) => `${e.location}:${e.year}:${e.durati
 export const mainEntry = (f: CustomForm): CompareEntry => ({ location: f.location, year: Number(f.startDate.slice(0, 4)), durationH: f.durationH });
 export const entryLabel = (e: CompareEntry) => `${e.location === OWN_CODE ? OWN_LABEL : locName(e.location)} · ${e.year} · ${num(e.durationH, e.durationH % 1 ? 1 : 0)} h`;
 
-/** Why the current scenario cannot be added, or null when it can. */
-export function cannotAdd(list: CompareEntry[], f: CustomForm): string | null {
-  if (f.location === OWN_CODE) return 'My prices stay in this tab, so they cannot be kept in a link to compare.';
-  if (list.length >= MAX_COMPARE) return `Compare holds ${MAX_COMPARE} other scenarios. Remove one first.`;
-  const k = entryKey(mainEntry(f));
-  if (list.some((e) => entryKey(e) === k)) return 'This scenario is already in the comparison.';
-  return null;
-}
-
-export const addEntry = (list: CompareEntry[], f: CustomForm): CompareEntry[] => (cannotAdd(list, f) ? list : [...list, mainEntry(f)]);
 export const removeEntry = (list: CompareEntry[], i: number): CompareEntry[] => list.filter((_, n) => n !== i);
 
 /** Make entry `i` the main scenario: the old main takes its place in the list, so nothing is lost. */

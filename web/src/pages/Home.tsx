@@ -13,11 +13,10 @@ import {
 import type { LocationsFile, NodesFile, TexasGeo } from '../data/types';
 import { HomeMap, type Marker } from '../components/home/HomeMap';
 import classes from './Home.module.css';
-import { PER_KW_PER_YEAR, TERMS } from '../copy/terms';
+import { TERMS } from '../copy/terms';
 import { HeroSearch } from '../v6/home/HeroSearch';
 import { BookBand } from '../v6/home/BookBand';
-import { figureLinks } from '../v6/home/model';
-import v6 from '../v6/home/Home6.module.css';
+import { ThisWeek } from '../v9/home/ThisWeek';
 
 const zoneName = (lz: string | null) => (lz ? lz.replace(/^LZ_/, '').toLowerCase().replace(/^./, (c) => c.toUpperCase()) : null);
 
@@ -128,7 +127,6 @@ export function HomeView({ index, nodes, years: runYears = null, locs, geo }: {
   const mInfo = METRICS.find((x) => x.id === metric)!;
   const durH = `${m.durationH}-hour`;
   const top10 = [...dots].reverse().slice(0, 10);
-  const links = useMemo(() => figureLinks(m, index), [m, index]);
   const tiers = (['low', 'mid', 'top'] as Tier[]);
 
   return (
@@ -205,41 +203,8 @@ export function HomeView({ index, nodes, years: runYears = null, locs, geo }: {
         </div>
       </section>
 
-      {/* ------------------------------------------------ key numbers: each one opens the tool that reproduces it */}
-      <section className={classes.band} aria-label="Key numbers">
-        <div className={classes.keys}>
-          {m.west && m.houston && (
-            <a className={`${classes.key} ${v6.keyLink}`} href={links.west ?? '#/battery'} data-testid="key-west-link">
-              <p className={classes.big} data-tone="amber" data-testid="key-west">{usd(m.west.pf, 1)}</p>
-              <p className={classes.keyText}>{PER_KW_PER_YEAR} at the West hub, against {usd(m.houston.pf, 1)} at Houston</p>
-              <p className={classes.meta}>{m.year} · {durH} battery · perfect foresight</p>
-              <span className={v6.keyOpen}>Compare them in Battery <span aria-hidden="true">→</span></span>
-            </a>
-          )}
-          {m.houston?.kept != null && (
-            <a className={`${classes.key} ${v6.keyLink}`} href={links.kept ?? '#/battery'} data-testid="key-kept-link">
-              <p className={classes.big} data-testid="key-kept">{pct(m.houston.kept)}</p>
-              <p className={classes.keyText}>of perfect-foresight revenue kept by the day-ahead plan at Houston</p>
-              <p className={classes.meta}>{m.year} · {durH} battery</p>
-              <span className={v6.keyOpen}>See plan against perfect <span aria-hidden="true">→</span></span>
-            </a>
-          )}
-          {m.best?.ratio != null && (
-            <a className={`${classes.key} ${v6.keyLink}`} href={links.best ?? '#/nodes'} data-testid="key-ratio-link">
-              <p className={classes.big} data-testid="key-ratio">{m.best.ratio.toFixed(1)}x</p>
-              <p className={classes.keyText}>what the best of {m.nNodes} nodes earned compared with its hub</p>
-              <p className={classes.meta}>{m.best.node.code} · one node, a ceiling not an average · all-node run</p>
-              <span className={v6.keyOpen}>Open its report <span aria-hidden="true">→</span></span>
-            </a>
-          )}
-        </div>
-        <div className={classes.keyFoot}>
-          <p>
-            {TERMS.perfectForesight.definition} It is an upper bound. {TERMS.dayAheadPlan.definition}
-          </p>
-          <a className={classes.textLink} href="#/learn">What each number means <span aria-hidden="true">→</span></a>
-        </div>
-      </section>
+      {/* ------------------------------------------------ this week: three lines from the Monday digest, each opens the watchlist (nothing until the digest exists) */}
+      <ThisWeek />
 
       {/* ------------------------------------------------ top nodes: every row opens a report */}
       <section className={classes.section} aria-label="Top nodes">

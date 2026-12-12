@@ -168,22 +168,14 @@ describe('compare', () => {
     expect(screen.getByTestId('cmp-pf-HB_WEST:2025:2').textContent).not.toBe(screen.getByTestId('cmp-pf-main').textContent);
   });
 
-  it('adds the current scenario, up to three, without duplicates', async () => {
+  it('has no Add to compare button (comparing starts from the watchlist and the Nodes map), and keeps Save and Saved', () => {
     view('#/battery?loc=HB_HOUSTON&year=2025');
-    const add = () => screen.getByTestId('add-compare') as HTMLButtonElement;
+    expect(screen.queryByTestId('add-compare')).toBeNull();
+    expect(screen.queryByTestId('cmp-why')).toBeNull();
+    expect(screen.queryByText(/Add to compare/)).toBeNull();
     expect(screen.queryByTestId('compare-table')).toBeNull();
-    fireEvent.click(add());
-    await waitFor(() => expect(query().get('cmp')).toBe('HB_HOUSTON:2025:2'));
-    expect(add().disabled).toBe(true); // same scenario twice
-    expect(text('cmp-why')).toContain('already');
-    fireEvent.click(screen.getByTestId('dur-4'));
-    fireEvent.click(add());
-    fireEvent.click(screen.getByTestId('dur-1'));
-    fireEvent.click(add());
-    await waitFor(() => expect(query().get('cmp')).toBe('HB_HOUSTON:2025:2,HB_HOUSTON:2025:4,HB_HOUSTON:2025:1'));
-    fireEvent.change(input('duration'), { target: { value: '3' } });
-    await waitFor(() => expect(add().disabled).toBe(true));
-    expect(text('cmp-why')).toContain('holds 3');
+    expect(screen.getByTestId('save-scenario')).toBeTruthy();
+    expect(screen.getByTestId('saved-menu')).toBeTruthy();
   });
 
   it('removes one, and makes another the main scenario while the old main takes its place', async () => {
@@ -236,11 +228,10 @@ describe('my prices', () => {
     expect(query().get('loc')).toBe('HB_HOUSTON');
   });
 
-  it('is kept out of the comparison, and Clear returns to the default place', async () => {
+  it('Clear returns to the default place', async () => {
     view('#/battery?loc=HB_HOUSTON&year=2025');
     await upload(csv(35040));
-    await waitFor(() => expect((screen.getByTestId('add-compare') as HTMLButtonElement).disabled).toBe(true));
-    expect(text('cmp-why')).toContain('My prices');
+    await waitFor(() => expect(query().get('loc')).toBe('MY_PRICES'));
     fireEvent.click(screen.getByTestId('own-clear'));
     await waitFor(() => expect(query().get('loc')).toBe('HB_HOUSTON'));
   });

@@ -59,15 +59,6 @@ describe('Home shows the loaded numbers', () => {
     );
   });
 
-  it('three key numbers equal the data', () => {
-    view();
-    expect(screen.getByTestId('key-west').textContent).toBe(usd(run('HB_WEST').revenue_per_kw_year, 1));
-    expect(screen.getByTestId('key-kept').textContent).toBe(pct(run('HB_HOUSTON').capture_rate));
-    const top = NODES.nodes.find((n) => n.rank === 1)!;
-    const hub = NODES.hubs.find((h) => h.code === top.hub)!;
-    expect(screen.getByTestId('key-ratio').textContent).toBe(`${(top.rev / hub.rev).toFixed(1)}x`);
-  });
-
   it('metric tabs switch the chip values to the matching field', () => {
     view();
     const chip1 = screen.getByTestId('chip-1');
