@@ -186,6 +186,19 @@ def load_partial_month(year: int, market: str):
     return df[local_day < today]
 
 
+def load_year(year: int, partial: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The year's RT and DA all-point frames: complete months from the cache (downloaded when missing), and with
+    `partial` the current month up to yesterday as well."""
+    rt, da = fetch_year(year, "RT15"), fetch_year(year, "DA")
+    if partial:
+        extra_rt, extra_da = load_partial_month(year, "RT15"), load_partial_month(year, "DA")
+        if extra_rt is not None:
+            rt = pd.concat([rt, extra_rt], ignore_index=True)
+        if extra_da is not None:
+            da = pd.concat([da, extra_da], ignore_index=True)
+    return rt, da
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--year", type=int, required=True)
@@ -193,14 +206,7 @@ def main() -> None:
     ap.add_argument("--partial", action="store_true", help="add the current month up to yesterday (current year only)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    rt, da = fetch_year(args.year, "RT15"), fetch_year(args.year, "DA")
-    if args.partial:
-        for name, extra in (("RT15", load_partial_month(args.year, "RT15")), ("DA", load_partial_month(args.year, "DA"))):
-            if extra is not None:
-                if name == "RT15":
-                    rt = pd.concat([rt, extra], ignore_index=True)
-                else:
-                    da = pd.concat([da, extra], ignore_index=True)
+    rt, da = load_year(args.year, args.partial)
     entry = export_year(args.year, rt, da, args.out, _zones())
     write_index(args.out, args.year, entry)
     log.info("Wrote %s: %d locations, %.1f MB, through %s", args.out / "nodes", entry["count"], entry["bytes"] / 1e6, entry["through"])
