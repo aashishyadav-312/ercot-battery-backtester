@@ -189,6 +189,7 @@ export const CSV_HEADERS = [
   'month', 'rank', 'rank_previous_month', 'resource', 'name', 'owner', 'county', 'node', 'load_zone', 'mw', 'mwh', 'duration_h',
   'estimated_energy_usd_per_kw_month', 'estimated_ancillary_usd_per_kw_month', 'estimated_total_usd_per_kw_month',
   'node_opportunity_usd_per_kw_month', 'energy_capture_percent', 'estimated_energy_usd', 'estimated_ancillary_usd', 'estimated_total_usd', 'matched_to_eia',
+  'name_source', 'name_confidence',
 ];
 
 const round = (v: number | null, d: number): number | null => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
@@ -198,6 +199,7 @@ export function csvRows(month: string, assets: readonly FleetAsset[]): (string |
     month, a.rank, a.rankPrev, a.id, a.name, a.owner, a.county, a.node, a.zone, a.mw, a.mwh, durationH(a),
     round(energyPerKw(a), 3), round(ancillaryPerKw(a), 3), round(a.perKw, 3), round(a.opportunity, 3),
     a.capture == null ? null : round(a.capture * 100, 1), round(a.energy, 0), round(a.ancillary, 0), round(a.total, 0), a.matched ? 'yes' : 'no',
+    a.identity ?? 'ercot code', a.confidence,
   ]);
 }
 

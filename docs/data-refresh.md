@@ -69,6 +69,21 @@ it downloads it itself if missing), and reads the previous month's `fleet/<prev>
 are built oldest first (the step does). It does not read `prices/nodes/`. Nothing here edits `fleet/` by hand: a month's file is rewritten only by `build_fleet`, and `fleet/output/` keeps the latest
 three months (older output files are dropped from the build, not from git history).
 
+### Battery names and owners (every few months, not monthly)
+
+The monthly build names a new battery only if `results/v8/fleet/resource_map.json` knows it; otherwise it shows the ERCOT code
+until the map is rebuilt. To pick up new batteries (ERCOT publishes a new CDR twice a year and a GIS report monthly):
+
+```bash
+cp /mnt/project-files/v8/disclosure/*.parquet data/raw/   # the map reads every cached DAM and SCED month
+python -m data.fetch_ercot_units                          # ERCOT substation list, CDR, co-located report, GIS history (about 3 min)
+python -m scripts.build_resource_map                      # prints matched to EIA, named, with an owner
+```
+
+Then rebuild every fleet month oldest first (`build_fleet --month`), because a battery that gains an EIA unit gets its EIA
+size and so a new opportunity. Review new links before publishing; a wrong one is fixed in `scripts/fleet_overrides.json`
+(`match`, or `ercot` for a name with no EIA unit), always with a source. Method: `docs/v8-progress-8.md`.
+
 ## Follow-up commands (Step 2 onward)
 
 The refresh continues with the node runs and reports, then publishes:

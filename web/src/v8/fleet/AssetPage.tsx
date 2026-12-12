@@ -14,7 +14,7 @@ import { reportHash } from '../../v7/nodes/links';
 import { AssetCalendar } from './AssetCalendar';
 import { captureOption, monthlyCsv, monthlyOption, rankOption } from './assetCharts';
 import { ID_RE, outputMonths, useAssetFile, useFleetIndex, type AssetFile } from './assetData';
-import { assetDayHash, assetDuration, bestActualDays, coverageSummary, headline, monthLabel, monthRows, movedText, replayDates, sentence } from './assetModel';
+import { assetDayHash, assetDuration, bestActualDays, coverageSummary, headline, identityNote, monthLabel, monthRows, movedText, replayDates, sentence } from './assetModel';
 import classes from './Asset.module.css';
 
 /** What the estimate leaves out. Shown on every Fleet screen (docs/PLAN_V8.md, "Revenue estimate"). */
@@ -88,7 +88,7 @@ function Asset({ asset, months, of }: { asset: AssetFile; months: string[] | nul
     asset.county ? `${asset.county} County` : null,
     `${num(asset.mw, asset.mw % 1 ? 1 : 0)} MW${asset.mwh ? ` / ${num(asset.mwh, asset.mwh % 1 ? 1 : 0)} MWh` : ''}${dur.assumed ? '' : ` (${num(dur.durationH, dur.durationH % 1 ? 2 : 0)} h)`}`,
     asset.online ? `Online ${monthLabel(asset.online)}` : null,
-    asset.matched ? null : 'Owner and size not matched to a public inventory',
+    identityNote(asset),
   ].filter(Boolean);
   const replayBest = best ? assetDayHash(asset, best.date) : null;
   const studio = asset.node ? buildHash('studio', { location: asset.node, duration: dur.durationH, year: latestYear(), deg: 0 }) : null;

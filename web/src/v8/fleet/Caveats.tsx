@@ -17,7 +17,9 @@ export function Caveats({ assumptions = [] }: { assumptions?: readonly string[] 
         </>
       )}
       <p>
-        Names, owners and sizes come from EIA-860M, matched to ERCOT resource names by name and county; batteries that could not be matched show the ERCOT name.{' '}
+        Names, owners and sizes come from EIA-860M, linked to ERCOT resources by name and county and through ERCOT's own records (each
+        resource node's substation in ERCOT's unit list, and the interconnection queue). Batteries with no EIA unit show ERCOT's project
+        name and the queue's owner of record; the few that no record names show the ERCOT code.{' '}
         <a href={WRONG_MATCH_MAILTO}>Report a wrong match</a>. <a href="#/learn/method">How the estimate works</a>.
       </p>
     </aside>

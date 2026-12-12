@@ -46,8 +46,9 @@ is unchanged). Branch `v8`; data on branch `data-live` at `fleet/`, served at `/
 
 ## Known gaps
 
-- 157 of 280 batteries (45% of MW) have no confident match to an EIA-860M unit: they show the ERCOT name, no owner or
-  county, and do not appear on node reports or the map. "Report a wrong match" is on every Fleet screen.
+- Battery names (follow-up, docs/v8-progress-8.md): 261 of 280 batteries (94% of MW) are named from EIA-860M or ERCOT's own
+  records (substation unit list, CDR, queue reports); 207 (79% of MW) link to an EIA unit and so appear on node reports and the
+  map. 19 batteries (6.5% of MW) still show the ERCOT code. "Report a wrong match" is on every Fleet screen.
 - Ten SCED operating days are missing from ERCOT's public archive (six in March 2026); those months are scaled up from
   the days posted, and the page says so.
 - 162 batteries use the metered peak state of charge for length (a lower bound), which can lift their capture a little.

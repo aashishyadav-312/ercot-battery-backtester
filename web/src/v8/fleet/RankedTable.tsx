@@ -111,7 +111,7 @@ export function RankedTable({ month, file }: { month: string; file: FleetMonth }
                       {partialDays(a, file, month) && <span className={classes.rowSub} data-testid="fleet-days">{partialDays(a, file, month)}</span>}
                     </a>
                   </th>
-                  <td className={a.owner ? undefined : classes.dim} title={a.owner ? undefined : 'No owner: this battery could not be matched to an EIA-860M unit'}>{ownerName(a)}</td>
+                  <td className={a.owner ? undefined : classes.dim} title={a.owner ? undefined : 'No owner of record found in EIA-860M or ERCOT queue reports'}>{ownerName(a)}</td>
                   <td>{zoneName(zoneOf(a))}</td>
                   <td className={atlas.num}>{num(a.mw)}{a.mwh != null ? ` / ${num(a.mwh)}` : ''}{len != null ? <span className={classes.dim}> · {len} h</span> : null}</td>
                   <td className={atlas.num}>{usd(energyPerKw(a), 2)}</td>
