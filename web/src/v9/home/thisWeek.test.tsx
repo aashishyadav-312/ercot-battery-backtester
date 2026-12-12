@@ -13,9 +13,9 @@ afterEach(() => { cleanup(); live.files.clear(); });
 const DIGEST = {
   week: { from: '2026-12-01', to: '2026-12-07' },
   brief: {
-    movers: [{ code: 'COYOTE_ESS1', change: 4.2 }, { code: 'OTHER', change: -9 }],
+    movers: [{ code: 'COYOTE_ESS1', change: 0.5, text: 'COYOTE_ESS1: 2 h spread $90.00/MWh, up 50% on the 4 weeks before' }, { code: 'OTHER', change: -0.9 }],
     queue: [{ name: 'Pecos Sun BESS', mw: 200.4, county: 'Pecos' }, 'A second one'],
-    fleet: ['Connolly BESS leads at $9.50/kW'],
+    fleet: [{ kind: 'top', name: 'Connolly BESS', text: 'September 2026: #1 Connolly BESS, $9.50/kW' }, { kind: 'top', text: 'September 2026: #2 Other, $8.00/kW' }],
   },
 };
 
@@ -24,13 +24,17 @@ describe('the lines of the digest', () => {
     const w = thisWeek(DIGEST);
     expect(w.week).toBe('Dec 1 to Dec 7');
     expect(w.lines.map((l) => l.key)).toEqual(['movers', 'queue', 'fleet']);
-    expect(w.lines[0].text).toBe('COYOTE_ESS1: its 2 h daily spread is up $4.20 per MWh on the four weeks before.');
+    expect(w.lines[0].text).toBe('COYOTE_ESS1: 2 h spread $90.00/MWh, up 50% on the 4 weeks before.');
     expect(w.lines[1].text).toBe('Pecos Sun BESS, 200 MW, Pecos, and 1 more.');
-    expect(w.lines[2].text).toBe('Top earner last month: Connolly BESS leads at $9.50/kW.');
+    expect(w.lines[2].text).toBe('September 2026: #1 Connolly BESS, $9.50/kW.'); // the leader, no "and more"
+    expect(w.lines[2].label).toBe('Fleet');
+  });
+
+  it('without the digest\'s own sentence, change is a fraction: -0.855 is down 86%', () => {
+    expect(thisWeek({ brief: { movers: [{ code: 'X', change: -0.855 }] } }).lines[0].text).toBe('X: 2 h spread down 86% on the 4 weeks before.');
   });
 
   it('says down for a fall, and drops a part that is missing or empty instead of failing', () => {
-    expect(thisWeek({ brief: { movers: [{ code: 'X', change: -2.5 }] } }).lines[0].text).toContain('down $2.50');
     expect(thisWeek({ brief: { movers: [], queue: [], fleet: [] } }).lines).toEqual([]);
     expect(thisWeek({ brief: { movers: [{ code: 'X', change: 0 }] } }).lines).toEqual([]);
     for (const bad of [null, undefined, 7, 'x', [], { brief: 3 }, { brief: { movers: 'x', queue: [null, 4] } }]) expect(thisWeek(bad).lines).toEqual([]);
@@ -38,7 +42,7 @@ describe('the lines of the digest', () => {
   });
 
   it('falls back to the latest fleet month when the brief has no fleet part', () => {
-    expect(thisWeek({ fleetLatest: { top: [{ name: 'Connolly BESS', mw: 100 }] } }).lines[0].text).toBe('Top earner last month: Connolly BESS, 100 MW.');
+    expect(thisWeek({ fleetLatest: { top: [{ name: 'Connolly BESS', mw: 100 }] } }).lines[0].text).toBe('Connolly BESS, 100 MW.');
   });
 
   it('reads an item as a string, a text, or a name with its size and county', () => {
