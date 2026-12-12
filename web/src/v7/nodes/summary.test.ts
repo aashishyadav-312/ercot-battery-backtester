@@ -106,3 +106,15 @@ describe('ranges', () => {
     expect(r.size).toBe(2);
   });
 });
+
+describe('planRange (Step 6 resampler)', () => {
+  it('gives the same range as the report for a node with two years of months', async () => {
+    const { planRange } = await import('./planRange');
+    const { monthBlockRange } = await import('../range/ranges');
+    const two = { 2025: Array.from({ length: 12 }, (_, i) => i + 1), 2026: Array.from({ length: 12 }, (_, i) => i + 2) };
+    const r = planRange(two)!;
+    const full = monthBlockRange(two)!;
+    expect([r.p90, r.p50, r.p10]).toEqual([full.p90, full.p50, full.p10]);
+    expect(planRange({ 2026: [1, 2, 3, null, null, null, null, null, null, null, null, null] })).toBeNull();
+  });
+});
