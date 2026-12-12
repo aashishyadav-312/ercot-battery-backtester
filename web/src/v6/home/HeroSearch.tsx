@@ -3,7 +3,7 @@ import { IconSearch } from '../search/SearchButton';
 import classes from './Home6.module.css';
 
 /** The words in the hero's search box. */
-export const HERO_SEARCH_PLACEHOLDER = 'Search a county, city, node or lat, lon';
+export const HERO_SEARCH_PLACEHOLDER = 'Type a node, county or city';
 
 /**
  * The hero's main action. It looks like a search box and opens the global search panel (the same one "/" and Ctrl or Cmd + K open),

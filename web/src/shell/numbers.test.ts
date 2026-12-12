@@ -11,7 +11,6 @@ const REBUILT = [
   'v5/siteTarget.ts',
   'v5/tcos.ts',
   'v5/TcosBlock.tsx',
-  'v5/site/SiteReport.tsx',
   'v5/site/report.ts',
   'v5/method/V5Method.tsx',
   'v5/glossary.ts',
@@ -26,13 +25,16 @@ const REBUILT = [
   'v4/learn/Screening.tsx',
   'v6/sizing/BestLength.tsx',
   'v6/sizing/RangeCard.tsx',
+  'v7/home/TopNodes.tsx',
+  'v7/nodes/SiteRedirect.tsx',
+  'v7/nodes/NearestNote.tsx',
 ];
 
 // v6 (Step 11): every screen file under src/v6 is checked as well, so a new v6 screen is covered without being listed here. The few
 // files below have decimals that are styling only (line heights, stroke widths, an input step, an example coordinate in a hint).
 const V6_STYLE_ONLY = new Set([
   'v6/ui/ChartCard.tsx', 'v6/search/GlobalSearch.tsx', 'v6/search/SearchButton.tsx', 'v6/scenario/ScenarioBar.tsx',
-  'v6/markets/TrendsPage.tsx', 'v6/markets/PricesPage.tsx', 'v6/home/MiniCharts.tsx', 'v6/contact/BookCall.tsx',
+  'v6/markets/TrendsPage.tsx', 'v6/markets/PricesPage.tsx', 'v6/contact/BookCall.tsx',
 ]);
 const V6_SCREENS = (readdirSync(new URL('../v6', import.meta.url), { recursive: true }) as string[])
   .map((f) => `v6/${f.split('\\').join('/')}`)

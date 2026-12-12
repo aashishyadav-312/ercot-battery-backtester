@@ -29,7 +29,7 @@ export interface SiteCardProps {
   onSettings: (s: Settings) => void;
   onSelect: (code: string) => void;
   onClear: () => void;
-  /** V5: where the full site report for this pin lives. Shows an "Open site report" link when given. */
+  /** V5: where the full site report for this pin lives. Shows an "Open report" link when given. */
   reportHref?: string;
 }
 
@@ -143,7 +143,7 @@ export function SiteCard({ pin, near, counts, county, city, source, initial, onS
                 Data Center mode
               </a>
             )}
-            {reportHref && <a className={classes.action} href={reportHref} data-testid="site-report-link">Open site report</a>}
+            {reportHref && <a className={classes.action} href={reportHref} data-testid="site-report-link">Open report</a>}
             <button type="button" className={classes.action} onClick={copy}>Copy link</button>
             <button type="button" className={classes.action} onClick={csv} disabled={!strip.length}>Download CSV</button>
             <button type="button" className={classes.action} onClick={() => window.print()}>Print</button>

@@ -33,8 +33,8 @@ export function Screening({ v5 = V5 }: { v5?: boolean }) {
           Those rules are under review, so treat the rate and the curtailment hours as inputs you can change.
         </Step>
         {v5 && (
-          <Step n={4} title="Read the site report" link={<Anchor href="#/home">Search on Home {'→'}</Anchor>}>
-            Search a place on Home, or use Open site report on a Nodes map pin, and the site report opens. Read it from the top: Battery value is
+          <Step n={4} title="Read the node report" link={<Anchor href="#/home">Search on Home {'→'}</Anchor>}>
+            Search a place on Home, or use Open report on a Nodes map pin, and the node report opens. Read it from the top: Battery value is
             the backtest range at the nearest priced nodes, with the year strip below it. Storage nearby counts the batteries operating and
             planned around the point, from EIA data; more of them tends to mean thinner spreads. For a data center links to Data Center mode,
             where 4CP and the proposed 12CP rule sit side by side. Limits lists what the numbers leave out. It is screening, not a forecast.

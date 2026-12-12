@@ -17,7 +17,7 @@ export function readSite(hash: string): { lat: number; lon: number; place: strin
   return { lat, lon, place: place.slice(0, 80), durationH: [1, 2, 4].includes(dur) ? dur : null };
 }
 
-export default function SiteRedirect() {
+export default function SiteRedirect({ go = (hash: string) => window.location.replace(hash) }: { go?: (hash: string) => void }) {
   const [state, setState] = useState<'finding' | 'none'>('finding');
   useEffect(() => {
     let live = true;
@@ -28,15 +28,16 @@ export default function SiteRedirect() {
         if (!live) return;
         const hit = nearestWithReport(index, codes, site.lat, site.lon);
         if (!hit) { setState('none'); return; }
-        window.location.replace(reportHash(hit.code, { durationH: site.durationH, near: { place: site.place, miles: hit.miles } }));
+        go(reportHash(hit.code, { durationH: site.durationH, near: { place: site.place, miles: hit.miles } }));
       })
       .catch(() => live && setState('none'));
     return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <Stack gap="md" maw={720}>
       <PageHeader title="Node report">
-        <Text size="lg" c="dimmed" lh={1.5} role="status">
+        <Text size="lg" c="dimmed" role="status">
           {state === 'finding' ? 'Finding the nearest node…' : <>No node with a report could be found for this place. <Anchor href="#/nodes">Pick one on the Nodes map</Anchor>.</>}
         </Text>
       </PageHeader>

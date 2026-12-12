@@ -80,7 +80,7 @@ describe('GlobalSearch', () => {
     await screen.findByRole('combobox');
   });
 
-  it('finds a node, and Enter runs a battery for it; the arrow keys move to the next result', async () => {
+  it('finds a node, and Enter opens its report; the arrow keys move to the next result', async () => {
     window.location.hash = '#/market?loc=HB_WEST&dur=4&year=2025';
     mount();
     press({ key: '/' });
@@ -90,11 +90,11 @@ describe('GlobalSearch', () => {
     expect(screen.getByRole('link', { name: 'Show on map' }).getAttribute('href')).toBe('#/nodes?loc=KEECHI_U1');
     expect(screen.getByRole('link', { name: 'Prices' })).toBeTruthy();
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(window.location.hash).toMatch(/^#\/battery\?loc=KEECHI_U1&mw=100&dur=4&/);
+    expect(window.location.hash).toMatch(/^#\/nodes\/report\?loc=KEECHI_U1&rd=4/);
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
   });
 
-  it('finds a county from the place files and a coordinate, and opens the site report', async () => {
+  it('finds a county from the place files and a coordinate, and opens the node report', async () => {
     mount();
     press({ key: '/' });
     const box = await screen.findByRole('combobox');

@@ -21,13 +21,14 @@ describe('global search', () => {
   it('finds a node by code, with its load zone and county, and builds the Battery address first', () => {
     const [hit] = runSearch('keechi_u1', DATA, SCENARIO);
     expect([hit.group, hit.label, hit.sub]).toEqual(['Locations', 'KEECHI_U1', 'LZ_SOUTH · Hays County']);
-    expect(hit.actions.map((a) => a.label)).toEqual(['Run a battery', 'Show on map', 'Prices']);
-    const studio = new URL(hit.actions[0].href.replace('#', 'http://x/#'));
+    expect(hit.actions.map((a) => a.label)).toEqual(['Open report', 'Run a battery', 'Show on map', 'Prices']);
+    expect(hit.actions[0].href.startsWith('#/nodes/report?loc=KEECHI_U1')).toBe(true);
+    const studio = new URL(hit.actions[1].href.replace('#', 'http://x/#'));
     expect(studio.hash.startsWith('#/battery?')).toBe(true);
     const q = new URLSearchParams(studio.hash.slice('#/battery?'.length));
     expect([q.get('loc'), q.get('mw'), q.get('dur'), q.get('year')]).toEqual(['KEECHI_U1', '250', '4', '2024']); // the battery is kept, the place changes
-    expect(hit.actions[1].href).toBe('#/nodes?loc=KEECHI_U1');
-    expect(hit.actions[2].href.startsWith('#/market?loc=KEECHI_U1&mw=250')).toBe(true);
+    expect(hit.actions[2].href).toBe('#/nodes?loc=KEECHI_U1');
+    expect(hit.actions[3].href.startsWith('#/market?loc=KEECHI_U1&mw=250')).toBe(true);
   });
 
   it('ignores case, spaces and underscores, and ranks exact, then prefix, then contains', () => {
@@ -36,22 +37,22 @@ describe('global search', () => {
     expect(runSearch('keechi', DATA).map((r) => r.label)).toEqual(['KEECHI_U1', 'KEECHI_U2']);
   });
 
-  it('finds a county and a city with the site report as the default action', () => {
+  it('finds a county and a city with the node report as the default action', () => {
     const county = runSearch('travis', DATA).find((r) => r.label === 'Travis County')!;
     expect(county.group).toBe('Places');
-    expect(county.actions.map((a) => a.label)).toEqual(['Open site report', 'Show on map']);
-    expect(county.actions[0].href).toBe('#/site?lat=30.3300&lon=-97.7800');
+    expect(county.actions.map((a) => a.label)).toEqual(['Open report', 'Show on map']);
+    expect(county.actions[0].href).toBe('#/site?lat=30.3300&lon=-97.7800&place=Travis+County');
     expect(county.actions[1].href).toBe('#/nodes?lat=30.3300&lon=-97.7800');
     const city = runSearch('austin', DATA).find((r) => r.label === 'Austin')!;
     expect(city.sub).toBe('City, Travis County');
-    expect(city.actions[0].href).toBe('#/site?lat=30.2700&lon=-97.7400');
+    expect(city.actions[0].href).toBe('#/site?lat=30.2700&lon=-97.7400&place=Austin');
   });
 
   it('reads "lat, lon" as one point, in any of the usual spellings', () => {
     for (const text of ['30.27, -97.74', '30.27 -97.74', '30.27N 97.74W', 'lat 30.27 lon -97.74']) {
       const r = runSearch(text, DATA);
       expect(r, text).toHaveLength(1);
-      expect(r[0].actions[0]).toEqual({ label: 'Open site report', href: '#/site?lat=30.2700&lon=-97.7400' });
+      expect(r[0].actions[0]).toEqual({ label: 'Open report', href: '#/site?lat=30.2700&lon=-97.7400' });
       expect(r[0].actions[1].href).toBe('#/nodes?lat=30.2700&lon=-97.7400');
     }
   });
@@ -87,7 +88,8 @@ describe('global search', () => {
 
   it('builds addresses with one function each', () => {
     expect(withLocation('', 'HB_NORTH')).toMatch(/^loc=HB_NORTH&mw=100&dur=2/);
-    expect(locationActions('HB_NORTH', '')[0].href).toMatch(/^#\/battery\?loc=HB_NORTH&/);
+    expect(locationActions('HB_NORTH', '')[0].href).toMatch(/^#\/nodes\/report\?loc=HB_NORTH/);
+    expect(locationActions('HB_NORTH', '')[1].href).toMatch(/^#\/battery\?loc=HB_NORTH&/);
     expect(placeActions(31.5, -97.1)[0].href).toBe('#/site?lat=31.5000&lon=-97.1000');
   });
 });

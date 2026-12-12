@@ -60,7 +60,7 @@ describe('Learn > Basics, site screening', () => {
     expect(steps()).toHaveLength(3);
     cleanup();
     render(<MantineProvider><Screening v5 /></MantineProvider>);
-    expect(steps()).toEqual(['1. Search a county or city', '2. Read the Site Value card', '3. Open Data Center mode', '4. Read the site report']);
+    expect(steps()).toEqual(['1. Search a county or city', '2. Read the Site Value card', '3. Open Data Center mode', '4. Read the node report']);
   });
 });
 
