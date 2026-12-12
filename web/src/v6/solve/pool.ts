@@ -2,7 +2,7 @@
 // The main thread combines the chunks with the runner's own summary code (runner.summarizeRun), reports a
 // partial result as chunks finish, cancels a run when a newer one in the same lane starts, and keeps
 // finished results in memory. Workers come from a factory, so tests can run the pool without a browser.
-import { SOC0_FRAC, summarizeRun, type CustomParams, type CustomResult, type DayRow, type RunChunk } from '../../custom/runner';
+import { SOC0_FRAC, summarizeRun, type CustomParams, type CustomResult, type DayRow, type DaySupport, type RunChunk } from '../../custom/runner';
 import type { PriceFile } from '../../custom/prices';
 import type { DayDetail } from './day';
 import type { PoolReply, PoolRequest, SolveTask } from './tasks';
@@ -21,7 +21,7 @@ export interface RunState {
   ms?: number;
 }
 
-export interface RunOptions {
+export interface RunOptions extends DaySupport {
   whatIf?: WhatIf;
   onProgress?: (s: RunState) => void;
   signal?: AbortSignal;
@@ -229,11 +229,19 @@ export function createSolver(o: SolverOptions) {
   const dayCache = new Lru<DayDetail>(60);
   const lanes = new Map<string, AbortController>();
 
-  const solveKey = (p: CustomParams, spreadScale: number) =>
-    JSON.stringify([o.version, p.location, p.startDate, p.endDate, p.powerMw, p.durationH, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC, spreadScale]);
-  const resultKey = (p: CustomParams, w: WhatIf) => `${solveKey(p, w.spreadScale)}|${w.dropTopDays}`;
+  // The reserve floor and the must-serve load are part of what was solved, so they are part of every key. The key is
+  // the same as before when neither is given.
+  const supportKey = (s?: DaySupport) => (s?.reserve || s?.mustServe ? `|${JSON.stringify([s.reserve?.floorFrac ?? null, s.mustServe ? [s.mustServe.mw, s.mustServe.windows] : null])}` : '');
+  const solveKey = (p: CustomParams, spreadScale: number, s?: DaySupport) =>
+    JSON.stringify([o.version, p.location, p.startDate, p.endDate, p.powerMw, p.durationH, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC, spreadScale]) + supportKey(s);
+  const resultKey = (p: CustomParams, w: WhatIf, s?: DaySupport) => `${solveKey(p, w.spreadScale, s)}|${w.dropTopDays}`;
   const adjust = (w: WhatIf) => (w.dropTopDays ? (d: DayRow[]) => dropTopDays(d, w.dropTopDays) : undefined);
 
+  /** The reserve floor and must-serve load of a call, or undefined when it has neither (then tasks and keys are as before). */
+  function supportOf(o: DaySupport): DaySupport | undefined {
+    if (!o.reserve && !o.mustServe) return undefined;
+    return { ...(o.reserve ? { reserve: o.reserve } : {}), ...(o.mustServe ? { mustServe: o.mustServe } : {}) };
+  }
   function takeLane(lane: string, outer?: AbortSignal): AbortSignal {
     lanes.get(lane)?.abort();
     const c = new AbortController();
@@ -247,11 +255,11 @@ export function createSolver(o: SolverOptions) {
   }
 
   /** A finished result from memory, without solving; undefined when it would need a solve. */
-  function peek(params: CustomParams, whatIf: WhatIf = NO_WHATIF): CustomRunResult | undefined {
-    const rk = resultKey(params, whatIf);
+  function peek(params: CustomParams, whatIf: WhatIf = NO_WHATIF, support?: DaySupport): CustomRunResult | undefined {
+    const rk = resultKey(params, whatIf, support);
     const hit = resultCache.get(rk);
     if (hit) return hit;
-    const chunks = chunkCache.get(solveKey(params, whatIf.spreadScale));
+    const chunks = chunkCache.get(solveKey(params, whatIf.spreadScale, support));
     if (!chunks) return undefined;
     const result = summarizeRun(params, chunks, adjust(whatIf));
     resultCache.set(rk, result);
@@ -260,13 +268,14 @@ export function createSolver(o: SolverOptions) {
 
   async function runYear(params: CustomParams, opts: RunOptions = {}): Promise<CustomRunResult> {
     const whatIf = opts.whatIf ?? NO_WHATIF;
+    const support = supportOf(opts);
     const lane = opts.lane ?? 'year';
     const signal = takeLane(lane, opts.signal);
     const report = (s: RunState) => {
       if (!signal.aborted) opts.onProgress?.(s);
     };
     try {
-      const hit = peek(params, whatIf);
+      const hit = peek(params, whatIf, support);
       if (hit) {
         report({ status: 'done', progress: 1, result: hit, ms: 0 });
         return hit;
@@ -280,7 +289,7 @@ export function createSolver(o: SolverOptions) {
 
       const tasks: SolveTask[] = monthChunks(params.startDate, params.endDate).map((r) => {
         const own = files.filter((f) => f.header.year === Number(r.from.slice(0, 4)));
-        return { kind: 'chunk', params, files: own.length ? own : files, from: r.from, to: r.to, spreadScale: whatIf.spreadScale };
+        return { kind: 'chunk', params, files: own.length ? own : files, from: r.from, to: r.to, spreadScale: whatIf.spreadScale, ...(support ? { support } : {}) };
       });
       const done: (RunChunk | undefined)[] = new Array(tasks.length);
       let count = 0;
@@ -308,9 +317,9 @@ export function createSolver(o: SolverOptions) {
           report({ status: partial ? 'partial' : 'loading', progress: count / tasks.length, result: partial });
         },
       })) as RunChunk[];
-      chunkCache.set(solveKey(params, whatIf.spreadScale), chunks);
+      chunkCache.set(solveKey(params, whatIf.spreadScale, support), chunks);
       const result = summarizeRun(params, chunks, adjust(whatIf));
-      resultCache.set(resultKey(params, whatIf), result);
+      resultCache.set(resultKey(params, whatIf, support), result);
       report({ status: 'done', progress: 1, result, ms: performance.now() - t0 });
       return result;
     } catch (err) {
@@ -325,9 +334,10 @@ export function createSolver(o: SolverOptions) {
     params: CustomParams,
     date: string,
     whatIf: WhatIf = NO_WHATIF,
-    opts: { signal?: AbortSignal; lane?: string } = {},
+    opts: { signal?: AbortSignal; lane?: string } & DaySupport = {},
   ): Promise<DayDetail> {
-    const key = `${solveKey(params, whatIf.spreadScale)}|${date}`;
+    const support = supportOf(opts);
+    const key = `${solveKey(params, whatIf.spreadScale, support)}|${date}`;
     const hit = dayCache.get(key);
     if (hit) return hit;
     const lane = opts.lane ?? 'day';
@@ -335,7 +345,7 @@ export function createSolver(o: SolverOptions) {
     try {
       const file = await o.load(params.location, Number(date.slice(0, 4)));
       if (signal.aborted) throw abortError();
-      const [detail] = (await pool.run([{ kind: 'day', params, files: [file], date, spreadScale: whatIf.spreadScale }], { signal })) as DayDetail[];
+      const [detail] = (await pool.run([{ kind: 'day', params, files: [file], date, spreadScale: whatIf.spreadScale, ...(support ? { support } : {}) }], { signal })) as DayDetail[];
       dayCache.set(key, detail);
       return detail;
     } finally {

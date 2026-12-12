@@ -15,11 +15,22 @@
 // the maximization passed as minimizing the negated objective. Python's highspy
 // and this package both run HiGHS 1.15.1, so the same model gives the same
 // vertex, which keeps results equal even on days with tied optima.
+//
+// V10 adds two optional inputs for a large load's backup battery. Without them nothing below changes.
+//   socMinMwh    reserve floor: soc at the end of interval t is at least floor_t. The day's start charge is raised
+//                to the floor that applies at its start and end.
+//   mustServeMw  load the battery carries from storage in interval t: no charging then and discharge of at least
+//                that much. Served energy earns nothing (it is the load's, not a sale) but wears the battery.
+//                When storage runs short the shortfall is allowed at a very high price instead of failing the
+//                day, so an event the battery cannot cover shows up as energy short. A day that ends in an event
+//                ends only as full as the battery can have recharged since, not back at its start charge.
 import type { Highs } from 'highs';
 
 export const TOL = 1e-6;
 export const MILP_GAP = 1e-4;
 export const MILP_TIME_LIMIT_S = 10;
+/** $/MWh charged on served load left uncovered; far above any ERCOT price so the solver never trades cover for revenue. */
+export const SHORT_PENALTY = 100_000;
 
 const MODEL_OPTIMAL = 7;
 const SOLUTION_FEASIBLE = 2;
@@ -36,6 +47,18 @@ export interface DayResult {
   energyDischargedMwh: number;
   cycles: number;
   usedMilp: boolean;
+  /** Only with mustServeMw: MW of the load carried from storage, MWh of it, and MWh left uncovered. */
+  servedMw?: Float64Array;
+  servedMwh?: number;
+  shortMwh?: number;
+}
+
+/** Optional V10 inputs. Arrays have one entry per interval. */
+export interface DayExtras {
+  /** One value for every interval, or one per interval: minimum state of charge at the end of the interval, MWh. */
+  socMinMwh?: number | ArrayLike<number>;
+  /** MW of load the battery must carry in each interval (0 where none). */
+  mustServeMw?: ArrayLike<number>;
 }
 
 interface Battery {
@@ -45,6 +68,11 @@ interface Battery {
   eta: number;
   degCost: number;
   soc0: number;
+  /** Floor per interval (end of interval), or null. */
+  floor: Float64Array | null;
+  /** Lowest end-of-day charge: the start charge, or less only as far as an event at the end of the day allows. */
+  endLo: number;
+  mustServe: Float64Array | null;
 }
 
 function solve(highs: Highs, prices: ArrayLike<number>, b: Battery, exclusive: boolean) {
@@ -58,12 +86,16 @@ function solve(highs: Highs, prices: ArrayLike<number>, b: Battery, exclusive: b
   for (let t = 0; t < n; t++) names.push(`c_${t}`, `d_${t}`);
   for (const t of binaries) names.push(`m_${t}`);
   for (let t = 0; t <= n; t++) names.push(`soc_${t}`);
+  const serving: number[] = [];
+  if (b.mustServe) for (let t = 0; t < n; t++) if (b.mustServe[t] > 0) serving.push(t);
+  for (const t of serving) names.push(`u_${t}`);
   names.sort();
   const col = new Map(names.map((name, i) => [name, i]));
   const ci = (t: number) => col.get(`c_${t}`)!;
   const di = (t: number) => col.get(`d_${t}`)!;
   const si = (t: number) => col.get(`soc_${t}`)!;
   const mi = (t: number) => col.get(`m_${t}`)!;
+  const ui = (t: number) => col.get(`u_${t}`)!;
 
   const numCols = names.length;
   const colCost = new Float64Array(numCols);
@@ -78,6 +110,12 @@ function solve(highs: Highs, prices: ArrayLike<number>, b: Battery, exclusive: b
     colUpper[di(t)] = P;
   }
   for (let t = 0; t <= n; t++) colUpper[si(t)] = E;
+  if (b.floor) for (let t = 0; t < n; t++) colLower[si(t + 1)] = b.floor[t];
+  for (const t of serving) {
+    colUpper[ci(t)] = 0; // no grid charging while the load is on storage
+    colUpper[ui(t)] = b.mustServe![t];
+    colCost[ui(t)] = SHORT_PENALTY * dt;
+  }
   for (const t of binaries) {
     colUpper[mi(t)] = 1;
     integrality[mi(t)] = highs.constants.variableType.integer;
@@ -100,7 +138,7 @@ function solve(highs: Highs, prices: ArrayLike<number>, b: Battery, exclusive: b
   };
   const inf = highs.infinity;
   row([[si(0), 1]], soc0, soc0);
-  row([[si(n), 1]], soc0, soc0);
+  row([[si(n), 1]], b.endLo, soc0);
   for (let t = 0; t < n; t++) {
     row([[si(t + 1), 1], [si(t), -1], [ci(t), -(eta * dt)], [di(t), dt / eta]], 0, 0);
     row([[ci(t), 1], [di(t), 1]], -inf, P);
@@ -109,6 +147,7 @@ function solve(highs: Highs, prices: ArrayLike<number>, b: Battery, exclusive: b
     row([[ci(t), 1], [mi(t), -P]], -inf, 0);
     row([[di(t), 1], [mi(t), P]], -inf, P);
   }
+  for (const t of serving) row([[di(t), 1], [ui(t), 1]], b.mustServe![t], inf);
 
   const model = highs.createModel({
     numCols,
@@ -152,6 +191,7 @@ export function optimizeDay(
   rte = 0.85,
   degCostPerMwh = 0,
   soc0Frac = 0.5,
+  extras: DayExtras = {},
 ): DayResult {
   const n = prices.length;
   if (n === 0) throw new Error('prices must be non-empty');
@@ -160,13 +200,26 @@ export function optimizeDay(
   if (!(powerMw > 0 && energyMwh > 0 && dtHours > 0)) throw new Error('power, energy and dt must be positive');
   if (!(soc0Frac >= 0 && soc0Frac <= 1)) throw new Error('soc0Frac must be in [0, 1]');
 
+  const { floor, mustServe } = checkExtras(extras, n, powerMw, energyMwh);
+  const soc0 = startCharge(soc0Frac * energyMwh, floor);
+  // An event at the end of the day leaves the battery only as full as it can have recharged since; otherwise the day
+  // ends where it started, as before.
+  let endCap = Infinity;
+  if (mustServe) {
+    const gain = powerMwCharge(powerMw, rte, dtHours);
+    for (let t = 0; t < n; t++) endCap = mustServe[t] > 0 ? 0 : endCap + gain;
+  }
+  const endLo = Math.min(soc0, endCap);
   const battery: Battery = {
     dt: dtHours,
     powerMw,
     energyMwh,
     eta: Math.sqrt(rte),
     degCost: degCostPerMwh,
-    soc0: soc0Frac * energyMwh,
+    soc0,
+    floor,
+    endLo,
+    mustServe,
   };
   let { charge, discharge, soc } = solve(highs, prices, battery, false);
   let usedMilp = false;
@@ -177,10 +230,21 @@ export function optimizeDay(
   let gross = 0;
   let charged = 0;
   let discharged = 0;
+  let servedMw: Float64Array | undefined;
+  let servedSum = 0;
+  let shortSum = 0;
+  if (mustServe) servedMw = new Float64Array(n);
   for (let t = 0; t < n; t++) {
     if (charge[t] < TOL) charge[t] = 0;
     if (discharge[t] < TOL) discharge[t] = 0;
-    gross += prices[t] * (discharge[t] - charge[t]) * dtHours;
+    // Served load is not a sale: only the discharge above it earns the price.
+    const served = mustServe ? Math.min(mustServe[t], discharge[t]) : 0;
+    if (servedMw) {
+      servedMw[t] = served;
+      servedSum += served;
+      shortSum += mustServe![t] - served;
+    }
+    gross += prices[t] * (discharge[t] - served - charge[t]) * dtHours;
     charged += charge[t];
     discharged += discharge[t];
   }
@@ -198,5 +262,54 @@ export function optimizeDay(
     energyDischargedMwh: discharged,
     cycles: discharged / energyMwh,
     usedMilp,
+    ...(servedMw ? { servedMw, servedMwh: servedSum * dtHours, shortMwh: shortSum * dtHours } : {}),
   };
+}
+
+/** The day's start charge: the given one, raised to the floor where the day starts and ends. */
+export function startCharge(soc0Mwh: number, floor: ArrayLike<number> | null): number {
+  return floor ? Math.max(soc0Mwh, floor[0], floor[floor.length - 1]) : soc0Mwh;
+}
+
+const powerMwCharge = (powerMw: number, rte: number, dtHours: number) => powerMw * Math.sqrt(rte) * dtHours;
+
+function checkExtras(extras: DayExtras, n: number, powerMw: number, energyMwh: number) {
+  let floor: Float64Array | null = null;
+  if (extras.socMinMwh !== undefined) {
+    const m = extras.socMinMwh;
+    if (typeof m !== 'number' && m.length !== n) throw new Error('socMinMwh needs one value per interval');
+    floor = Float64Array.from({ length: n }, (_, t) => (typeof m === 'number' ? m : m[t]));
+    for (const v of floor) if (!(v >= 0 && v <= energyMwh + TOL)) throw new Error('socMinMwh must be between 0 and the energy');
+    for (let t = 0; t < n; t++) floor[t] = Math.min(floor[t], energyMwh);
+  }
+  let mustServe: Float64Array | null = null;
+  if (extras.mustServeMw) {
+    if (extras.mustServeMw.length !== n) throw new Error('mustServeMw needs one value per interval');
+    mustServe = Float64Array.from(extras.mustServeMw);
+    for (const v of mustServe) if (!(v >= 0 && v <= powerMw + TOL)) throw new Error('mustServeMw must be between 0 and the power');
+    if (!mustServe.some((v) => v > 0)) mustServe = null;
+  }
+  return { floor, mustServe };
+}
+
+/**
+ * Reserve floor per interval for a battery that must also carry a load: `floorMwh` everywhere except where it
+ * carries the load (floor 0), and after an event only as high as the battery can have recharged from empty
+ * (so a floor never makes a day infeasible). `serving` flags the intervals of the load.
+ */
+export function floorSchedule(floorMwh: number, serving: ArrayLike<number>, powerMw: number, rte: number, dtHours: number): Float64Array {
+  const n = serving.length;
+  const out = new Float64Array(n);
+  const gain = powerMwCharge(powerMw, rte, dtHours);
+  let reach = Infinity;
+  for (let t = 0; t < n; t++) {
+    if (serving[t] > 0) {
+      reach = 0;
+      out[t] = 0;
+    } else {
+      reach += gain;
+      out[t] = Math.min(floorMwh, reach);
+    }
+  }
+  return out;
 }

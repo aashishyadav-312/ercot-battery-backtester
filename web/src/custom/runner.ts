@@ -5,7 +5,7 @@
 // solved, so the two compare day for day, as in the precomputed results.
 import type { Highs } from 'highs';
 import type { Run, RunMetrics } from '../data/types';
-import { optimizeDay, type DayResult } from './dispatch';
+import { floorSchedule, optimizeDay, type DayExtras, type DayResult } from './dispatch';
 import {
   centralHour,
   expectedIntervals,
@@ -51,6 +51,29 @@ export interface DayRow {
   daRtRevenue: number | null;
   daDaRevenue: number | null;
   daCycles: number | null;
+  /** Only with a must-serve load: MWh of it carried from storage, and MWh left uncovered. */
+  servedMwh?: number;
+  shortMwh?: number;
+}
+
+/** V10 reserve floor: the battery keeps this share of its energy in storage, except while it carries a load. */
+export interface ReserveSpec {
+  floorFrac: number;
+}
+
+/**
+ * V10 must-serve load: while an interval starts inside a window the battery carries `mw` of the load from
+ * storage (no grid charging; the served energy is not a sale). Windows are UTC ms, start inclusive, end exclusive.
+ */
+export interface MustServeSpec {
+  mw: number;
+  windows: [number, number][];
+}
+
+/** What a large load adds to a run. Leaving it out (or both parts out) gives today's run exactly. */
+export interface DaySupport {
+  reserve?: ReserveSpec;
+  mustServe?: MustServeSpec;
 }
 
 /** Sent as each calendar month starts (and once at the end): `month` is being solved, `daysDone` are finished. */
@@ -94,7 +117,7 @@ function alignedDaPrices(s: DaySlice): Float64Array | null {
 }
 
 /** The Day-ahead plan day, or null when DA and RT intervals don't line up (model/forecast.py rules). */
-function daScheduleDay(highs: Highs, s: DaySlice, p: CustomParams, rtPrices: Float64Array, transform?: PriceTransform) {
+function daScheduleDay(highs: Highs, s: DaySlice, p: CustomParams, rtPrices: Float64Array, transform?: PriceTransform, support?: DaySupport) {
   const { file, daDay } = s;
   if (!daDay) return null;
   if (missingCount(file.da, daDay) > MAX_DA_GAP_HOURS) return null;
@@ -102,7 +125,9 @@ function daScheduleDay(highs: Highs, s: DaySlice, p: CustomParams, rtPrices: Flo
   if (!filled) return null;
   const daPrices = transform ? transform(filled, 'da') : filled;
   const energy = p.powerMw * p.durationH;
-  const da = optimizeDay(highs, daPrices, DA_DT, p.powerMw, energy, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC);
+  // The hourly plan knows nothing of events, so it keeps the floor all day.
+  const extras: DayExtras = support?.reserve ? { socMinMwh: support.reserve.floorFrac * energy } : {};
+  const da = optimizeDay(highs, daPrices, DA_DT, p.powerMw, energy, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC, extras);
   let gross = 0;
   let discharged = 0;
   for (let i = 0; i < rtPrices.length; i++) {
@@ -114,6 +139,32 @@ function daScheduleDay(highs: Highs, s: DaySlice, p: CustomParams, rtPrices: Flo
   gross *= RT_DT;
   discharged *= RT_DT;
   return { revenueAtRt: gross - p.degCost * discharged, revenueAtDa: da.revenue, cycles: da.cycles, schedule: da, daPrices };
+}
+
+/** Optional inputs for one day's real-time solve, or undefined when the support asks for nothing. */
+export function dayExtras(support: DaySupport | undefined, p: CustomParams, startMs: number, stepMs: number, n: number): DayExtras | undefined {
+  if (!support || (!support.reserve && !support.mustServe)) return undefined;
+  const energy = p.powerMw * p.durationH;
+  let serving: Float64Array | undefined;
+  const ms = support.mustServe;
+  if (ms) {
+    const end = startMs + n * stepMs;
+    const hit = ms.windows.filter(([a, b]) => a < end && b > startMs);
+    if (hit.length) {
+      serving = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const t = startMs + i * stepMs;
+        if (hit.some(([a, b]) => t >= a && t < b)) serving[i] = Math.min(ms.mw, p.powerMw);
+      }
+    }
+  }
+  const extras: DayExtras = {};
+  if (serving) extras.mustServeMw = serving;
+  if (support.reserve) {
+    const floor = support.reserve.floorFrac * energy;
+    extras.socMinMwh = serving ? floorSchedule(floor, serving, p.powerMw, p.rte, stepMs / 3_600_000) : floor;
+  }
+  return extras;
 }
 
 /** Every local day in [from, to] across the files (in any order), in date order. */
@@ -142,7 +193,7 @@ export interface SolvedDay {
 }
 
 /** Solve one day, both strategies, exactly as runCustom does. Null when the day has too many missing real-time prices. */
-export function solveDay(highs: Highs, s: DaySlice, p: CustomParams, transform?: PriceTransform): SolvedDay | null {
+export function solveDay(highs: Highs, s: DaySlice, p: CustomParams, transform?: PriceTransform, support?: DaySupport): SolvedDay | null {
   const { file, rtDay } = s;
   const energy = p.powerMw * p.durationH;
   const rt: Series = file.rt;
@@ -150,8 +201,10 @@ export function solveDay(highs: Highs, s: DaySlice, p: CustomParams, transform?:
   const filled = missing > MAX_GAP_INTERVALS ? null : filledDay(rt, rtDay);
   if (!filled) return null;
   const prices = transform ? transform(filled, 'rt') : filled;
-  const r = optimizeDay(highs, prices, RT_DT, p.powerMw, energy, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC);
-  const da = daScheduleDay(highs, s, p, prices, transform);
+  const rtStartMs = rt.startMs + rtDay.start * rt.stepMs;
+  const extras = dayExtras(support, p, rtStartMs, rt.stepMs, prices.length);
+  const r = optimizeDay(highs, prices, RT_DT, p.powerMw, energy, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC, extras);
+  const da = daScheduleDay(highs, s, p, prices, transform, support);
   return {
     row: {
       date: rtDay.date,
@@ -166,9 +219,10 @@ export function solveDay(highs: Highs, s: DaySlice, p: CustomParams, transform?:
       daRtRevenue: da?.revenueAtRt ?? null,
       daDaRevenue: da?.revenueAtDa ?? null,
       daCycles: da?.cycles ?? null,
+      ...(r.servedMwh !== undefined ? { servedMwh: r.servedMwh, shortMwh: r.shortMwh } : {}),
     },
     rtPrices: prices,
-    rtStartMs: rt.startMs + rtDay.start * rt.stepMs,
+    rtStartMs,
     pf: r,
     plan: da ? { schedule: da.schedule, daPrices: da.daPrices } : null,
   };
@@ -199,11 +253,11 @@ export function solveDays(
   highs: Highs,
   files: PriceFile[],
   p: CustomParams,
-  opts: { from?: string; to?: string; transform?: PriceTransform; onProgress?: (x: Progress) => void } = {},
+  opts: { from?: string; to?: string; transform?: PriceTransform; support?: DaySupport; onProgress?: (x: Progress) => void } = {},
 ): RunChunk {
   const from = opts.from && opts.from > p.startDate ? opts.from : p.startDate;
   const to = opts.to && opts.to < p.endDate ? opts.to : p.endDate;
-  const { onProgress, transform } = opts;
+  const { onProgress, transform, support } = opts;
   const slices = daySlices(files, from, to);
 
   const days: DayRow[] = [];
@@ -219,7 +273,7 @@ export function solveDays(
     if (onProgress && (k === 0 || slices[k - 1].rtDay.date.slice(0, 7) !== month)) {
       onProgress({ month, daysDone: k, daysTotal: slices.length });
     }
-    const solved = solveDay(highs, s, p, transform);
+    const solved = solveDay(highs, s, p, transform, support);
     if (!solved) {
       skippedDays.push(rtDay.date);
       return;
