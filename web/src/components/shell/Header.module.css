@@ -115,3 +115,8 @@
   .brand { gap: 8px; }
   .name { font-size: 18px; }
 }
+
+/* V9 added the watchlist star: five 44 px buttons plus the brand do not fit 360 px, so on the narrowest phones the logo stands for the name (it stays in the page for screen readers). */
+@media (max-width: 400px) {
+  .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
