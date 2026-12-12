@@ -9,7 +9,9 @@ link to the reader's own watchlist). It is a backtest summary from past prices, 
 `Send approved: no`
 
 Until this line says `yes` (with the date and who said it), the weekly task only creates the **draft** in Buttondown and
-sends nothing. The user's yes comes after reading a draft. To approve: change the line to `Send approved: yes (<date>, <who>)`,
+sends nothing. `scripts/send_brief.py --send` reads this line itself and refuses unless it says yes, so a run that skips
+reading this file still cannot send. When the line changes to yes, flip `test_the_repository_has_not_approved_sending_yet` in
+`tests/test_send_brief.py` in the same commit. The user's yes comes after reading a draft. To approve: change the line to `Send approved: yes (<date>, <who>)`,
 commit it to the newest `vN` branch. Do not edit the stored scheduled task for this; it reads this file. To pause sending
 at any time, set it back to `no`.
 
@@ -66,9 +68,19 @@ a human completing the check. After the first real sign-up, open the subscriber'
 - **Change the look or wording:** `render_brief` in `scripts/send_brief.py`; the tests pin the sections.
 - **Atom feed:** `/data/digest/feed.xml` (written by `scripts/build_digest.py`), linked from the sign-up box.
 
+## Body format
+
+The body starts with `<!-- buttondown-editor-mode: plaintext -->` so Buttondown reads it as Markdown. Without that line it
+stored the first draft as "fancy" (rich HTML), which would have shown `##` and `[link](url)` as typed (found in the V9 final
+review; the draft was refreshed with the line on Dec 12, still a draft).
+
 ## Not verified yet
 
 - A complete real sign-up (needs a person to pass the human check) and that `watch` lands in the subscriber's metadata.
 - How Buttondown renders the `{% if subscriber.metadata.watch %}` block (the draft body keeps it as written). Preview the draft
   in Buttondown before the first send.
+- The unsubscribe link: the newsletter uses Buttondown's default "modern" template with no custom footer, which adds it to every
+  email, but no email has been sent to see it. Check it in the first email you receive.
+- The newsletter's name and sender are "Aashish Yadav" (Buttondown > Settings). Readers see that name on the confirmation page and
+  in their inbox; rename it to "Chargeline" there if you want the brand.
 - Sending with `status: about_to_send` (the documented way to queue a draft; never run, by design).

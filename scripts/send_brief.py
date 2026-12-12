@@ -4,8 +4,8 @@
     python -m scripts.send_brief                            # create (or refresh) the week's DRAFT in Buttondown. Default.
     python -m scripts.send_brief --send --approved          # send it to subscribers
 
-A draft reaches nobody. `--send` also needs `--approved`, which stands for the owner's recorded yes (docs/email.md says when
-that is given). Without both flags nothing is ever sent. A week is sent once: the email's slug is `week-of-<Monday>`, so a re-run
+A draft reaches nobody. `--send` also needs `--approved`, and docs/email.md must say `Send approved: yes` (the owner's
+recorded yes; the script reads it). Without all three nothing is ever sent. A week is sent once: the email's slug is `week-of-<Monday>`, so a re-run
 refreshes the draft, and skips a week that is already sent or queued.
 
 The key is read from `Buttondown_API_Key` (the name the environment uses), then `BUTTONDOWN_API_KEY`. Without a key the script
@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -30,6 +31,12 @@ DIGEST_URL = "https://aashishyadav-312.github.io/ercot-battery-backtester/data/d
 API = "https://api.buttondown.com/v1"
 KEY_NAMES = ("Buttondown_API_Key", "BUTTONDOWN_API_KEY")
 LIST_MAX = 3  # movers shown per direction
+#: Buttondown guesses a body's format and stored the first draft as "fancy" (rich HTML), which shows Markdown as typed. This
+#: first line tells it the body is Markdown (docs.buttondown.com/api-emails-create, "Body format detection").
+MARKDOWN_MODE = "<!-- buttondown-editor-mode: plaintext -->"
+#: The owner's recorded yes. `--send` reads it here too, so a run that skips reading the file still cannot send.
+APPROVAL_FILE = Path(__file__).resolve().parent.parent / "docs" / "email.md"
+APPROVAL_RE = re.compile(r"^`?Send approved:\s*yes\b", re.I | re.M)
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -79,15 +86,34 @@ def _mover(item: Any, site: str) -> str | None:
     return f"- {text}" if text else None
 
 
+def _twins(group: list) -> list[list]:
+    """Neighbouring movers with the same week spread to the cent are one price (nodes on the same bus): list them once."""
+    out: list[list] = []
+    for item in group:
+        s7 = item.get("spread7") if isinstance(item, dict) else None
+        prev = out[-1][0] if out else None
+        if isinstance(s7, (int, float)) and isinstance(prev, dict) and prev.get("spread7") == s7:
+            out[-1].append(item)
+        else:
+            out.append([item])
+    return out
+
+
 def _movers(items: list, site: str) -> list[str]:
-    """Up to LIST_MAX risers and LIST_MAX fallers, in the digest's order."""
+    """Up to LIST_MAX risers and LIST_MAX fallers, in the digest's order; twins share a line."""
     up, down = [], []
     for item in items:
         change = item.get("change") if isinstance(item, dict) else None
         (down if isinstance(change, (int, float)) and change < 0 else up).append(item)
     out = []
     for group in (up[:LIST_MAX], down[:LIST_MAX]):
-        out += [m for m in (_mover(i, site) for i in group) if m]
+        for twins in _twins(group):
+            line = _mover(twins[0], site)
+            if line and len(twins) > 1:
+                more = ", ".join(f"[{t['code']}]({report_url(site, t['code'])})" for t in twins[1:])
+                line = line.replace("): ", f") and {more} (same prices last week): ", 1)
+            if line:
+                out.append(line)
     return out
 
 
@@ -136,7 +162,14 @@ def render_brief(digest: dict, site: str = SITE) -> tuple[str, str, str]:
 
     fleet = [t for t in (_line(i) for i in (brief.get("fleet") or [])) if t]
     if fleet:
+        # Items read "September 2026: #1 ...". Say the month once, as the latest one ERCOT has published, not on every line.
+        months = {m.group(1) for m in (re.match(r"([A-Z][a-z]+ \d{4}): ", t) for t in fleet) if m}
         parts.append("## Fleet scorecard")
+        if len(months) == 1:
+            month = months.pop()
+            parts.append(f"Estimated revenue per kW of operating batteries in {month}, the latest month ERCOT has published (it releases bids and "
+                         "dispatch 60 days late).")
+            fleet = [t.split(": ", 1)[1] if t.startswith(month + ": ") else t for t in fleet]
         parts.append("\n".join(f"- {t}" for t in fleet))
 
     parts.append("## Your watchlist")
@@ -149,10 +182,18 @@ def render_brief(digest: dict, site: str = SITE) -> tuple[str, str, str]:
         f"[Method and sources]({site}#/learn/method). "
         "You are getting this because you signed up on the Chargeline site. The unsubscribe link is at the bottom of every email."
     )
-    return subject, "\n\n".join(parts) + "\n", slug
+    return subject, MARKDOWN_MODE + "\n" + "\n\n".join(parts) + "\n", slug
 
 
 # --------------------------------------------------------------------------- Buttondown
+
+
+def send_approved(path: Path = APPROVAL_FILE) -> bool:
+    """True only when the approval file has the line `Send approved: yes ...` (docs/email.md, "Send approval")."""
+    try:
+        return bool(APPROVAL_RE.search(path.read_text()))
+    except OSError:
+        return False
 
 
 def api_key(env: dict | None = None) -> str | None:
@@ -238,6 +279,7 @@ def main(argv: list[str] | None = None, session: Any = None, env: dict | None = 
     ap.add_argument("--print", dest="show", action="store_true", help="render to the terminal only; no network, no key")
     ap.add_argument("--send", action="store_true", help="send to subscribers (needs --approved); default is a draft")
     ap.add_argument("--approved", action="store_true", help="the owner's recorded yes for sending to real subscribers")
+    ap.add_argument("--approval-file", type=Path, default=APPROVAL_FILE, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
     try:
@@ -251,6 +293,9 @@ def main(argv: list[str] | None = None, session: Any = None, env: dict | None = 
         return 0
     if args.send and not args.approved:
         print("STATUS: blocked: --send needs --approved (the owner's recorded yes). Nothing was sent.", file=sys.stderr)
+        return 2
+    if args.send and not send_approved(args.approval_file):
+        print(f"STATUS: blocked: {args.approval_file} does not say `Send approved: yes`. Nothing was sent.", file=sys.stderr)
         return 2
     key = api_key(env)
     if not key:

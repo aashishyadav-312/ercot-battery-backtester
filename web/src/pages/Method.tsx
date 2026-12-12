@@ -208,6 +208,18 @@ export default function Method() {
             </List>
           </Sub>
 
+          <Sub title="Weekly numbers: watchlist and the Monday email">
+            <Text size="sm">Every Monday the site adds a digest of the week just ended (Monday to Sunday, Central time) for every node, hub and zone in the price files. The watchlist page, the “This week” card on Home, the Atom feed and the Monday email all read the same file, so their numbers agree.</Text>
+            <List size="sm" spacing={4}>
+              <List.Item><b>Spread.</b> The mean daily 2-hour spread (mean of the 8 highest 15-minute real-time prices of a day minus the mean of the 8 lowest) over the week, against the 28 days before it. A mean, so one or two spike days can drive a big move; the report shows the whole range.</List.Item>
+              <List.Item><b>Month to date.</b> Perfect-foresight 2-hour revenue per kW (the site’s run settings: 85% round trip, $10/MWh wear, each day starting empty) from the 1st of the month to the end of the week, against the same calendar days a year earlier.</List.Item>
+              <List.Item><b>30-day rank.</b> The share of resource nodes this one beat on 30-day 2-hour revenue, with the change against the 30 days before. Hubs and load zones are not ranked.</List.Item>
+              <List.Item><b>Batteries added nearby.</b> Batteries within 50 miles that were not in the previous digest’s copy of the battery list (EIA-860M and the ERCOT interconnection queue).</List.Item>
+              <List.Item><b>Batteries you watch.</b> The newest month of the Fleet scorecard above, about two months old because of ERCOT’s 60-day disclosure.</List.Item>
+              <List.Item><b>Email.</b> Sent by Buttondown, which keeps the address list; the site stores no addresses. Each email has an unsubscribe link. A summary of past prices, not a forecast.</List.Item>
+            </List>
+          </Sub>
+
           <Sub title="Energy plus ancillary services">
             <Text size="sm">The energy plus ancillary screen in Market, Trends co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
             <Text size="sm">The new screen uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>
