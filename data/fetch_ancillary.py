@@ -86,3 +86,65 @@ def fetch_as(year, market, api=None, refresh=False):
         raise ValueError(f'No {market} ancillary prices for {year}')
     out.to_parquet(path, index=False)
     return out
+
+
+# ---- Real-time clearing prices for capacity, one month at a time (V8 fleet scorecard) ----------------------------
+# NP6-331-CD "Real-Time Clearing Prices for Capacity by 15-Minute Settlement Interval" is in the public API archive: one
+# small file per 15 minutes with five rows (ECRS, NSPIN, REGDN, REGUP, RRS). Same download path as data/fetch_all_nodes.py.
+# The annual workbook fetch_as(year, "RT") needs www.ercot.com, which is slow or blocked from some networks.
+
+RT_MCPC_REPORT = 'np6-331-cd'
+
+
+def rt_mcpc_path(month: str):
+    return RAW_DIR / f'ANCILLARY_RT15_{month}.parquet'
+
+
+def parse_rt_mcpc(blobs: list[tuple[bytes, str]], month: str) -> pd.DataFrame:
+    """Tidy 15-minute RT AS prices (UTC interval start, one column per product) for delivery dates in `month` (YYYY-MM).
+
+    `blobs` is [(zip bytes, post time)]. A re-posted interval is won by the latest post; an interval with a missing
+    product is dropped, never zero-filled.
+    """
+    from data.fetch_all_nodes import _interval_starts, _read
+    frames = []
+    for blob, posted in blobs:
+        df = _read(blob)
+        df['posted'] = posted
+        frames.append(df)
+    raw = pd.concat(frames, ignore_index=True)
+    dates = pd.to_datetime(raw['DeliveryDate'], format='%m/%d/%Y')
+    raw = raw[dates.dt.strftime('%Y-%m') == month]
+    raw = raw.rename(columns={'RepeatedHourFlag': 'DSTFlag'})
+    key = ['DeliveryDate', 'DeliveryHour', 'DeliveryInterval', 'DSTFlag']
+    keys = raw[key].drop_duplicates().reset_index(drop=True)
+    keys['interval_start_utc'] = _interval_starts(keys[key]).to_numpy()
+    raw = raw.merge(keys, on=key, how='left')
+    raw = raw[raw['ASType'].isin(PRODUCTS)].sort_values('posted')
+    raw = raw.drop_duplicates(['interval_start_utc', 'ASType'], keep='last')
+    out = raw.pivot(index='interval_start_utc', columns='ASType', values='MCPC')
+    out = out.dropna(subset=list(PRODUCTS)).reset_index()
+    out['interval_start_utc'] = pd.to_datetime(out['interval_start_utc'], utc=True)
+    out.columns.name = None
+    return out[['interval_start_utc', *PRODUCTS]].sort_values('interval_start_utc').reset_index(drop=True)
+
+
+def fetch_rt_mcpc_month(month: str, api=None, refresh=False) -> pd.DataFrame:
+    """RT MCPC for one month from the cache or the ERCOT archive (cache: data/raw/ANCILLARY_RT15_{YYYY-MM}.parquet)."""
+    from data.fetch_all_nodes import download_docs, list_docs
+    path = rt_mcpc_path(month)
+    if path.exists() and not refresh:
+        return pd.read_parquet(path)
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    api = api or _api_client()
+    first = pd.Timestamp(f'{month}-01')
+    nxt = first + pd.offsets.MonthBegin(1)
+    docs = list_docs(api, RT_MCPC_REPORT, first, nxt + pd.Timedelta(hours=2))
+    if not docs:
+        raise RuntimeError(f'No {RT_MCPC_REPORT} archive files for {month}')
+    files = download_docs(api, RT_MCPC_REPORT, [d for d, _ in docs])
+    out = parse_rt_mcpc([(files[d], posted) for d, posted in docs], month)
+    if out.empty:
+        raise ValueError(f'No RT ancillary prices for {month}')
+    out.to_parquet(path, index=False)
+    return out
