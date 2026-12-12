@@ -43,9 +43,16 @@ const V6_SCREENS = (readdirSync(new URL('../v6', import.meta.url), { recursive: 
   .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx') && !V6_STYLE_ONLY.has(f) && !REBUILT.includes(f))
   .sort();
 
+// v7 (Step 5): every screen file of the node report is checked too.
+const V7_REPORT = (readdirSync(new URL('../v7/report', import.meta.url)) as string[])
+  .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'))
+  .map((f) => `v7/report/${f}`)
+  .sort();
+
 describe('no hardcoded decimal numbers in rebuilt screens', () => {
+  it('checks the v7 report screens too', () => expect(V7_REPORT.length).toBeGreaterThan(2));
   it('checks the v6 screens too', () => expect(V6_SCREENS.length).toBeGreaterThan(10));
-  it.each([...REBUILT, ...V6_SCREENS])('%s', (file) => {
+  it.each([...REBUILT, ...V6_SCREENS, ...V7_REPORT])('%s', (file) => {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const hits = src.split('\n').map((line, i) => ({ line: i + 1, text: line.trim() })).filter((l) => /\$?[0-9]+\.[0-9]/.test(l.text));
     expect(hits).toEqual([]);
