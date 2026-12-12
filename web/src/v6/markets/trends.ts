@@ -54,11 +54,6 @@ export function revenueByYear(index: IndexRun[], o: { durationH: number; deg: nu
   return byYear(index, o.codes ?? HUBS, o.durationH, o.deg, (r) => (o.basis === 'pf' ? r.revenue_per_kw_year : r.da_rt_revenue_per_kw_year));
 }
 
-/** Share of a year's revenue earned in its ten best days, for each hub. A fraction, 0 to 1. */
-export function topTenShareByYear(index: IndexRun[], o: { durationH: number; deg: number; codes?: string[] }): YearSeries {
-  return byYear(index, o.codes ?? HUBS, o.durationH, o.deg, (r) => r.top10_day_share);
-}
-
 export interface RtcbPair {
   days: number;
   pf: { before: number; after: number };

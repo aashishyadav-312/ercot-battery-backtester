@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HUBS } from '../../data/loader';
 import { findRow } from '../../data/research';
 import type { IndexRun, Rtcb, Run } from '../../data/types';
-import { degsIn, durationsIn, fleetRevenue, monthlyRevenue, nearest, revenueByYear, runFiles, rtcbPair, topTenShareByYear, trendPlaces } from './trends';
+import { degsIn, durationsIn, fleetRevenue, monthlyRevenue, nearest, revenueByYear, runFiles, rtcbPair, trendPlaces } from './trends';
 
 const row = (location: string, year: number, h: number, deg: number, extra: Partial<IndexRun> = {}): IndexRun => ({
   location, location_type: 'hub', year, duration_h: h, rte: 0.85, deg_cost_per_mwh: deg, file: `${location}_${year}_${h}h_${deg}.json`, first_day: `${year}-01-01`, last_day: `${year}-12-31`,
@@ -56,14 +56,6 @@ describe('revenue by year', () => {
   });
   it('another length or wear cost picks other rows', () => {
     expect(revenueByYear(INDEX, { durationH: 1, deg: 0, basis: 'pf' }).series.find((s) => s.code === 'HB_HOUSTON')!.values).toEqual([30, null, null]);
-  });
-});
-
-describe('top ten days', () => {
-  it('is the share each hub earned in its ten best days', () => {
-    const t = topTenShareByYear(INDEX, { durationH: 2, deg: 10 });
-    expect(t.series.find((s) => s.code === 'HB_WEST')!.values).toEqual([0.4, 0.2, 0.3]);
-    expect(t.series.find((s) => s.code === 'HB_HOUSTON')!.values).toEqual([0.5, null, null]);
   });
 });
 
