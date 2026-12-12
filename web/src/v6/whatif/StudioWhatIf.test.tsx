@@ -14,6 +14,7 @@ import type { RunState } from '../solve';
 import { loadPrices, resetPricesForTests } from '../prices';
 import { setOwnPrices } from '../prices/own';
 import { SAVED_KEY } from './saved';
+import { WATCH_KEY, resetWatchForTests } from '../../v9/watch/store';
 
 type Impl = (params: { location: string; durationH: number } | null, whatIf?: { spreadScale: number; dropTopDays: number }) => RunState;
 const impl: { current: Impl } = { current: () => ({ status: 'idle', progress: 0 }) };
@@ -168,14 +169,14 @@ describe('compare', () => {
     expect(screen.getByTestId('cmp-pf-HB_WEST:2025:2').textContent).not.toBe(screen.getByTestId('cmp-pf-main').textContent);
   });
 
-  it('has no Add to compare button (comparing starts from the watchlist and the Nodes map), and keeps Save and Saved', () => {
+  it('has no Add to compare button (comparing starts from the watchlist and the Nodes map), and keeps Save run', () => {
     view('#/battery?loc=HB_HOUSTON&year=2025');
     expect(screen.queryByTestId('add-compare')).toBeNull();
     expect(screen.queryByTestId('cmp-why')).toBeNull();
     expect(screen.queryByText(/Add to compare/)).toBeNull();
     expect(screen.queryByTestId('compare-table')).toBeNull();
     expect(screen.getByTestId('save-scenario')).toBeTruthy();
-    expect(screen.getByTestId('saved-menu')).toBeTruthy();
+    expect(screen.queryByTestId('saved-menu')).toBeNull();
   });
 
   it('removes one, and makes another the main scenario while the old main takes its place', async () => {
@@ -237,35 +238,36 @@ describe('my prices', () => {
   });
 });
 
-describe('saved scenarios', () => {
-  it('saves the address under an automatic name, lists it, reloads it and deletes it', async () => {
+describe('saving a run (v9: it goes to the watchlist)', () => {
+  const stored = () => JSON.parse(window.localStorage.getItem(WATCH_KEY) ?? '{"runs":[]}').runs as { name: string; query: string }[];
+  beforeEach(() => { window.localStorage.removeItem(WATCH_KEY); resetWatchForTests(); });
+
+  it('has no Saved menu; Save run puts the address under an automatic name into Saved runs and links there', () => {
     view('#/battery?loc=HB_WEST&year=2025&dur=4&ws=90');
+    expect(screen.queryByTestId('saved-menu')).toBeNull();
+    expect(screen.queryByTestId('saved-list')).toBeNull();
     fireEvent.click(screen.getByTestId('save-scenario'));
-    expect(JSON.parse(window.localStorage.getItem(SAVED_KEY)!)).toHaveLength(1);
-    expect(screen.getByTestId('saved-menu').textContent).toContain('Saved (1)');
-    // change the page, then load the saved one back
-    fireEvent.click(screen.getByTestId('whatif-reset'));
-    await waitFor(() => expect(query().has('ws')).toBe(false));
-    fireEvent.click(screen.getByTestId('saved-menu'));
-    expect(screen.getByTestId('saved-load').textContent).toContain('2025 · 4 h · spreads 90%');
-    await act(async () => { fireEvent.click(screen.getByTestId('saved-load')); });
-    await waitFor(() => expect(query().get('ws')).toBe('90'));
-    expect(query().get('dur')).toBe('4');
-    fireEvent.click(screen.getByTestId('saved-menu'));
-    fireEvent.click(screen.getByTestId('saved-delete'));
-    expect(JSON.parse(window.localStorage.getItem(SAVED_KEY)!)).toHaveLength(0);
+    expect(stored()).toHaveLength(1);
+    expect(stored()[0].name).toContain('2025 · 4 h · spreads 90%');
+    expect(new URLSearchParams(stored()[0].query).get('ws')).toBe('90');
+    expect(window.localStorage.getItem(SAVED_KEY)).toBeNull(); // the old key is not written any more
+    expect(text('save-note')).toContain('1 of 20 runs');
+    expect(screen.getByTestId('saved-runs-link').getAttribute('href')).toBe('#/watch');
   });
 
-  it('keeps 20 and no more', () => {
-    view('#/battery?loc=HB_WEST&year=2025');
-    const many = Array.from({ length: 20 }, (_, i) => ({ id: `x${i}`, name: `n${i}`, query: `loc=A&dur=${i}`, savedAt: '2026-01-01T00:00:00Z' }));
-    window.localStorage.setItem(SAVED_KEY, JSON.stringify(many));
-    cleanup();
+  it('keeps the same run once and 20 at most', () => {
     view('#/battery?loc=HB_WEST&year=2025');
     fireEvent.click(screen.getByTestId('save-scenario'));
-    const list = JSON.parse(window.localStorage.getItem(SAVED_KEY)!);
-    expect(list).toHaveLength(20);
-    expect(list[0].query).toContain('HB_WEST');
-    expect(list.some((s: { id: string }) => s.id === 'x19')).toBe(false);
+    fireEvent.click(screen.getByTestId('save-scenario'));
+    expect(stored()).toHaveLength(1);
+    const many = Array.from({ length: 20 }, (_, i) => ({ name: `n${i}`, query: `loc=A&dur=${i}`, saved: `2026-01-01T00:00:${String(i).padStart(2, '0')}.000Z` }));
+    window.localStorage.setItem(WATCH_KEY, JSON.stringify({ nodes: [], assets: [], runs: many }));
+    cleanup();
+    resetWatchForTests();
+    view('#/battery?loc=HB_WEST&year=2025');
+    fireEvent.click(screen.getByTestId('save-scenario'));
+    expect(stored()).toHaveLength(20);
+    expect(stored()[0].query).toContain('HB_WEST');
+    expect(stored().some((r) => r.name === 'n19')).toBe(false);
   });
 });
