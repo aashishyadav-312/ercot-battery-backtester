@@ -1,5 +1,5 @@
-// Saved scenarios (v6 Step 8): the current address query under an automatic name, in localStorage. Every access is in try/catch,
-// because storage can be off (private windows, blocked cookies). At most SAVED_MAX are kept; saving a 21st drops the oldest.
+// Saved scenarios of v6 (Step 8). Since v9 they live in the watchlist (`web/src/v9/watch/store.ts`, `runs`); what is left here is the
+// automatic name of a run and the reader of the old key (`chargeline.v6.saved`), which the watchlist's one-time migration (v9/watch/migrate.ts) moves over.
 import { locName } from '../../data/site';
 import { OWN_CODE, OWN_LABEL } from '../prices/own';
 
@@ -43,23 +43,4 @@ export function autoName(query: string): string {
   const parts = [loc === OWN_CODE ? OWN_LABEL : locName(loc), year, dur ? `${dur} h` : ''].filter(Boolean);
   const what = [q.get('ws') ? `spreads ${q.get('ws')}%` : '', q.get('wd') ? `${q.get('wd')} best days out` : ''].filter(Boolean).join(', ');
   return parts.join(' · ') + (what ? ` · ${what}` : '');
-}
-
-/** The list after saving: newest first, the same query is saved once (it moves to the top), at most SAVED_MAX. */
-export function addSaved(list: Saved[], query: string, now = new Date()): Saved[] {
-  const entry: Saved = { id: `${now.getTime()}-${Math.floor(Math.random() * 1e6)}`, name: autoName(query), query, savedAt: now.toISOString() };
-  return [entry, ...list.filter((s) => s.query !== query)].slice(0, SAVED_MAX);
-}
-
-export const removeSaved = (list: Saved[], id: string): Saved[] => list.filter((s) => s.id !== id);
-
-/** Write the list; false when storage refused it. */
-export function storeSaved(list: Saved[], storage: Pick<Storage, 'setItem'> | undefined = safeStorage()): boolean {
-  try {
-    if (!storage) return false;
-    storage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, SAVED_MAX)));
-    return true;
-  } catch {
-    return false;
-  }
 }

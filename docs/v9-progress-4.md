@@ -1,4 +1,4 @@
-STATUS: partial (Battery Saved menu still in place; it goes after Step 2's migration merges)
+STATUS: done
 
 V9 Step 4 (Dec 12, 2026). Branch `v9-4-shell`, PR into `v9`.
 
@@ -9,7 +9,7 @@ What changed
 
 Not done here (and why)
 - `#/watch` route, App wiring, header star: Step 2's thread owns them (agreed Dec 12). The star must carry `data-tour="header-watch"`.
-- Saved scenarios menu: waits for Step 2's migration of `chargeline.v6.saved`.
+- (Done after Step 2 merged, PR #99) Saved scenarios menu removed. Battery keeps one "Save run" button that writes to the watchlist store (`addRun` + `setWatch`, name from `autoName`) and links to Saved runs on `#/watch`. `v6/whatif/saved.ts` keeps only `autoName` and `loadSaved` (the migration reads the old key); `addSaved`, `removeSaved`, `storeSaved` and the menu CSS are gone.
 
 Checked against the real digest (Dec 12, week Nov 30 to Dec 6)
 - `brief.movers[i].change` is a fraction, not $/MWh; each mover and fleet item carries its own sentence in `text`. The card now shows those sentences (fallback: builds "up 50%" from `change`). `brief.queue` is empty this week (first digest has no earlier snapshot), so the card shows two lines until the next assets refresh adds queue entries.

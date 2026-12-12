@@ -178,10 +178,7 @@ export function StudioView({ index, coverage: builtCoverage, top, loadRun = load
               <button type="button" className={classes.quiet} onClick={() => setWhatIf(NO_WHATIF)} data-testid="banner-reset">Reset</button>
             </div>
           )}
-          <Toolbar
-            query={scenarioQuery(query)}
-            onLoad={(q) => { window.location.hash = `#/battery?${q}`; }}
-          />
+          <Toolbar query={scenarioQuery(query)} />
           <nav className={classes.anchors} aria-label="Sections of this run" data-testid="anchors">
             {(cmp.length ? [...SECTIONS, { id: 'compare', label: 'Compare' }] : SECTIONS).map((s) => (
               <button key={s.id} type="button" className={classes.anchor} onClick={() => scrollToSection(s.id)} data-testid={`anchor-${s.id}`}>{s.label}</button>
