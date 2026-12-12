@@ -1,0 +1,154 @@
+{
+ "drop": {},
+ "match": {
+  "BCNV2_ES_ESR1": {
+   "source": "BCNV2 = Bocanova II; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Bocanova Energy Storage II"
+  },
+  "BCNV_ESS_ESR1": {
+   "source": "BCNV = Bocanova; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Bocanova Energy Storage"
+  },
+  "BKSL_ESS_ESR1": {
+   "source": "BKSL = Burksol; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Burksol Energy Storage"
+  },
+  "BLSUMMIT_ESR1": {
+   "source": "BLSUMMIT = Blue Summit; Wilbarger County in both; 30 MW both (the 2017 unit). Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Blue Summit Storage, LLC"
+  },
+  "BLSUMMIT_ESR2": {
+   "source": "BLSUMMIT = Blue Summit; Wilbarger County in both; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Blue Summit II Storage"
+  },
+  "BR_ARROW_ESR1": {
+   "source": "BR_ARROW = Bright Arrow; Hopkins County in both; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Bright Arrow Solar, LLC"
+  },
+  "BR_ARROW_ESR2": {
+   "source": "BR_ARROW = Bright Arrow; Hopkins County in both; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Bright Arrow Solar, LLC"
+  },
+  "CNLY_ESS_ESR1": {
+   "source": "CNLY = Connolly; Wise County in both; 125 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Connolly BESS"
+  },
+  "CTW_ESR1": {
+   "source": "CTW = Cottonwood; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Cottonwood Bayou Storage"
+  },
+  "DCSES_ESR1": {
+   "source": "DCSES = DeCordova Steam Electric Station; 260 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "DeCordova Steam Electric Station"
+  },
+  "DCSES_ESR2": {
+   "source": "DCSES = DeCordova Steam Electric Station; 260 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "DeCordova Steam Electric Station"
+  },
+  "DCSES_ESR3": {
+   "source": "DCSES = DeCordova Steam Electric Station; 260 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "DeCordova Steam Electric Station"
+  },
+  "DCSES_ESR4": {
+   "source": "DCSES = DeCordova Steam Electric Station; 260 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "DeCordova Steam Electric Station"
+  },
+  "DKNS_ESS_ESR1": {
+   "source": "DKNS = Dickens; 4 x 50 MW = 200 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Dickens"
+  },
+  "DKNS_ESS_ESR2": {
+   "source": "DKNS = Dickens; 4 x 50 MW = 200 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Dickens"
+  },
+  "DKNS_ESS_ESR3": {
+   "source": "DKNS = Dickens; 4 x 50 MW = 200 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Dickens"
+  },
+  "DKNS_ESS_ESR4": {
+   "source": "DKNS = Dickens; 4 x 50 MW = 200 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Dickens"
+  },
+  "DSWL_ESS_ESR1": {
+   "source": "DSWL = Desert Willow; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Desert Willow Energy Storage"
+  },
+  "FIVEWSLR_ESR1": {
+   "source": "FIVEWSLR = Five Wells Solar; 220 MW storage on a 259 MW hybrid listing. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Five Wells Solar Center - Hybrid"
+  },
+  "FLOWERII_ESR1": {
+   "source": "FLOWERII = Flower Valley II; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Flower Valley II"
+  },
+  "FTDUNCAN_ESR1": {
+   "source": "FTDUNCAN = Fort Duncan; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Fort Duncan BESS"
+  },
+  "GKS_BESS_ESR1": {
+   "source": "GKS = Great Kiskadee Storage; Hidalgo County in both; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Great Kiskadee Storage"
+  },
+  "HMNG_ESS_ESR1": {
+   "source": "HMNG = Hummingbird; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "TX10 Hummingbird Storage"
+  },
+  "JAG_SLR_ESR1": {
+   "source": "JAG = Jaguar; McLennan County in both; 2 x 150 MW = 300 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "PP Jaguar BESS LLC"
+  },
+  "JAG_SLR_ESR2": {
+   "source": "JAG = Jaguar; McLennan County in both; 2 x 150 MW = 300 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "PP Jaguar BESS LLC"
+  },
+  "NOBLESLR_ESR1": {
+   "source": "NOBLESLR = Noble Solar; 2 x 62.5 MW = 125 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Noble Solar"
+  },
+  "NOBLESLR_ESR2": {
+   "source": "NOBLESLR = Noble Solar; 2 x 62.5 MW = 125 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Noble Solar"
+  },
+  "PAD2_ESS_ESR2": {
+   "source": "PAD2 = Padua 2; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Padua 2"
+  },
+  "PAD3_ESS_ESR3": {
+   "source": "PAD3 = Padua 3; 200 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Padua 3"
+  },
+  "RADN_SLR_ESR1": {
+   "source": "RADN = Radian; Brown County in both; 160 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "IP Radian, LLC"
+  },
+  "RADN_SLR_ESR2": {
+   "source": "RADN = Radian; Brown County in both; 160 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "IP Radian, LLC"
+  },
+  "RRANCHES_ESR1": {
+   "source": "RRANCHES = Rodeo Ranch; Reeves County in both; 2 x 150 MW = 300 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Rodeo Ranch Energy Storage"
+  },
+  "RRANCHES_ESR2": {
+   "source": "RRANCHES = Rodeo Ranch; Reeves County in both; 2 x 150 MW = 300 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Rodeo Ranch Energy Storage"
+  },
+  "SEVNF_ES_ESR1": {
+   "source": "SEVNF = Seven Flags; Webb County in both; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Seven Flags BESS LLC"
+  },
+  "SGAL_BES_ESR1": {
+   "source": "SGAL = St. Gall; Pecos County in both; ESR1 to I and ESR2 to II is an assumption (both 100 MW). Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "St. Gall Energy Storage I"
+  },
+  "SGAL_BES_ESR2": {
+   "source": "SGAL = St. Gall; Pecos County in both; ESR1 to I and ESR2 to II is an assumption (both 100 MW). Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "St Gall Energy Storage II"
+  },
+  "WFTANK_ESR1": {
+   "source": "WFTANK = Wolf Tank; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
+   "unit": "Wolf Tank Storage"
+  }
+ },
+ "node": {}
+}
