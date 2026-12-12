@@ -1,7 +1,7 @@
 // Pure helpers for the Fleet page: month labels, summary figures, filters, sorting, the CSV, and the frames of the bubble chart.
 // Everything the page shows is computed here from the scorecard files, so the tests can rebuild each figure from the same data.
 import { MONTHS } from '../../data/format';
-import { BUBBLE, CAPTURE_AXIS, DURATION_BUCKETS, UNKNOWN_ZONE, ZONES, type DurationId } from './config';
+import { BUBBLE, CAPTURE_AXIS, DURATION_BUCKETS, OPPORTUNITY_AXIS, UNKNOWN_ZONE, ZONES, type DurationId } from './config';
 import type { FleetAsset, FleetMonth } from './types';
 
 // ------------------------------------------------------------ months
@@ -23,14 +23,25 @@ export const prevMonth = (months: readonly string[], m: string): string | null =
 
 // ------------------------------------------------------------ numbers per asset
 
-/** Battery length in hours, MWh over MW rounded to a quarter hour; null when the energy size is not known. */
-export const durationH = (a: Pick<FleetAsset, 'mw' | 'mwh'>): number | null => (a.mwh != null && a.mw > 0 ? Math.round((a.mwh / a.mw) * 4) / 4 : null);
+/**
+ * Battery length in hours: the file's `duration` (the length the opportunity was solved for, kept within 0.5 to 8 h), else MWh over MW
+ * rounded to a quarter hour; null when neither is known. Telemetry can give odd MWh (a 9.9 MW battery with 297 MWh), so the file wins.
+ */
+export const durationH = (a: Pick<FleetAsset, 'mw' | 'mwh'> & { duration?: number | null }): number | null =>
+  a.duration != null && a.duration > 0 ? a.duration : a.mwh != null && a.mw > 0 ? Math.round((a.mwh / a.mw) * 4) / 4 : null;
 
 /** Dollars for the month as $/kW-month. */
 export const perKw = (usd: number | null, mw: number): number | null => (usd == null || mw <= 0 ? null : usd / (mw * 1000));
 
-export const energyPerKw = (a: FleetAsset): number | null => perKw(a.energy, a.mw);
-export const ancillaryPerKw = (a: FleetAsset): number | null => perKw(a.ancillary, a.mw);
+/**
+ * The file's energy and AS dollars cover only the days with data, while `perKw` is scaled to the whole month. Scale the split the same
+ * way so energy plus AS adds up to `perKw` (March 2026 has 25 of 31 days).
+ */
+export const monthScale = (a: Pick<FleetAsset, 'days' | 'daysInMonth'>): number =>
+  a.days != null && a.daysInMonth != null && a.days > 0 && a.days < a.daysInMonth ? a.daysInMonth / a.days : 1;
+const scaled = (v: number | null, a: FleetAsset): number | null => (v == null ? null : v * monthScale(a));
+export const energyPerKw = (a: FleetAsset): number | null => scaled(perKw(a.energy, a.mw), a);
+export const ancillaryPerKw = (a: FleetAsset): number | null => scaled(perKw(a.ancillary, a.mw), a);
 
 /** Places up the ranking since last month (negative: down); null when there is no earlier rank. */
 export const rankChange = (a: Pick<FleetAsset, 'rank' | 'rankPrev'>): number | null => (a.rank == null || a.rankPrev == null ? null : a.rankPrev - a.rank);
@@ -208,14 +219,15 @@ const ceilTo = (v: number, step: number): number => Math.ceil(v / step - 1e-9) *
 export function bubbleModel(months: readonly string[], files: ReadonlyMap<string, FleetMonth>): BubbleModel {
   const ids: Record<string, Set<string>> = {};
   const caps: number[] = [];
-  let x = 0;
+  const opps: number[] = [];
   for (const m of months) {
     for (const a of files.get(m)?.assets ?? []) {
       (ids[zoneOf(a)] ??= new Set()).add(a.id);
-      if (a.opportunity != null) x = Math.max(x, a.opportunity);
+      if (a.opportunity != null) opps.push(a.opportunity);
       if (a.capture != null) caps.push(a.capture);
     }
   }
+  const x = quantile(opps, OPPORTUNITY_AXIS.percentile) ?? 0;
   const zones = [...ZONES, UNKNOWN_ZONE].filter((z) => ids[z]?.size);
   const top = quantile(caps, CAPTURE_AXIS.percentile) ?? CAPTURE_AXIS.floor;
   return {
@@ -230,7 +242,7 @@ export function bubbleModel(months: readonly string[], files: ReadonlyMap<string
 export interface BubblePoint {
   id: string;
   name: string;
-  /** [opportunity $/kW-month, capture share (held at the axis top when above it), MW]. Null when the battery has no row this month. */
+  /** [opportunity $/kW-month, capture share (each held at its axis end when past it), MW]. Null when the battery has no row this month. */
   value: [number, number, number] | null;
   asset: FleetAsset | null;
 }
@@ -246,7 +258,7 @@ export function bubbleFrame(model: BubbleModel, file: FleetMonth | undefined): R
       return {
         id,
         name: a?.name ?? id,
-        value: ok ? [a.opportunity as number, Math.min(a.capture as number, model.yMax), a.mw] : null,
+        value: ok ? [Math.min(a.opportunity as number, model.xMax), Math.min(a.capture as number, model.yMax), a.mw] : null,
         asset: ok ? a : null,
       };
     });

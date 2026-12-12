@@ -20,10 +20,10 @@ export function makeMonth(month: string, i: number, opts: { days?: number; fleet
   const sorted = rows.map((s) => ({ s, perKw: s.perKw + i })).sort((a, b) => b.perKw - a.perKw);
   const assets: FleetAsset[] = sorted.map(({ s, perKw }, k) => ({
     id: s.id, name: s.name, owner: s.owner, county: s.county, lat: null, lon: null, node: s.node, zone: s.zone,
-    mw: s.mw, mwh: s.mwh,
+    mw: s.mw, mwh: s.mwh, duration: null,
     energy: Math.round(perKw * 0.75 * s.mw * 1000), ancillary: Math.round(perKw * 0.25 * s.mw * 1000), total: Math.round(perKw * s.mw * 1000),
     perKw, opportunity: s.opp + i, capture: s.cap, rank: opts.unranked?.includes(s.id) ? null : k + 1, rankPrev: i === 0 ? null : k + 1, matched: s.owner != null,
-    days: opts.days ?? opts.fleetDays ?? null,
+    days: opts.days ?? opts.fleetDays ?? null, daysInMonth: opts.daysInMonth ?? null,
   }));
   return { month, assets, daysInMonth: opts.daysInMonth ?? null, fleetDays: opts.fleetDays ?? null };
 }
@@ -33,9 +33,9 @@ export function wire(f: FleetMonth): unknown {
   return {
     month: f.month, daysInMonth: f.daysInMonth, fleetDays: f.fleetDays,
     assets: f.assets.map((a) => ({
-      id: a.id, name: a.name, owner: a.owner, county: a.county, lat: a.lat, lon: a.lon, node: a.node, zone: a.zone, mw: a.mw, mwh: a.mwh,
+      id: a.id, name: a.name, owner: a.owner, county: a.county, lat: a.lat, lon: a.lon, node: a.node, zone: a.zone, mw: a.mw, mwh: a.mwh, duration: a.duration,
       energy: a.energy, as: a.ancillary, total: a.total, perKw: a.perKw, opportunity: a.opportunity, capture: a.capture,
-      rank: a.rank, rankPrev: a.rankPrev, matched: a.matched, days: a.days,
+      rank: a.rank, rankPrev: a.rankPrev, matched: a.matched, days: a.days, daysInMonth: a.daysInMonth,
     })),
   };
 }

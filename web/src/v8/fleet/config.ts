@@ -22,6 +22,9 @@ export const PAGE_ROWS = 25;
 export const BUBBLE = { min: 8, perSqrtMw: 1.4 } as const;
 /** The y axis stops at this percentile of all capture values (outliers are drawn on the edge), and never below `floor`. */
 export const CAPTURE_AXIS = { percentile: 0.99, floor: 1.1, step: 0.1 } as const;
+/** The x axis stops at this percentile of all opportunity values: a few nodes offer $20 to $45/kW-month in a month and would squeeze
+ * the rest of the fleet (median about $3.50) into the left edge. Batteries past it are drawn on the edge; the tooltip has the real value. */
+export const OPPORTUNITY_AXIS = { percentile: 0.99 } as const;
 
 /** Battery length buckets for the filter, in hours: `lo` inclusive, `hi` exclusive. */
 export const DURATION_BUCKETS = [

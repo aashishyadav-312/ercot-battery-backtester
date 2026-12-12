@@ -23,7 +23,8 @@ beforeEach(() => {
   for (const k of Object.keys(FILES)) delete FILES[k];
   FILES['meta.json'] = { generated: '2026-12-12', through: { prices: '2026-12-10' } };
   FILES['fleet/index.json'] = INDEX;
-  FILES['fleet/2026-09.json'] = { month: '2026-09', assets: Array.from({ length: 190 }, (_, i) => ({ id: `A${i}` })) };
+  // The real month file carries `ranked` (rows with a rank); 10 of these 200 rows are unranked, so the tile must say 'of 190'.
+  FILES['fleet/2026-09.json'] = { month: '2026-09', ranked: 190, assets: Array.from({ length: 200 }, (_, i) => ({ id: `A${i}`, rank: i < 190 ? i + 1 : null })) };
   FILES['fleet/assets/COY_ESR1.json'] = makeAsset();
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     const path = String(url).split('/data/live/')[1]?.split('?')[0];
@@ -85,7 +86,7 @@ describe('AssetPage', () => {
     Object.assign((raw.months as Record<string, unknown>[])[3], { daysCovered: 24, daysInMonth: 31 });
     FILES['fleet/assets/COY_ESR1.json'] = raw;
     open('#/fleet/asset?id=COY_ESR1');
-    expect((await screen.findByTestId('asset-coverage')).textContent).toContain('Jul 2026 has real-time data for 77% of its days');
+    expect((await screen.findByTestId('asset-coverage')).textContent).toContain('Jul 2026 (77%)');
   });
 
   it('shows a page for a battery without a node and does not link its days', async () => {

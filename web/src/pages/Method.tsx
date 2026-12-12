@@ -193,6 +193,21 @@ export default function Method() {
             </List>
           </Sub>
 
+          <Sub title="Fleet scorecard">
+            <Text size="sm">Fleet estimates what each operating ERCOT battery earned, month by month from December 2025, from ERCOT’s public 60-day disclosure: SCED battery data (NP3-965-ER), day-ahead battery awards (NP3-966-ER), real-time settlement point prices (NP6-905-CD) and real-time ancillary clearing prices (NP6-331-CD). ERCOT posts a day 60 days after it, so the newest month is about two months old. It is an estimate from public data, not a settlement statement.</Text>
+            <List size="sm" spacing={4}>
+              <List.Item><b>Energy.</b> Day-ahead award × day-ahead price, plus (metered output − day-ahead award) × real-time price for each 15-minute interval. SCED runs (about every 5 minutes) are held until the next run, at most 10 minutes, and averaged to the interval.</List.Item>
+              <List.Item><b>Ancillary services.</b> Day-ahead award × day-ahead clearing price, plus (real-time award − day-ahead award) × real-time clearing price per 15 minutes, for Regulation Up and Down, RRS, ECRS and Non-Spin. This is the resource part of ERCOT’s real-time AS imbalance settlement after RTC+B. QSE-level self-arranged AS and AS trades are not public and are left out.</List.Item>
+              <List.Item><b>Days counted.</b> A day counts for a battery when the disclosure covers it (at least 250 of 288 SCED runs and 23 day-ahead hours) and the battery could run. Ten operating days are missing from ERCOT’s public archive (six in March 2026). $/kW-month figures are scaled to the whole month from the days counted; the dollar totals are not.</List.Item>
+              <List.Item><b>Size and length.</b> MW is what settles (the larger of the high sustained limit and the metered peak). Length is EIA’s MWh over MW when it fits the metered state of charge, else peak state of charge over MW (a lower bound), else 2 hours, kept within 0.5 to 8 hours.</List.Item>
+              <List.Item><b>Node opportunity and energy capture.</b> Opportunity is perfect-foresight energy revenue at the battery’s own node on real-time prices, same length, 85% round trip, no wear, each day starting and ending empty, over the same days. Energy capture is the battery’s estimated energy revenue over that; ancillary services are never inside it. Above 100% usually means a part month or a node mismatch.</List.Item>
+              <List.Item><b>Rank.</b> By estimated $/kW-month among batteries with at least half the fleet’s best-covered days (and at least 7). The rest are shown unranked and left out of the medians.</List.Item>
+              <List.Item><b>Names and owners.</b> ERCOT resources are matched to EIA-860M units by name and size, with hand fixes. About half the fleet by count has no confident match and shows its ERCOT name.</List.Item>
+              <List.Item><b>Check.</b> One battery-month (Connolly, September 2026) recomputed from the raw files with separate code agrees within 0.2%. The MW-weighted fleet figure runs 77% to 93% of Modo Energy’s public monthly ERCOT battery average, with the same month-to-month shape; Modo includes settlement items the disclosure does not show. Nothing was tuned to close the gap.</List.Item>
+              <List.Item><b>Left out.</b> Tolls, hedges and bilateral deals, uplift and fees, energy delivered when ancillary services were deployed, and other settlement adjustments.</List.Item>
+            </List>
+          </Sub>
+
           <Sub title="Energy plus ancillary services">
             <Text size="sm">The energy plus ancillary screen in Market, Trends co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
             <Text size="sm">The new screen uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>
@@ -253,7 +268,7 @@ export default function Method() {
 
           <Sub title="Context layers">
             <Text size="sm">
-              Market Trends (battery fleet capacity), the Nodes battery layers (operating and planned storage) and Battery’s charging pattern (solar and wind share) show public data beside the results.
+              The Nodes battery layers (operating and planned storage) and Battery’s charging pattern (solar and wind share) show public data beside the results.
               They come from EIA-860M and ERCOT’s Fuel Mix Report; none of it enters the optimizer.
               The wording describes what moved together and never says one caused the other.
               Planned projects may never be built.

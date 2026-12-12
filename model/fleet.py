@@ -20,8 +20,10 @@ Estimate, per resource and Central-time day ($):
 The real-time AS line is the RTC+B imbalance reading: the real-time obligation replaces the day-ahead one and the
 difference settles at the real-time price (a shortfall is a charge). The SCED AS columns already contain the day-ahead
 part, so multiplying them by the real-time price and also paying the day-ahead award would count it twice. This follows
-ERCOT's real-time co-optimization settlement (NPRR1010) as the public description reads; it is an assumption (see
-RT_AS_ASSUMPTION) and every screen says "estimate".
+ERCOT's real-time AS imbalance settlement after RTC+B (Protocols 6.7.5, as ERCOT's 2026 AS settlement training
+writes it: sum over resources of RT AS revenue minus 1/4 x DA award x RT MCPC). Checked in the V8 final review (Dec 12,
+2026). QSE-level self-arranged AS and AS trades are not in public data, so they are left out (RT_AS_ASSUMPTION), and
+every screen says "estimate".
 
 Not included: tolls, hedges and bilateral deals, uplift and fees, AS deployment energy adjustments, and charging-cost
 details beyond the formula above.
@@ -39,8 +41,9 @@ TZ = "US/Central"
 STEP_H = 0.25
 PRODUCTS = ("regup", "regdn", "rrs", "ecrs", "nspin")
 RT_AS_ASSUMPTION = (
-    "Real-time AS = (real-time award minus day-ahead award) x real-time MCPC, per 15 minutes. "
-    "Reading of ERCOT's RTC+B settlement (NPRR1010); not checked against a settlement statement."
+    "Real-time AS = (real-time award minus day-ahead award) x real-time MCPC, per 15 minutes: the resource part of "
+    "ERCOT's real-time AS imbalance settlement after RTC+B (Protocols 6.7.5). QSE-level self-arranged AS and AS trades "
+    "are not public and are left out."
 )
 MAX_ROW_GAP_S = 600.0  # a SCED value is held until the next run, but never longer than this
 MIN_ROWS_PER_DAY = 250  # of 288 SCED runs; fewer means the day is partly missing from the archive

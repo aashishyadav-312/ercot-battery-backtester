@@ -14,7 +14,7 @@ import { reportHash } from '../../v7/nodes/links';
 import { AssetCalendar } from './AssetCalendar';
 import { captureOption, monthlyCsv, monthlyOption, rankOption } from './assetCharts';
 import { ID_RE, outputMonths, useAssetFile, useFleetIndex, type AssetFile } from './assetData';
-import { assetDayHash, assetDuration, bestActualDays, coverageNote, headline, monthLabel, monthRows, movedText, replayDates, sentence } from './assetModel';
+import { assetDayHash, assetDuration, bestActualDays, coverageSummary, headline, monthLabel, monthRows, movedText, replayDates, sentence } from './assetModel';
 import classes from './Asset.module.css';
 
 /** What the estimate leaves out. Shown on every Fleet screen (docs/PLAN_V8.md, "Revenue estimate"). */
@@ -28,8 +28,10 @@ export default function AssetPage() {
   const index = useFleetIndex(!!id);
   // The number of batteries ranked in the latest month, for "rank 12 of 190".
   const latest = file.data?.months.at(-1)?.month ?? null;
-  const fleet = useLive<{ assets?: unknown[] }>(latest ? `fleet/${latest}.json` : null);
-  const of = Array.isArray(fleet.data?.assets) ? fleet.data!.assets!.length : null;
+  const fleet = useLive<{ ranked?: unknown; assets?: { rank?: unknown }[] }>(latest ? `fleet/${latest}.json` : null);
+  // Ranked batteries only (the month file's `ranked`), not every row: 265 of Sep 2026's 280 rows are ranked.
+  const of = typeof fleet.data?.ranked === 'number' ? fleet.data.ranked
+    : Array.isArray(fleet.data?.assets) ? fleet.data!.assets!.filter((a) => typeof a?.rank === 'number').length : null;
 
   if (!id) {
     return (
@@ -69,7 +71,7 @@ function Asset({ asset, months, of }: { asset: AssetFile; months: string[] | nul
   const dates = useMemo(() => replayDates(asset, index), [asset, index]);
   const best = useMemo(() => bestActualDays(asset, dates, 1)[0], [asset, dates]);
   const dur = assetDuration(asset);
-  const notes = rows.map(coverageNote).filter((n): n is string => n !== null);
+  const coverage = coverageSummary(rows);
   const [copied, setCopied] = useState('');
   useEffect(() => {
     if (!copied) return;
@@ -127,7 +129,7 @@ function Asset({ asset, months, of }: { asset: AssetFile; months: string[] | nul
             <div className={classes.tile} data-testid="asset-tile">
               <span className={classes.lab}>Energy capture</span>
               <span className={classes.tileValue}>{head.capture === null ? '–' : `${num(head.capture * 100, 0)}%`}</span>
-              <span className={classes.tileUnit}>energy revenue over what the node offered</span>
+              <span className={classes.tileUnit}>estimated energy revenue over what the node offered</span>
             </div>
             <div className={classes.tile} data-testid="asset-tile">
               <span className={classes.lab}>Rank</span>
@@ -140,7 +142,7 @@ function Asset({ asset, months, of }: { asset: AssetFile; months: string[] | nul
         <p className={classes.notice} data-testid="asset-nomonths">No month of this battery has been published yet.</p>
       )}
 
-      {notes.length > 0 && <p className={classes.notice} data-testid="asset-coverage">{notes.join(' ')}</p>}
+      {coverage && <p className={classes.notice} data-testid="asset-coverage">{coverage}</p>}
 
       {rows.length > 0 && (
         <>
@@ -153,7 +155,7 @@ function Asset({ asset, months, of }: { asset: AssetFile; months: string[] | nul
             height={320}
           />
           <div className={classes.twoCol}>
-            <ChartCard title="Energy capture by month" subtitle="Energy revenue as a share of what the node offered." option={captureOption(rows)} height={240} csv={() => rows.map((r) => ({ month: r.month, energy_capture: r.capture }))} />
+            <ChartCard title="Energy capture by month" subtitle="Estimated energy revenue as a share of what the node offered." option={captureOption(rows)} height={240} csv={() => rows.map((r) => ({ month: r.month, energy_capture: r.capture }))} />
             <ChartCard title="Rank by month" subtitle="Among the batteries in the Fleet, by estimated $/kW-month. 1 is best." option={rankOption(rows)} height={240} csv={() => rows.map((r) => ({ month: r.month, rank: r.rank }))} />
           </div>
         </>
