@@ -11,7 +11,8 @@ Not done here (and why)
 - `#/watch` route, App wiring, header star: Step 2's thread owns them (agreed Dec 12). The star must carry `data-tour="header-watch"`.
 - Saved scenarios menu: waits for Step 2's migration of `chargeline.v6.saved`.
 
-Unverified
-- The "This week" text assumes `brief.movers[0].change` is the change in the 2 h daily spread in $/MWh and that `brief.queue` / `brief.fleet` items are strings or objects with `name`, `mw`, `county`. Step 1 owns the digest; re-check against the real file once it is on `data-live`.
+Checked against the real digest (Dec 12, week Nov 30 to Dec 6)
+- `brief.movers[i].change` is a fraction, not $/MWh; each mover and fleet item carries its own sentence in `text`. The card now shows those sentences (fallback: builds "up 50%" from `change`). `brief.queue` is empty this week (first digest has no earlier snapshot), so the card shows two lines until the next assets refresh adds queue entries.
+- Movers are spike-driven (OLMITO_RN $1,092/MWh): the card quotes the digest as written.
 
 Checks: npm test 1396 pass before my test edits; 4 files touched by the change re-run green; tsc clean. Screenshots of the card at 1280 and 360 px: no sideways scroll.
