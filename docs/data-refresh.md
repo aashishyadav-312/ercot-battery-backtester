@@ -73,15 +73,27 @@ machine; the monthly caches in `data/raw/` mean a retry resumes where it stopped
 ## The monthly scheduled task
 
 GitHub scheduled workflows only run on `main`, and ERCOT often refuses GitHub runner addresses, so the schedule is a
-Claude scheduled task in this project, not a workflow. The coordinator creates it after `/v7/` is live. Prompt:
+Claude scheduled task in this project, not a workflow. It is called "Monthly data refresh", runs on the 3rd of each month
+at 04:17 US Eastern (a fresh session each time, in the default environment, which holds the `ERCOT_API_*` variables), and
+needs no approval. Prompt (the copy stored in the task is the source of truth; keep this one in step):
 
-> On the 3rd of each month at 06:00 Central, in repository aashishyadav-312/ercot-battery-backtester: check out branch
-> `v7` (or the newest `vN`), add a worktree for `data-live`, run `pip install -e .`, then `python -m scripts.refresh_live`
-> and `python -m scripts.build_reports --current-year` (about 40 minutes). Commit and push
-> `data-live` (never force-push), start the deploy with
+> Monthly data refresh for repository aashishyadav-312/ercot-battery-backtester (the Chargeline site). Run the steps in
+> docs/data-refresh.md on the newest `vN` branch (N highest, 7 or later). Steps: (1) `git fetch origin`, check out the
+> newest `vN`, `git fetch origin data-live`, `git worktree add .data-live data-live`, `pip install -e ".[dev]"`.
+> (2) `python -m scripts.refresh_live`; check `through.prices` moved forward and the location count did not drop by more
+> than a few. (3) Assets: `python -m data.fetch_eia860m`, `python -m data.fetch_queue`,
+> `python -m scripts.build_assets --out-dir .data-live`; if one of these fails, carry on and say so. (4)
+> `python -m scripts.build_reports --current-year` re-solves the latest year at 1, 2 and 4 hours (about 40 minutes).
+> Background processes are killed between turns, so run it in the foreground in chunks under 10 minutes with
+> `--cache-dir` (delete that folder first, since prices changed) and re-run the same command until it finishes. (5)
+> Commit `.data-live` ("Refresh live data through YYYY-MM-DD"), fetch and merge `origin/data-live` if the push is
+> rejected (keep all `through` keys in meta.json), push `data-live`; never force-push. (6) Pushing `data-live` does not
+> redeploy, so dispatch the deploy:
 > `gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows/deploy.yml/dispatches -f ref=main`,
-> and report the new "Data through" date and anything that failed. If ERCOT refuses with 403 or a secret is missing,
-> stop and report; do not retry in a loop.
+> wait about 5 minutes and confirm `https://aashishyadav-312.github.io/ercot-battery-backtester/data/meta.json` shows the
+> new `through.prices`. `gh pr` and GraphQL are blocked; use `gh api`. Report the new "Data through" date, how many nodes
+> and reports changed, and anything that failed. If ERCOT answers 403 or a secret is missing, stop and report; do not
+> retry in a loop. Never push to `main` except the deploy dispatch, and never force-push anything.
 
 Later versions append their own commands to this file (V8 monthly scorecard, V9 weekly digest, V12 congestion, V13 scoring)
 and the task prompt is updated to match.
