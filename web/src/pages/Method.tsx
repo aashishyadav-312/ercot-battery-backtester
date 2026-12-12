@@ -5,7 +5,10 @@ import { Section } from '../components/Section';
 import { useApp } from '../state';
 import { useSelectedRun } from '../hooks';
 import { HUBS, loadAncillary } from '../data/loader';
-import { pct, yearLabel } from '../data/format';
+import { fmtDate, num, pct, yearLabel } from '../data/format';
+import { useMeta } from '../v7/data/live';
+import { V7_TERMS } from '../v7/glossary';
+import { COMPLETE_SHARE, DRAWS, MIN_MULTI_MONTHS } from '../v7/range/config';
 import { locFull, zoneFull } from '../data/site';
 import {
   assumptionRows, locationSentences, modoRows, partialYears, reserveRows, rtcLabel, shortDate, solverSentence,
@@ -38,6 +41,7 @@ const scroller = (label: string, minWidth: number) => ({ minWidth, scrollAreaPro
 
 export default function Method() {
   const { nodes, index, go } = useApp();
+  const meta = useMeta();
   const { run } = useSelectedRun();
   const m = run?.meta;
   const [anc, setAnc] = useState<AncillaryMeta>();
@@ -87,8 +91,8 @@ export default function Method() {
     <Stack gap="lg" maw={880}>
       <PageHeader title="Method">
         <Text size="lg" c="dimmed" maw={680} lh={1.5}>
-          What the model does, what it assumes and what it leaves out (the limits are at the end). Every number on the other pages comes from the committed
-          files in <code>results/</code>, or is solved in your browser from ERCOT price files with the same model.
+          What the model does, what it assumes and what it leaves out (the limits are at the end). Every number on the site comes from this
+          model on ERCOT public prices.
         </Text>
       </PageHeader>
 
@@ -137,6 +141,13 @@ export default function Method() {
         </Text>
       </Section>
 
+      <Section title="Node reports">
+        <Text size="sm">
+          Every node, hub and load zone has a report on {link('Nodes, Report', 'report')}: this model from 2022
+          to {meta?.through.nodeRuns ? fmtDate(meta.through.nodeRuns) : 'the latest prices'}, refreshed monthly. Technical notes explain each figure.
+        </Text>
+      </Section>
+
       <Section title="What it leaves out">
         <List size="sm" spacing={4}>
           <List.Item>Forecast error beyond the day-ahead plan.</List.Item>
@@ -176,6 +187,19 @@ export default function Method() {
       <Paper withBorder p={{ base: 'md', sm: 'lg' }} component="details" onToggle={(e: React.SyntheticEvent<HTMLDetailsElement>) => setNotesOpen(e.currentTarget.open)}>
         <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 20, fontWeight: 600, letterSpacing: '-0.014em' }}>Technical notes<span aria-hidden="true">{notesOpen ? '−' : '+'}</span></summary>
         <Stack gap="lg" mt="sm">
+          <Sub title="Node reports">
+            <Text size="sm">Prices are ERCOT’s public real-time (NP6-905-CD) and day-ahead (NP4-190-CD) settlement point prices, for every resource node, hub and load zone, refreshed once a month.</Text>
+            <List size="sm" spacing={4}>
+                  <List.Item><b>Complete month.</b> A month counts once at least {pct(COMPLETE_SHARE)} of its days were solved; other months are left blank.</List.Item>
+                  <List.Item><b>{V7_TERMS.premium_over_hub.term}.</b> The node’s perfect-foresight revenue minus its hub’s, for the same month and battery length.</List.Item>
+                  <List.Item><b>{V7_TERMS.percentile.term}.</b> {V7_TERMS.percentile.definition}</List.Item>
+                  <List.Item><b>Range.</b> {num(DRAWS)} years rebuilt by {V7_TERMS.month_block_resampling.term.toLowerCase()}: each calendar month is drawn from a random past year with that month complete. A node needs at least {MIN_MULTI_MONTHS} calendar months with two or more years on file; otherwise its report says there is not enough history. The draws use a fixed seed, so the same data always gives the same range.</List.Item>
+                  <List.Item><b>{V7_TERMS.p_values.term}.</b> {V7_TERMS.p_values.definition}</List.Item>
+                  <List.Item><b>More batteries nearby.</b> Reruns every year of the node with each day’s price spread cut by 10%, 20% or 30%, then rebuilds the range. A what-if, not a forecast of how much spreads will fall.</List.Item>
+                  <List.Item><b>Batteries within 50 miles.</b> Operating and planned units from EIA-860M, and storage projects in ERCOT’s interconnection queue (GIS report). A queue project with no coordinates sits at its county’s centre. The radius is a screening choice, not a market rule.</List.Item>
+            </List>
+          </Sub>
+
           <Sub title="Energy plus ancillary services">
             <Text size="sm">The energy plus ancillary screen in Market, Trends co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
             <Text size="sm">The new screen uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>
