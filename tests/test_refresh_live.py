@@ -93,3 +93,102 @@ def test_v6_worktree_is_refreshed_too_but_only_for_the_current_year(tmp_path):
     _run(tmp_path / "live", year=2025, v6_out=v6, current_year=2025)
     assert (v6 / "nodes" / "2025" / "NODE_A.ebp").exists()
     assert json.loads((v6 / "nodes" / "index.json").read_text())["years"]["2025"]["count"] == 3
+
+
+# ------------------------------------------------------------------ V8 Step 6: the Fleet step
+
+NOW = pd.Timestamp("2026-04-20")  # last published day = 2026-02-18, so complete months are 2025-12 and 2026-01
+
+
+def _index(tmp_path, months):
+    (tmp_path / "fleet").mkdir(exist_ok=True)
+    (tmp_path / "fleet" / "index.json").write_text(json.dumps({"months": months, "latest": months[-1] if months else None}))
+
+
+def test_pending_months_are_the_complete_ones_the_scorecard_lacks(tmp_path):
+    assert rl.pending_fleet_months(tmp_path, NOW) == ["2025-12", "2026-01"]
+    _index(tmp_path, ["2025-12"])
+    assert rl.pending_fleet_months(tmp_path, NOW) == ["2026-01"]
+    _index(tmp_path, ["2025-12", "2026-01"])
+    assert rl.pending_fleet_months(tmp_path, NOW) == []
+    # a month whose last operating day is not yet 60 days old is not complete
+    assert rl.pending_fleet_months(tmp_path, pd.Timestamp("2026-04-19")) == []
+
+
+def _fakes(tmp_path, have=()):
+    calls, have = [], set(have)
+
+    def fetch(kind, month):
+        calls.append(("fetch", kind, month))
+        have.add((kind, month))
+
+    def build(month, out):
+        calls.append(("build", month))
+        done = rl.fleet_months_done(out)
+        _index(out, sorted({*done, month}))
+
+    return calls, dict(fetch=fetch, cached=lambda k, m: (k, m) in have, build=build)
+
+
+def test_fleet_step_fetches_missing_caches_builds_each_month_and_moves_meta(tmp_path):
+    (tmp_path / "meta.json").write_text(json.dumps({"generated": "2026-11-01", "through": {"prices": "2026-04-19", "nodeRuns": "2026-04-01"}}))
+    calls, fakes = _fakes(tmp_path, have={("sced", "2025-12"), ("dam", "2025-12"), ("rt", "2025-12")})
+    r = rl.refresh_fleet(tmp_path, now=NOW, generated="2026-04-20", **fakes)
+    assert calls == [("build", "2025-12"), ("fetch", "sced", "2026-01"), ("fetch", "dam", "2026-01"), ("fetch", "rt", "2026-01"), ("build", "2026-01")]
+    assert r["built"] == ["2025-12", "2026-01"] and r["stopped"] is None and r["through"] == "2026-01-31"
+    meta = json.loads((tmp_path / "meta.json").read_text())
+    assert meta == {"generated": "2026-04-20", "through": {"prices": "2026-04-19", "nodeRuns": "2026-04-01", "fleet": "2026-01-31"}}
+    assert "built 2025-12, 2026-01" in rl.fleet_report(r)
+    # run again: nothing to do, and nothing is touched
+    calls.clear()
+    again = rl.refresh_fleet(tmp_path, now=NOW, **fakes)
+    assert calls == [] and again["built"] == [] and "up to date" in rl.fleet_report(again)
+
+
+def test_fleet_step_stops_between_stages_when_time_is_up_and_resumes(tmp_path, monkeypatch):
+    calls, fakes = _fakes(tmp_path)
+    clock = iter([0.0, 0.0, 0.0, 700.0] + [700.0] * 20)  # t0, then three stages inside 9 minutes, then over
+    monkeypatch.setattr(rl.time, "monotonic", lambda: next(clock))
+    r = rl.refresh_fleet(tmp_path, max_minutes=9, now=NOW, **fakes)
+    assert [c[:2] for c in calls] == [("fetch", "sced"), ("fetch", "dam")] and r["built"] == [] and r["through"] is None
+    assert r["stopped"] == "2025-12 rt" and "run the same command again" in rl.fleet_report(r)
+    assert not (tmp_path / "meta.json").exists()
+    # the next run has the first two caches and carries on
+    monkeypatch.undo()
+    calls.clear()
+    r2 = rl.refresh_fleet(tmp_path, now=NOW, generated="2026-04-20", **{**fakes, "cached": lambda k, m: m == "2025-12" and k != "rt"})
+    assert calls[0] == ("fetch", "rt", "2025-12") and r2["built"] == ["2025-12", "2026-01"]
+
+
+def test_fleet_step_fails_loudly_when_the_build_does_not_list_the_month(tmp_path):
+    r = None
+    try:
+        r = rl.refresh_fleet(tmp_path, now=NOW, fetch=lambda k, m: None, cached=lambda k, m: True, build=lambda m, o: None)
+    except RuntimeError as e:
+        assert "2025-12" in str(e)
+    assert r is None
+
+
+def test_fleet_step_dry_run_only_lists(tmp_path):
+    calls, fakes = _fakes(tmp_path)
+    r = rl.refresh_fleet(tmp_path, dry_run=True, now=NOW, **fakes)
+    assert calls == [] and r["pending"] == ["2025-12", "2026-01"] and r["dry_run"]
+    assert rl.fleet_report(r).startswith("DRY RUN") and not (tmp_path / "meta.json").exists()
+
+
+def test_fleet_meta_never_moves_back_and_needs_a_listed_month(tmp_path):
+    assert rl._write_fleet_meta(tmp_path, "2026-04-20") is None
+    (tmp_path / "meta.json").write_text(json.dumps({"generated": "x", "through": {"fleet": "2026-05-31"}}))
+    _index(tmp_path, ["2026-02"])
+    assert rl._write_fleet_meta(tmp_path, "2026-06-03") == "2026-05-31"
+
+
+def test_a_plain_run_stays_prices_only(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(rl, "refresh", lambda *a, **k: seen.append("prices") or {"before": None, "after": {"count": 1, "bytes": 1, "through": "x"}, "files_changed": 0, "left_out": {}, "dry_run": False})
+    monkeypatch.setattr(rl, "refresh_fleet", lambda *a, **k: seen.append("fleet") or {"pending": [], "built": [], "stopped": None, "through": None, "dry_run": False})
+    for argv, want in ((["x"], ["prices"]), (["x", "--fleet"], ["prices", "fleet"]), (["x", "--fleet-only"], ["fleet"])):
+        seen.clear()
+        monkeypatch.setattr(rl.sys, "argv", argv)
+        rl.main()
+        assert seen == want

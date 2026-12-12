@@ -4,6 +4,7 @@
 import { project } from '../../data/home';
 import { MONTHS, num } from '../../data/format';
 import { STATUSES, type BatteriesFile, type BatteryStatus, type BatteryUnit } from '../../v7/assets/nearby';
+import { captureText, type FleetLinks } from '../../v8/links/fleetLinks';
 
 export type LayerStatus = BatteryStatus;
 export type LayerState = Record<BatteryStatus, boolean>;
@@ -17,6 +18,8 @@ export interface BatteryMark {
   size: number;
   status: LayerStatus;
   title: string;
+  /** V8: in-app address of the battery's Fleet page, on operating batteries the scorecard knows. A click opens it. */
+  href?: string;
 }
 
 /** Side of a square: grows with the square root of MW (area follows MW), between 3 and 15 map units. */
@@ -40,12 +43,15 @@ export function unitTitle(u: BatteryUnit): string {
 }
 
 /** The squares for the switched-on layers. Larger first, so small squares are not hidden under big ones. */
-export function batteryMarks(units: readonly BatteryUnit[], layers: LayerState): BatteryMark[] {
+export function batteryMarks(units: readonly BatteryUnit[], layers: LayerState, fleet: FleetLinks | null = null): BatteryMark[] {
   return units
     .filter((u) => layers[u.status])
     .map((u, i) => {
       const [x, y] = project(u.lon, u.lat);
-      return { key: `${u.status}-${i}-${u.name}`, x, y, size: squareSize(u.mw), status: u.status, title: unitTitle(u), mw: u.mw };
+      const link = fleet?.find(u) ?? null;
+      const est = link ? captureText(link) : null;
+      const title = link ? `${unitTitle(u)}${est ? `. Estimated ${est}` : ''}. Click to open it in Fleet.` : unitTitle(u);
+      return { key: `${u.status}-${i}-${u.name}`, x, y, size: squareSize(u.mw), status: u.status, title, ...(link ? { href: link.href } : {}), mw: u.mw };
     })
     .sort((a, b) => b.mw - a.mw)
     .map(({ mw: _mw, ...m }) => m);

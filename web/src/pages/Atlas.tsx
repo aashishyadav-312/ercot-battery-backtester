@@ -27,6 +27,7 @@ import { comingMw, extraFor, NO_CONTEXT, STORAGE_MILES, type Context, type Extra
 import { Screener } from '../v6/atlas/Screener';
 import { useBatteries, useGeoContext, usePriceYears } from '../v6/atlas/useAtlasSources';
 import type { BatteriesFile } from '../v7/assets/nearby';
+import { useFleetLinks } from '../v8/links/fleetLinks';
 import { loadAtlasFile, loadAtlasFiles } from '../v7/nodes/runFiles';
 import { useNodeSummaries, type NodeSummaries } from '../v7/nodes/useNodeSummaries';
 import { reportHash } from '../v7/nodes/links';
@@ -157,7 +158,8 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
   const top = useMemo(() => rankBy(shown.nodes.filter((n) => n.rev >= minRev), valueNow, zone, TOP_N), [shown, valueNow, zone, minRev]);
   const nShown = all.length - dimmed.size;
   const maxRev = useMemo(() => Math.max(0, ...all.map((n) => n.rev)), [all]);
-  const marks = useMemo(() => (batteries ? batteryMarks(batteries.units, layers) : []), [batteries, layers]);
+  const { links: fleet } = useFleetLinks(layers.operating);
+  const marks = useMemo(() => (batteries ? batteryMarks(batteries.units, layers, fleet) : []), [batteries, layers, fleet]);
   const totals = useMemo(() => (batteries ? layerTotals(batteries.units) : null), [batteries]);
   const extras = useMemo(() => new Map<string, Extra>(all.map((n) => [n.code, extraFor(n, context)])), [all, context]);
 
@@ -197,7 +199,7 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
       </div>
       {batteries && (layers.operating || layers.planned || layers.queue) && (
         <p className={classes.small} data-testid="legend-source">
-          Squares are batteries sized by MW. {layers.queue && 'Queue projects without coordinates sit at their county centre. '}Source: {layerSource(batteries)}.
+          Squares are batteries sized by MW. {layers.operating && fleet && 'Hover an operating square for its estimated latest month; click one that has a Fleet page to open it. '}{layers.queue && 'Queue projects without coordinates sit at their county centre. '}Source: {layerSource(batteries)}.
         </p>
       )}
       {stackOn && (

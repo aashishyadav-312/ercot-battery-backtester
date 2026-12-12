@@ -26,6 +26,9 @@ git worktree add .data-live data-live        # once; later: git -C .data-live pu
 python -m scripts.refresh_live               # current year, to yesterday (Central time)
 ```
 
+A plain run is prices only. Since V8 the Fleet scorecard step (below) is separate: `--fleet-only` for the scorecard alone,
+`--fleet` for prices then scorecard in one go.
+
 What it does: downloads any month of the year that is complete and not yet cached (about 100 s a month for real-time,
 5 s for day-ahead), fetches the current month so far, writes every location's price file to
 `.data-live/prices/nodes/<year>/`, merges the year into `prices/nodes/index.json`, rewrites `prices/nodes/stats_<year>.json`
@@ -36,6 +39,35 @@ Options: `--year YEAR` (a past year; no partial month), `--out DIR`, `--dry-run`
 
 Check the printout: `through` moved forward, location count did not fall by more than a few, and "price files that
 changed" is about the number of locations (every file of the current year is rewritten, because the year grows).
+
+## The Fleet scorecard step (V8)
+
+The scorecard is one month at a time. ERCOT posts a day's battery data 60 days after it, so a month is *complete* when its
+last operating day is 60 days old (October 2026 completes on Dec 31, 2026). `fleet/index.json` on `data-live` lists the months
+built. The step:
+
+```bash
+python -m scripts.refresh_live --fleet-only --max-minutes 9    # run again until it prints "up to date"
+```
+
+1. Lists the months that are complete (SCED and DAM) and not in `fleet/index.json` (`--dry-run` stops here and prints them).
+2. For each, oldest first: fetches the SCED cache (about 2 min), the DAM cache (30 s), the real-time ancillary prices (about
+   1 min) into `data/raw/` if they are not there, then runs `python -m scripts.build_fleet --month YYYY-MM --out .data-live`
+   (about 3 minutes once the caches exist).
+3. After each month it checks that the build listed the month in `fleet/index.json` (it stops with an error if not), and at the
+   end sets `meta.json` `through.fleet` to the last day of the newest month and moves `generated` (the `?v=` cache buster).
+
+`--max-minutes` is checked **before each stage that has work to do**, so a run stops between stages, never in the middle of a
+download, and prints `stopped before <month> <stage>`. Re-run the same command to continue; caches and finished months are kept.
+A single stage is not split: the longest are the SCED download and the build itself, so keep a foreground chunk under 10
+minutes by passing `--max-minutes 9` and, if a run is cut off by the tool, simply run it again. A fresh container has no
+`data/raw/` cache: the monthly run downloads only the new month. A full rebuild from December 2025 needs all ten caches (about
+35 minutes of downloads; the copies in the project files, `v8/disclosure/`, skip that).
+
+`build_fleet` also needs the all-point real-time price cache for the month (`data/raw/RT15_ALLSP_<year>-<MM>`, the cache the price refresh makes;
+it downloads it itself if missing), and reads the previous month's `fleet/<prev>.json` from `.data-live` for rank change, so months
+are built oldest first (the step does). It does not read `prices/nodes/`. Nothing here edits `fleet/` by hand: a month's file is rewritten only by `build_fleet`, and `fleet/output/` keeps the latest
+three months (older output files are dropped from the build, not from git history).
 
 ## Follow-up commands (Step 2 onward)
 
@@ -73,15 +105,37 @@ machine; the monthly caches in `data/raw/` mean a retry resumes where it stopped
 ## The monthly scheduled task
 
 GitHub scheduled workflows only run on `main`, and ERCOT often refuses GitHub runner addresses, so the schedule is a
-Claude scheduled task in this project, not a workflow. The coordinator creates it after `/v7/` is live. Prompt:
+Claude scheduled task in this project, not a workflow: "Monthly data refresh", the 3rd of each month at 04:17 Eastern.
+The stored prompt was written for V7 and a thread cannot edit it, so **this file is the authority**: the task says "follow
+docs/data-refresh.md", and the order below (the V8 version, Dec 12, 2026) adds the Fleet step 4 that the stored prompt does not
+list. Do it after the assets step, even if the prompt does not mention it. Text:
 
-> On the 3rd of each month at 06:00 Central, in repository aashishyadav-312/ercot-battery-backtester: check out branch
-> `v7` (or the newest `vN`), add a worktree for `data-live`, run `pip install -e .`, then `python -m scripts.refresh_live`
-> and `python -m scripts.build_reports --current-year` (about 40 minutes). Commit and push
-> `data-live` (never force-push), start the deploy with
-> `gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows/deploy.yml/dispatches -f ref=main`,
-> and report the new "Data through" date and anything that failed. If ERCOT refuses with 403 or a secret is missing,
-> stop and report; do not retry in a loop.
+> Monthly data refresh for repository aashishyadav-312/ercot-battery-backtester (the Chargeline site). Follow
+> docs/data-refresh.md on the newest vN branch (highest N, 8 or later). Do not ask for permission; pushing data-live and
+> dispatching the deploy are pre-approved.
+>
+> 1. git fetch origin; check out the newest vN branch; git fetch origin data-live; git worktree add .data-live data-live;
+>    pip install -e ".[dev]". ERCOT_API_USERNAME, ERCOT_API_PASSWORD and ERCOT_API_SUBSCRIPTION_KEY are in the environment.
+> 2. `python -m scripts.refresh_live`. Check that through.prices moved forward and the location count did not drop
+>    by more than a few.
+> 3. Assets: python -m data.fetch_eia860m ; python -m data.fetch_queue ; python -m scripts.build_assets --out-dir .data-live.
+>    If one fails, carry on and say so in the report.
+> 4. Fleet scorecard (V8): `python -m scripts.refresh_live --fleet-only --max-minutes 9`. Run it in the foreground and run the
+>    same command again until it prints "Fleet scorecard: up to date". If a month fails to build, keep going with the rest of
+>    the steps and say which month and why in the report.
+> 5. `python -m scripts.build_reports --current-year` (about 40 minutes). Background processes are killed between turns, so
+>    run it in the foreground in chunks under 10 minutes using --cache-dir (delete that folder first because prices changed)
+>    and re-run the same command until it finishes.
+> 6. Commit .data-live with message "Refresh live data through YYYY-MM-DD". If the push is rejected, fetch and merge
+>    origin/data-live (keep all `through` keys in meta.json), then push to origin data-live. Never force-push.
+> 7. Pushing data-live does not redeploy. Dispatch the deploy:
+>    `gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows/deploy.yml/dispatches -f ref=main`.
+>    Wait about 5 minutes, then confirm https://aashishyadav-312.github.io/ercot-battery-backtester/data/meta.json shows the
+>    new through.prices (and through.fleet when a month was added).
+>
+> Notes: gh pr and GraphQL are blocked, use gh api. If ERCOT answers 403 or a secret is missing, stop and report; do not retry
+> in a loop. Never push to main (the deploy dispatch is the only main action) and never force-push. Finish with a short
+> report: the new "Data through" date, the fleet months added, how many nodes and reports changed, and anything that failed.
 
-Later versions append their own commands to this file (V8 monthly scorecard, V9 weekly digest, V12 congestion, V13 scoring)
-and the task prompt is updated to match.
+Later versions append their own commands to this file (V9 weekly digest, V12 congestion, V13 scoring) and the task prompt is
+updated to match.

@@ -19,6 +19,7 @@ import { DEFAULT_RADIUS_MILES, KM_PER_MILE } from '../assets/config';
 import { nearby, nearbyUnits, useBatteries, type BatteryUnit } from '../assets/nearby';
 import { RangeCard } from '../range/RangeCard';
 import { BatteryTable, SOURCE_SHORT } from './BatteryTable';
+import { useFleetLinks } from '../../v8/links/fleetLinks';
 import { NearbyMap } from './NearbyMap';
 import { premiumOption, rankOption } from './charts';
 import { DURATIONS, EVENTS, METHOD_HASH, NODE_PRICES_FROM_NOTE, PRINT_NOTE, PRINT_SETTLE_MS, RESAMPLES, RTCB, HISTORY_START, type Dur } from './config';
@@ -110,6 +111,7 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
   const hasSite = node && report.lat !== null && report.lon !== null;
   const geo = useGeo(true);
   const bat = useBatteries(hasSite);
+  const { links: fleet } = useFleetLinks(hasSite);
   const [note, setNote] = useState('');
   useEffect(() => {
     if (!note) return;
@@ -322,7 +324,7 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
                         <li><span className={classes.swatch} data-status="queue" />Queue, approximate location</li>
                       </ul>
                     </div>
-                    {units.length ? <BatteryTable units={units} /> : <p className={classes.notice} data-testid="batteries-empty">No operating, planned or queued batteries within {DEFAULT_RADIUS_MILES} miles of {report.code}.</p>}
+                    {units.length ? <BatteryTable units={units} fleet={fleet} /> : <p className={classes.notice} data-testid="batteries-empty">No operating, planned or queued batteries within {DEFAULT_RADIUS_MILES} miles of {report.code}.</p>}
                   </div>
                   <p className={classes.footnote}>IA signed: the project has a signed interconnection agreement, so it is far likelier to be built than the rest of the queue. The radius is a screening choice, not a market rule.</p>
                 </>

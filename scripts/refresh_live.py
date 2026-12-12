@@ -8,6 +8,12 @@ prices. Prints what changed. Needs the ERCOT_API_* secrets (see data/fetch_price
     python -m scripts.refresh_live                       # current year into .data-live
     python -m scripts.refresh_live --year 2025           # a past year (no partial month)
     python -m scripts.refresh_live --dry-run             # compute and print, write nothing
+    python -m scripts.refresh_live --fleet-only --max-minutes 9   # only the Fleet scorecard (V8); re-run until it says "up to date"
+    python -m scripts.refresh_live --fleet               # prices, then the Fleet scorecard (for a laptop run; no time limit unless --max-minutes)
+
+A plain run is prices only (about 5 minutes), so it stays inside one foreground tool call. V8: the Fleet step takes every month whose 60-day disclosure is fully published and that fleet/index.json does not list yet is
+fetched (SCED, DAM, real-time ancillary prices) and built with `scripts.build_fleet --month`. The step stops between stages
+once `--max-minutes` has passed; re-running resumes (caches in data/raw, finished months in fleet/index.json).
 
 meta.json is {generated, through: {prices, ...}}; keys other steps added (nodeRuns, fleet, queue) are kept as they are.
 `generated` is today's date (US/Central): the app uses it as the cache-busting `?v=`.
@@ -19,7 +25,10 @@ import argparse
 import hashlib
 import json
 import logging
+import subprocess
+import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -132,17 +141,142 @@ def report(year: int, r: dict) -> str:
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------ V8: the Fleet scorecard
+
+def _month_end(month: str) -> str:
+    return f"{pd.Timestamp(f'{month}-01') + pd.offsets.MonthEnd(0):%Y-%m-%d}"
+
+
+def fleet_months_done(out: Path) -> list[str]:
+    """Months fleet/index.json already lists (none when the scorecard was never built)."""
+    path = out / "fleet" / "index.json"
+    if not path.exists():
+        return []
+    return sorted(json.loads(path.read_text()).get("months", []))
+
+
+def pending_fleet_months(out: Path, now: pd.Timestamp | None = None) -> list[str]:
+    """Months whose SCED and DAM disclosure days are all published (60 days later) and that the scorecard lacks, oldest first."""
+    from data import fetch_disclosure as fd
+
+    complete = set(fd.complete_months("sced", now)) & set(fd.complete_months("dam", now))
+    return sorted(complete - set(fleet_months_done(out)))
+
+
+def _fetch_stage(kind: str, month: str) -> None:
+    from data import fetch_ancillary as fa
+    from data import fetch_disclosure as fd
+
+    if kind == "rt":
+        fa.fetch_rt_mcpc_month(month)
+    else:
+        fd.fetch_month(kind, month)
+
+
+def _cached(kind: str, month: str) -> bool:
+    from data import fetch_ancillary as fa
+    from data import fetch_disclosure as fd
+
+    return (fa.rt_mcpc_path(month) if kind == "rt" else fd.month_path(kind, month)).exists()
+
+
+def _build_month(month: str, out: Path) -> None:
+    subprocess.run([sys.executable, "-m", "scripts.build_fleet", "--month", month, "--out", str(out)], check=True)
+
+
+def _write_fleet_meta(out: Path, generated: str) -> str | None:
+    """through.fleet = last day of the newest month in fleet/index.json (only moves forward); `generated` moves so `?v=` changes."""
+    months = fleet_months_done(out)
+    if not months:
+        return None
+    path = out / "meta.json"
+    meta = json.loads(path.read_text()) if path.exists() else {}
+    through = max(_month_end(months[-1]), meta.get("through", {}).get("fleet", ""))
+    meta["generated"] = generated
+    meta["through"] = {**meta.get("through", {}), "fleet": through}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(meta, indent=2) + "\n")
+    return through
+
+
+def refresh_fleet(
+    out: Path = DEFAULT_OUT,
+    max_minutes: float = 0,
+    dry_run: bool = False,
+    now: pd.Timestamp | None = None,
+    generated: str | None = None,
+    fetch: Callable[[str, str], None] | None = None,
+    cached: Callable[[str, str], bool] | None = None,
+    build: Callable[[str, Path], None] | None = None,
+) -> dict:
+    """Fetch the disclosure caches and build the scorecard for every newly complete month. Returns what happened.
+
+    Stages per month are SCED, DAM, real-time ancillary prices, then the build. The time limit is checked before each stage that
+    has work to do, so a run stops cleanly and the next run resumes. `fetch`, `cached` and `build` are injectable for tests.
+    """
+    fetch, cached, build = fetch or _fetch_stage, cached or _cached, build or _build_month
+    pending = pending_fleet_months(out, now)
+    result: dict = {"pending": pending, "built": [], "stopped": None, "through": None, "dry_run": dry_run}
+    if dry_run or not pending:
+        return result
+    t0 = time.monotonic()
+
+    def out_of_time() -> bool:
+        return bool(max_minutes) and time.monotonic() - t0 > max_minutes * 60
+
+    for month in pending:
+        for kind in ("sced", "dam", "rt"):
+            if cached(kind, month):
+                continue
+            if out_of_time():
+                result["stopped"] = f"{month} {kind}"
+                break
+            log.info("Fleet %s: fetching %s", month, kind)
+            fetch(kind, month)
+        if result["stopped"]:
+            break
+        if out_of_time():
+            result["stopped"] = f"{month} build"
+            break
+        log.info("Fleet %s: building", month)
+        build(month, out)
+        if month not in fleet_months_done(out):
+            raise RuntimeError(f"build_fleet --month {month} finished but fleet/index.json does not list it")
+        result["built"].append(month)
+    result["through"] = _write_fleet_meta(out, generated or today()) if result["built"] else None
+    return result
+
+
+def fleet_report(r: dict) -> str:
+    if not r["pending"]:
+        return "Fleet scorecard: up to date (no newly complete month)."
+    if r["dry_run"]:
+        return f"DRY RUN, nothing fetched or built. Fleet months pending: {', '.join(r['pending'])}"
+    lines = [f"Fleet scorecard: pending {', '.join(r['pending'])}; built {', '.join(r['built']) or 'none'}"]
+    if r["through"]:
+        lines.append(f"  meta through.fleet = {r['through']}")
+    if r["stopped"]:
+        lines.append(f"  stopped before {r['stopped']} (time limit); run the same command again to continue")
+    return "\n".join(lines)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--year", type=int, default=None, help="default: the current year (US/Central)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="the data-live worktree (default .data-live)")
     ap.add_argument("--dry-run", action="store_true", help="compute and print what would change; write nothing")
     ap.add_argument("--no-v6", action="store_true", help="do not also refresh a .data-prices worktree")
+    ap.add_argument("--fleet", action="store_true", help="after the prices, also run the Fleet scorecard step (V8)")
+    ap.add_argument("--fleet-only", action="store_true", help="only the Fleet scorecard step; skip the prices")
+    ap.add_argument("--max-minutes", type=float, default=0, help="Fleet step: stop between stages after this long (0 = no limit)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    year = args.year or pd.Timestamp.now(tz=TZ).year
-    r = refresh(year, args.out, args.dry_run, v6_out=None if args.no_v6 else V6_OUT)
-    print(report(year, r))
+    if not args.fleet_only:
+        year = args.year or pd.Timestamp.now(tz=TZ).year
+        r = refresh(year, args.out, args.dry_run, v6_out=None if args.no_v6 else V6_OUT)
+        print(report(year, r))
+    if args.fleet or args.fleet_only:
+        print(fleet_report(refresh_fleet(args.out, args.max_minutes, args.dry_run)))
 
 
 if __name__ == "__main__":

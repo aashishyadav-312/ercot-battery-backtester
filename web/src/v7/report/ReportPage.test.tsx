@@ -161,4 +161,16 @@ describe('print stylesheet', () => {
     view.unmount();
     expect(document.documentElement.hasAttribute('data-report-print')).toBe(false);
   });
+  it('V8: links the operating batteries nearby to their Fleet page and shows the latest estimate; no scorecard, no column', async () => {
+    open('#/nodes/report?loc=COYOTE_ESS1&rd=2');
+    await screen.findByTestId('battery-table');
+    expect(screen.queryAllByTestId('fleet-cell')).toHaveLength(0);
+    cleanup();
+    FILES['fleet/index.json'] = { months: ['2026-08', '2026-09'], latest: '2026-09' };
+    FILES['fleet/2026-09.json'] = { month: '2026-09', assets: [{ id: 'COYOTE_ESR1', name: 'Coyote Flats BESS', lat: UNITS[0]!.lat, lon: UNITS[0]!.lon, perKw: 3.456, capture: 0.624 }] };
+    open('#/nodes/report?loc=COYOTE_ESS1&rd=2');
+    const link = await screen.findByRole('link', { name: '$3.46/kW-month, 62% capture' });
+    expect(link.getAttribute('href')).toBe('#/fleet/asset?id=COYOTE_ESR1');
+    expect(screen.getByRole('columnheader', { name: 'Latest month (Sep 2026)' })).toBeTruthy();
+  });
 });
