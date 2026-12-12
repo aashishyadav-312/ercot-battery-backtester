@@ -3,7 +3,5 @@
   "through": {
     "prices": "2026-12-10",
     "queue": "2026-11-30"
-  },
-  "source": "ERCOT public API archives NP6-905-CD (RT) and NP4-190-CD (DA)",
-  "asOf": "2026-12-10"
+  }
 }
