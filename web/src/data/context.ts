@@ -57,37 +57,6 @@ export function weatherOn(ctx: ContextFile, city: string | undefined, date: stri
   return i >= 0 && hi != null && lo != null ? { city: city!, hi, lo } : undefined;
 }
 
-// ------------------------------------------------------------ fleet vs revenue
-export interface FleetRevenuePoint { month: string; revenue: number; fleetMw: number }
-
-/** Join monthly revenue ($/kW, keyed "YYYY-MM") to the fleet's installed MW in the same month. Months without a fleet point are dropped. */
-export function joinFleetRevenue(revenue: Record<string, number>, fleet: FleetPoint[]): FleetRevenuePoint[] {
-  const mw = new Map(fleet.map((f) => [f.month, f.mw]));
-  return Object.keys(revenue).sort().filter((m) => mw.has(m)).map((m) => ({ month: m, revenue: revenue[m], fleetMw: mw.get(m)! }));
-}
-
-const word = (from: number, to: number, flat = 0.05) => {
-  const r = to / from - 1;
-  return Math.abs(r) < flat ? 'stayed about the same' : r > 0 ? 'rose' : 'fell';
-};
-
-/** One descriptive sentence comparing the first and last quarter of the span. Associations only. */
-export function describeFleetRevenue(points: FleetRevenuePoint[]): string | undefined {
-  if (points.length < 6) return undefined;
-  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const q = Math.max(3, Math.floor(points.length / 4));
-  const head = points.slice(0, q);
-  const tail = points.slice(-q);
-  const [r0, r1] = [avg(head.map((p) => p.revenue)), avg(tail.map((p) => p.revenue))];
-  const [f0, f1] = [avg(head.map((p) => p.fleetMw)), avg(tail.map((p) => p.fleetMw))];
-  const span = `${head[0].month} to ${tail[tail.length - 1].month}`;
-  if (r0 <= 0 || f0 <= 0) return undefined;
-  const rv = word(r0, r1);
-  const fl = word(f0, f1);
-  const joiner = rv === 'stayed about the same' || fl === 'stayed about the same' ? 'and' : (rv === 'fell') === (fl === 'fell') ? 'and' : 'while';
-  return `From ${span}, monthly revenue per kW ${rv} ${joiner} fleet capacity ${fl} (first ${q} months against last ${q}). This is a description of two series, not evidence that one caused the other.`;
-}
-
 // ------------------------------------------------------------ solar and wind share
 /** Average share (%) by hour over the given months, skipping months with no data. */
 export function avgShareByHour(grid: (number | null)[][], months: number[]): (number | null)[] {

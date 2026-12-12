@@ -58,7 +58,7 @@ export const PRINT_NOTE = 'Prepared from public ERCOT and EIA data. Ranges come 
 /** Analytics paths (GoatCounter events, plan V7: "Analytics"). */
 export const EVENTS = { view: 'report-view', csv: 'report-csv', print: 'report-print', call: 'report-call' } as const;
 
-/** Learn > Method, where the report's method is explained at length. */
+/** Help > Method, where the report's method is explained at length. */
 export const METHOD_HASH = '#/learn/method';
 
 /** How many synthetic years the range is built from (Step 2 and Step 6 agree on it). */

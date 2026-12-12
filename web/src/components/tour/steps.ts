@@ -12,7 +12,7 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   { anchor: 'hero-search', title: 'Search', body: 'Type a county, a city, a node or a latitude and longitude. Press / on any page to search from anywhere.' },
   { anchor: 'home-range', fallback: 'tab-nodes', title: 'Range', body: 'Open any node to see a range for its year, from a poor year to a good one, built from past months. Slide in more batteries nearby and watch it fall.' },
-  { anchor: 'tab-nodes', title: 'Map', body: 'Every node on one map. Click a dot to see what a battery there would have earned.' },
+  { anchor: 'tab-fleet', title: 'Fleet', body: 'Every operating battery in ERCOT, ranked by what it earned last month and how much of its node\'s opportunity it captured.' },
 ];
 
 /** Kept for callers that still pass the flags. The tour is the same for everyone: three steps, search first. */

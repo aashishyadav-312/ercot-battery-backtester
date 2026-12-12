@@ -33,6 +33,7 @@ export const SITE_CARDS: SiteCard[] = [
 export const GUIDE_PATHS: { title: string; line: string }[] = [
   { title: 'I have a place in mind.', line: 'Search a county, city, node or latitude and longitude (press / on any page). A report shows what a battery there would have earned and who else is building nearby, then opens Battery or Market at the nearest node.' },
   { title: 'I want to see where the money was.', line: 'Open Nodes. Pick a year and a measure, click a node, then run a battery there or pin it to compare.' },
+  { title: 'I want to see how real batteries did.', line: 'Open Fleet. Every operating battery, ranked by what it earned and how much of its node\'s opportunity it captured (an estimate from ERCOT\'s 60-day disclosure).' },
   { title: 'I want my own battery.', line: 'Open Battery. Choose a node and move the size, length, efficiency and year. Open Day to replay any one day, or Economics for what the revenue means for a project.' },
   { title: 'I want to read the prices.', line: 'Open Market. See prices by hour and month, and how they moved from year to year.' },
 ];
@@ -62,7 +63,7 @@ export const SUB_TABS: { group: string; items: { label: string; page: Page; line
     ],
   },
   {
-    group: 'Learn',
+    group: 'Help',
     items: [
       { label: 'Method', page: 'method', line: 'The assumptions in plain words, what the model leaves out, and a check against real fleet revenue.' },
       { label: 'Glossary', page: 'glossary', line: 'Every term the site uses.' },

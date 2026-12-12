@@ -83,7 +83,7 @@ describe('global search', () => {
   });
 
   it('suggests the first page of each tab when nothing is typed', () => {
-    expect(suggestedPages().map((r) => r.actions[0].href)).toEqual(['#/home', '#/nodes', '#/battery', '#/market', '#/learn']);
+    expect(suggestedPages().map((r) => r.actions[0].href)).toEqual(['#/home', '#/nodes', '#/fleet', '#/battery', '#/market', '#/learn']);
   });
 
   it('builds addresses with one function each', () => {

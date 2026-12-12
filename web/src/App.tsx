@@ -28,6 +28,8 @@ const DayPage = lazy(() => import('./v6/day/DayPage')); // Step 5 fills it
 const PricesPage = lazy(() => import('./v6/markets/PricesPage')); // Step 6 fills it
 const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fills it
 const ReportPage = lazy(() => import('./v7/report/ReportPage')); // v7 Step 5 fills it
+const FleetPage = lazy(() => import('./v8/fleet/FleetPage')); // v8 Step 3 fills it
+const AssetPage = lazy(() => import('./v8/fleet/AssetPage')); // v8 Step 4 fills it
 import classes from './App.module.css';
 
 /** Pages that still show the top-bar scenario selectors. Economics keeps them until Step 9 gives it its own inputs. */
@@ -40,7 +42,7 @@ const FLAT_HEADINGS: RoutedPage[] = [];
 const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'economics', 'prices', 'trends'];
 
 const VIEWS: Record<RoutedPage, React.ComponentType> = {
-  site: SiteRedirect, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, studio: Studio, day: DayPage, economics: Economics,
+  site: SiteRedirect, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, economics: Economics,
   prices: PricesPage, trends: TrendsPage,
   learn: Guide, method: Method, glossary: Glossary,
 };

@@ -1,17 +1,15 @@
-// Markets > Trends (#/market/trends): how prices and battery value moved from year to year. Four charts, each with its own small
+// Markets > Trends (#/market/trends): how prices and battery value moved from year to year. Three charts, each with its own small
 // controls (they start from the scenario's battery) and a one-line caveat. The data helpers are in trends.ts and data/research.ts.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Anchor, NativeSelect, SegmentedControl, Skeleton, Stack, Text } from '@mantine/core';
 import { CardHeadingLevel } from '../../components/Card';
 import { PageHeader } from '../../pages/RunHeader';
-import { describeFleetRevenue } from '../../data/context';
 import { FINDINGS } from '../../data/research';
 import { degLabel, durLabel, fmtDate, num, pct, usd } from '../../data/format';
 import { loadRtcb } from '../../data/loader';
 import { locName } from '../../data/site';
 import type { IndexRun, Rtcb } from '../../data/types';
-import { useContextData } from '../../hooks';
-import { useApp, useRuns } from '../../state';
+import { useApp } from '../../state';
 import { AS_UPPER_BOUND_NOTE, RTCB_GO_LIVE, STACK_DURATIONS } from '../../v4/config';
 import { buildStackOption } from '../../v4/StackByYear';
 import { FixtureBanner } from '../../v4/Parts';
@@ -20,8 +18,8 @@ import { useStackSet } from '../../v4/useStack';
 import { ScenarioBar } from '../scenario/ScenarioBar';
 import { useScenario } from '../scenario/useScenario';
 import { ChartCard } from '../ui/ChartCard';
-import { fleetCsv, fleetOption, rtcbCsv, rtcbOption, yearBarsOption, yearCsv } from './trendCharts';
-import { degsIn, durationsIn, fleetRevenue, nearest, revenueByYear, runFiles, rtcbPair, trendPlaces, type Basis } from './trends';
+import { rtcbCsv, rtcbOption, yearBarsOption, yearCsv } from './trendCharts';
+import { degsIn, durationsIn, nearest, revenueByYear, rtcbPair, trendPlaces, type Basis } from './trends';
 
 /** A control that starts at `def` (read from the scenario) and keeps what the visitor picks. */
 function useChoice<T>(def: T): [T, (v: T) => void] {
@@ -77,7 +75,6 @@ export function TrendCards({ index, location, durationH, degCost, strategy }: Ca
   return (
     <Stack gap="lg">
       <RevenueByYear index={index} durations={durations} degs={degs} baseDur={baseDur} baseDeg={baseDeg} baseBasis={strategy} />
-      <FleetCard index={index} durations={durations} places={places} baseDur={baseDur} baseDeg={baseDeg} baseLocation={location} />
       <RtcbCard index={index} durations={durations} places={places} baseDur={baseDur} baseDeg={baseDeg} baseLocation={location} />
       <StackCard places={places} baseLocation={location} baseDur={nearest([...STACK_DURATIONS], durationH) ?? STACK_DURATIONS[0]} />
     </Stack>
@@ -122,44 +119,6 @@ function RevenueByYear({ index, durations, degs, baseDur, baseDeg, baseBasis }: 
   );
 }
 
-// ------------------------------------------------------------ 2. fleet and revenue
-
-function FleetCard({ index, durations, places, baseDur, baseDeg, baseLocation }: Common & { places: string[]; baseLocation: string }) {
-  const [where, setWhere] = useChoice(baseLocation);
-  const [dur, setDur] = useChoice(baseDur);
-  const files = useMemo(() => runFiles(index, where, dur, baseDeg), [index, where, dur, baseDeg]);
-  const { runs, loading, error } = useRuns(files.map((f) => f.file));
-  const ctx = useContextData();
-  const points = useMemo(() => (runs && ctx.data ? fleetRevenue(runs, ctx.data.fleet.monthly) : undefined), [runs, ctx.data]);
-  const sentence = useMemo(() => (points ? describeFleetRevenue(points) : undefined), [points]);
-  const partial = runs?.some((r) => r?.metrics.annualized);
-  const controls = (
-    <>
-      <Pick label="Place" value={where} onChange={setWhere} options={placeOptions(places)} />
-      <Pick label="Length" value={String(dur)} onChange={(v) => setDur(Number(v))} options={durOptions(durations)} />
-    </>
-  );
-  const subtitle = `Bars: monthly arbitrage revenue at ${locName(where)}, ${durLabel(dur)}, ${degLabel(baseDeg)} wear. Line: batteries installed in ERCOT at month end.`;
-  if (error || ctx.error) return missing('Could not load the fleet series', error ?? ctx.error ?? '');
-  if (!files.some((f) => f.file)) return <ChartMissing title="Revenue and the battery fleet" subtitle={subtitle} controls={controls} what={`No results for ${where} at ${durLabel(dur)}.`} />;
-  if (loading || !points) return waiting();
-  return (
-    <ChartCard
-      title="Revenue and the battery fleet"
-      subtitle={subtitle}
-      note={
-        <>
-          {sentence} {ctx.data && `Fleet: ${ctx.data.fleet.source}, ${ctx.data.fleet.filter}; as of ${ctx.data.fleet.as_of}.`}
-          {partial ? ' The latest year is year to date.' : ''}
-        </>
-      }
-      option={(t) => fleetOption(t, points)}
-      csv={() => fleetCsv(points)}
-      controls={controls}
-    />
-  );
-}
-
 /** A card with its controls and a plain "nothing here" line, so the visitor can pick another place. */
 function ChartMissing({ title, subtitle, controls, what }: { title: string; subtitle: string; controls: ReactNode; what: string }) {
   return (
@@ -167,7 +126,7 @@ function ChartMissing({ title, subtitle, controls, what }: { title: string; subt
   );
 }
 
-// ------------------------------------------------------------ 3. before and after RTC+B
+// ------------------------------------------------------------ 2. before and after RTC+B
 
 function RtcbCard({ durations, places, baseDur, baseDeg, baseLocation }: Common & { places: string[]; baseLocation: string }) {
   const [where, setWhere] = useChoice(baseLocation);
@@ -203,7 +162,7 @@ function RtcbCard({ durations, places, baseDur, baseDeg, baseLocation }: Common 
   );
 }
 
-// ------------------------------------------------------------ 4. revenue stack
+// ------------------------------------------------------------ 3. revenue stack
 
 function StackCard({ places, baseLocation, baseDur }: { places: string[]; baseLocation: string; baseDur: number }) {
   const [where, setWhere] = useChoice(baseLocation);

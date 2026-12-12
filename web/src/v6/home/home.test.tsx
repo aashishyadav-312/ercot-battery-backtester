@@ -206,8 +206,8 @@ describe('the tour targets exist on Home', () => {
     view();
     expect(document.querySelector('[data-tour="hero-search"]')).toBeTruthy();
     expect(document.querySelector('[data-tour="home-range"]')).toBeTruthy();
-    expect(TOUR_ANCHORS).toEqual(['hero-search', 'home-range', 'tab-nodes']);
-    expect(TOUR_ANCHORS.filter((a) => a.startsWith('tab-'))).toEqual(['tab-nodes']);
+    expect(TOUR_ANCHORS).toEqual(['hero-search', 'home-range', 'tab-fleet']);
+    expect(TOUR_ANCHORS.filter((a) => a.startsWith('tab-'))).toEqual(['tab-fleet']);
   });
 });
 

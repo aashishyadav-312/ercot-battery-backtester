@@ -1,6 +1,6 @@
 // Routing for the shell. Pure functions only (no window access), so the redirect table is testable.
 //
-// Five tabs (v7): Home, Nodes, Battery, Market, Learn. Each page lives under one tab. Hash URLs are `#/<tab>[/<view>]?<query>`.
+// Five tabs (v8): Home, Nodes, Fleet, Battery, Market, plus the Help menu in the header (the old Learn tab: Guide, Method, Glossary). Each page lives under one tab. Hash URLs are `#/<tab>[/<view>]?<query>`.
 // Every earlier address (`#/nodes`, `#/battery/day`, `#/market/today`, `#/learn/site-guide`, `#/overview?loc=...`) resolves to its
 // new home with the query kept as written, so shared links and bookmarks keep working.
 
@@ -10,6 +10,7 @@ import type { Selection } from '../data/types';
 export type RoutedPage =
   | 'site' | 'home'
   | 'atlas' | 'report'
+  | 'fleet' | 'fleetAsset'
   | 'studio' | 'day' | 'economics'
   | 'prices' | 'trends'
   | 'learn' | 'method' | 'glossary';
@@ -28,7 +29,7 @@ const routed = (p: Page): RoutedPage => (p in LEGACY_HOME ? LEGACY_HOME[p as Ret
 export type OldRoute = 'start' | 'guide' | 'map' | 'live' | 'overview' | 'revenue' | 'dispatch' | 'compare' | 'realism' | 'economics' | 'custom' | 'method' | 'about';
 export const OLD_PAGES: OldRoute[] = ['start', 'guide', 'map', 'live', 'overview', 'revenue', 'dispatch', 'compare', 'realism', 'economics', 'custom', 'method', 'about'];
 
-export type Tab = 'home' | 'nodes' | 'battery' | 'market' | 'learn';
+export type Tab = 'home' | 'nodes' | 'fleet' | 'battery' | 'market' | 'learn';
 
 /** Where an address can land: a page, and the section of that page to scroll to (`s=`), when the old page became a section. */
 interface Dest { page: RoutedPage; s?: string }
@@ -71,8 +72,11 @@ interface View {
   page: RoutedPage;
   slug: string;
   label: string;
+  /** A view that needs more than the tab (the asset page needs an `id`): it has an address but no sub-navigation link and no search entry. */
+  hidden?: true;
 }
-type TabDef = { tab: Tab; label: string; views: View[] };
+/** `help` marks the tab that the header shows as the Help menu instead of a tab (`#/learn...` addresses are unchanged). */
+type TabDef = { tab: Tab; label: string; views: View[]; help?: true };
 
 /** Tabs in navigation order. The first view of a tab is its default; its `slug` is empty. */
 export const TABS: TabDef[] = [
@@ -82,6 +86,13 @@ export const TABS: TabDef[] = [
     views: [
       { page: 'atlas', slug: '', label: 'Map' },
       { page: 'report', slug: 'report', label: 'Report' },
+    ],
+  },
+  {
+    tab: 'fleet', label: 'Fleet',
+    views: [
+      { page: 'fleet', slug: '', label: 'Overview' },
+      { page: 'fleetAsset', slug: 'asset', label: 'Asset', hidden: true },
     ],
   },
   {
@@ -100,7 +111,7 @@ export const TABS: TabDef[] = [
     ],
   },
   {
-    tab: 'learn', label: 'Learn',
+    tab: 'learn', label: 'Help', help: true,
     views: [
       { page: 'learn', slug: '', label: 'Guide' },
       { page: 'method', slug: 'method', label: 'Method' },
@@ -110,6 +121,10 @@ export const TABS: TabDef[] = [
 ];
 
 export const tabsFor = (): TabDef[] => TABS;
+/** The tabs shown in the header's tab row: every tab except the Help menu. */
+export const navTabs = (): TabDef[] => TABS.filter((t) => !t.help);
+/** The views of a tab that get a sub-navigation link. */
+export const visibleViews = (views: View[]): View[] => views.filter((v) => !v.hidden);
 
 export const TAB_IDS: Tab[] = TABS.map((t) => t.tab);
 

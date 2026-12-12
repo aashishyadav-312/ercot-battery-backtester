@@ -1,9 +1,10 @@
-import { tabsFor, type Tab } from '../../shell/route';
+import { navTabs, type Tab } from '../../shell/route';
 import type { Scheme } from '../../shell/scheme';
 import { IconMoon, IconSun } from '../Icons';
 import { BookCall } from '../../v6/contact/BookCall';
 import { ScenarioLink } from '../../v6/scenario/ScenarioLink';
 import { SearchButton } from '../../v6/search/SearchButton';
+import { HelpMenu } from './HelpMenu';
 import { IS_PREVIEW } from '../../v6/config/preview';
 import classes from './Header.module.css';
 
@@ -23,7 +24,7 @@ interface Props {
   onToggleScheme: () => void;
 }
 
-/** Brand, the five tabs, search, Book a call and the theme toggle. Tabs are real links that carry the scenario; the current one carries aria-current. */
+/** Brand, the five tabs, search, Book a call, the Help menu and the theme toggle. Tabs are real links that carry the scenario; the current one carries aria-current. */
 export function Header({ active, scheme, onToggleScheme }: Props) {
   const next = scheme === 'dark' ? 'light' : 'dark';
   return (
@@ -35,7 +36,7 @@ export function Header({ active, scheme, onToggleScheme }: Props) {
           {IS_PREVIEW && <span className={classes.preview} title="A preview of the next version. The live site is unchanged.">Preview</span>}
         </ScenarioLink>
         <nav className={classes.nav} aria-label="Primary">
-          {tabsFor().map(({ tab, label, views }) => (
+          {navTabs().map(({ tab, label, views }) => (
             <ScenarioLink key={tab} page={views[0].page} className={classes.tab} data-tour={`tab-${tab}`} aria-current={active === tab ? 'page' : undefined}>
               {label}
             </ScenarioLink>
@@ -44,6 +45,7 @@ export function Header({ active, scheme, onToggleScheme }: Props) {
         <div className={classes.actions}>
           <SearchButton />
           <BookCall compact />
+          <HelpMenu active={active} />
           <button type="button" className={classes.toggle} onClick={onToggleScheme} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
             {scheme === 'dark' ? <IconSun /> : <IconMoon />}
           </button>

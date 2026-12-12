@@ -65,7 +65,7 @@ describe('GlobalSearch', () => {
     press({ key: '/' });
     const box = await screen.findByRole('combobox', { name: 'Search' });
     expect(screen.getByRole('dialog', { name: 'Search places and pages' })).toBeTruthy();
-    expect(screen.getAllByRole('option').map((o) => o.firstElementChild?.firstElementChild?.textContent)).toEqual(['Home', 'Nodes', 'Battery', 'Market', 'Learn']);
+    expect(screen.getAllByRole('option').map((o) => o.firstElementChild?.firstElementChild?.textContent)).toEqual(['Home', 'Nodes', 'Fleet', 'Battery', 'Market', 'Help']);
     fireEvent.keyDown(box, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
   });
@@ -114,6 +114,6 @@ describe('GlobalSearch', () => {
     fireEvent.keyDown(box, { key: 'ArrowDown' });
     expect(screen.getAllByRole('option')[2].getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(window.location.hash).toBe('#/battery');
+    expect(window.location.hash).toBe('#/fleet');
   });
 });

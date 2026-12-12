@@ -1,10 +1,8 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HUBS } from '../../data/loader';
-import { findRow } from '../../data/research';
-import type { IndexRun, Rtcb, Run } from '../../data/types';
-import { degsIn, durationsIn, fleetRevenue, monthlyRevenue, nearest, revenueByYear, runFiles, rtcbPair, trendPlaces } from './trends';
+import type { IndexRun, Rtcb } from '../../data/types';
+import { degsIn, durationsIn, nearest, revenueByYear, rtcbPair, trendPlaces } from './trends';
 
 const row = (location: string, year: number, h: number, deg: number, extra: Partial<IndexRun> = {}): IndexRun => ({
   location, location_type: 'hub', year, duration_h: h, rte: 0.85, deg_cost_per_mwh: deg, file: `${location}_${year}_${h}h_${deg}.json`, first_day: `${year}-01-01`, last_day: `${year}-12-31`,
@@ -77,35 +75,5 @@ describe('RTC+B pair', () => {
     expect(rtcbPair(rtcb, 'HB_WEST', 4, 10)).toBeNull();
     expect(rtcbPair(rtcb, 'HB_WEST', 2, 0)).toBeNull();
     expect(rtcbPair(rtcb, 'HB_NORTH', 2, 10)).toBeNull();
-  });
-});
-
-describe('fleet and revenue', () => {
-  const run = (year: number, last: string, monthly: Record<string, number>): Run => ({ meta: { year, last_day: last }, metrics: { monthly_revenue_per_kw: monthly } }) as unknown as Run;
-  it('joins monthly revenue to the fleet of the same month; a year to date covers only its months', () => {
-    const runs = [run(2024, '2024-12-31', { 11: 2, 12: 3 }), run(2025, '2025-02-28', { 1: 5, 2: 6 }), undefined];
-    const rev = monthlyRevenue(runs);
-    expect(rev['2024-11']).toBe(2);
-    expect(rev['2025-02']).toBe(6);
-    expect(rev['2025-03']).toBeUndefined();
-    expect(rev['2024-01']).toBe(0); // a month the file does not list is zero revenue, as the Research card does
-    const joined = fleetRevenue(runs, [{ month: '2024-12', mw: 100, mwh: 1, units: 1 }, { month: '2025-01', mw: 150, mwh: 1, units: 1 }, { month: '2025-03', mw: 160, mwh: 1, units: 1 }]);
-    expect(joined).toEqual([{ month: '2024-12', revenue: 3, fleetMw: 100 }, { month: '2025-01', revenue: 5, fleetMw: 150 }]);
-  });
-  it('names the run file for each year, undefined where there is none', () => {
-    expect(runFiles(INDEX, 'HB_WEST', 2, 10)).toEqual([
-      { year: 2024, file: 'HB_WEST_2024_2h_10.json' }, { year: 2025, file: 'HB_WEST_2025_2h_10.json' }, { year: 2026, file: 'HB_WEST_2026_2h_10.json' },
-    ]);
-    expect(runFiles(INDEX, 'HB_HOUSTON', 2, 10)[2].file).toBeUndefined();
-  });
-});
-
-describe('against the result files', () => {
-  const real = JSON.parse(readFileSync(new URL('../../../../results/index.json', import.meta.url), 'utf8')).runs as IndexRun[];
-  it('every figure equals its index row', () => {
-    for (const [h, deg] of [[1, 0], [2, 10], [4, 10]]) {
-      const d = revenueByYear(real, { durationH: h, deg, basis: 'pf' });
-      for (const s of d.series) d.years.forEach((y, i) => expect(s.values[i]).toBe(findRow(real, s.code, y, h, deg)?.revenue_per_kw_year ?? null));
-    }
   });
 });

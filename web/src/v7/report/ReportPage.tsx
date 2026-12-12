@@ -291,7 +291,7 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
               <li key={s.id}><a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>{s.asOf ? `, as of ${fmtDate(s.asOf)}` : ''}{s.note ? `. ${s.note}` : ''}</li>
             ))}
           </ul>
-          <a href={METHOD_HASH} className={classes.link}>Learn › Method</a>
+          <a href={METHOD_HASH} className={classes.link}>Help › Method</a>
         </section>
       </div>
 

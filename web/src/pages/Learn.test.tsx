@@ -52,7 +52,7 @@ describe('Site guide', () => {
       ['Nodes', ['Map', 'Report']],
       ['Battery', ['Run', 'Day', 'Economics']],
       ['Market', ['Prices', 'Trends']],
-      ['Learn', ['Method', 'Glossary']],
+      ['Help', ['Method', 'Glossary']],
     ]);
     for (const g of SUB_TABS) {
       const box = screen.getByRole('heading', { name: `Inside ${g.group}` }).closest('section')!;
@@ -91,7 +91,7 @@ describe('v6 copy', () => {
     expect(note).not.toMatch(/\d/);
   });
 
-  it('the Site guide lists four ways to start, beginning with search', () => {
+  it('the Site guide lists five ways to start, beginning with search', () => {
     view(<SiteGuide />);
     const paths = within(screen.getByTestId('guide-paths')).getAllByRole('listitem');
     expect(paths).toHaveLength(GUIDE_PATHS.length);

@@ -10,11 +10,12 @@ Written by V8 Step 0. Later steps read this instead of exploring. Rules: `docs/P
 | Nodes | Map `#/nodes`, Report `#/nodes/report` | `atlas`: `pages/Atlas.tsx`; `report`: `v7/report/ReportPage.tsx` (lazy) |
 | Battery | Run `#/battery`, Day `#/battery/day`, Economics `#/battery/economics` | `studio`: `pages/Studio.tsx`; `day`: `v6/day/DayPage.tsx`; `economics`: `pages/Economics.tsx` |
 | Market | Prices `#/market`, Trends `#/market/trends` | `prices`: `v6/markets/PricesPage.tsx`; `trends`: `TrendsPage.tsx` |
-| Learn | Guide `#/learn`, Method `#/learn/method`, Glossary `#/learn/glossary` | `learn`: `pages/Guide.tsx`; `method`: `pages/Method.tsx`; `glossary` |
+| Fleet (v8 Step 5) | Overview `#/fleet`, Asset `#/fleet/asset?id=...` (no sub-nav link: it needs an id) | `fleet`: `v8/fleet/FleetPage.tsx`; `fleetAsset`: `v8/fleet/AssetPage.tsx` (placeholders until Steps 3 and 4) |
+| Help (the `learn` tab, a header menu since v8 Step 5) | Guide `#/learn`, Method `#/learn/method`, Glossary `#/learn/glossary` | `learn`: `pages/Guide.tsx`; `method`: `pages/Method.tsx`; `glossary` |
 
 `TABS` is the list in `route.ts`; `App.tsx` wires pages to routes (`VIEWS`). Also routed, not a tab view: `site`.
 Old addresses resolve in `route.ts` (`REPLACED`, `RESEARCH_VIEWS`, `RETIRED_VIEWS`, `LEARN_SECTION`, `TAB_ALIAS`, `VIEW_ALIAS`);
-`route.test.ts` has one line per old address. Step 5 adds `fleet` (`#/fleet`, `#/fleet/asset`) and a Help menu; Guide, Method, Glossary keep `#/learn...`.
+`route.test.ts` has one line per old address. Step 5 added `fleet` and the Help menu (`TabDef.help`, `navTabs()`; Guide, Method, Glossary keep `#/learn...`).
 
 ## `web/src/v7` file map (new in v7; v6 and older maps are in `docs/v7-baseline.md`)
 

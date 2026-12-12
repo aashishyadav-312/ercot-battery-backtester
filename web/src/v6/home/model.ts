@@ -53,5 +53,5 @@ export function figureLinks(m: HomeModel, index: IndexRun[]): FigureLinks {
 
 /* ------------------------------------------------------------------ tour */
 
-/** The three targets of the tour, in order: the search box, the top nodes list and the Nodes tab. */
-export const TOUR_ANCHORS = ['hero-search', 'home-range', 'tab-nodes'] as const;
+/** The three targets of the tour, in order: the search box, the top nodes list and the Fleet tab. */
+export const TOUR_ANCHORS = ['hero-search', 'home-range', 'tab-fleet'] as const;

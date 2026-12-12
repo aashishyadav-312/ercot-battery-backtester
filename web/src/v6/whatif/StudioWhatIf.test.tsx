@@ -9,7 +9,7 @@ import { MantineProvider } from '@mantine/core';
 import { StudioView } from '../studio/StudioView';
 import { buildCoverage } from '../studio/model';
 import type { PriceIndex } from '../../data/loader';
-import type { IndexRun, NodeSelection, NodesFile, Run } from '../../data/types';
+import type { IndexRun, NodeSelection, Run } from '../../data/types';
 import type { RunState } from '../solve';
 import { loadPrices, resetPricesForTests } from '../prices';
 import { setOwnPrices } from '../prices/own';
@@ -56,7 +56,6 @@ const RESULTS = resolve(process.cwd(), '../results');
 const read = <T,>(f: string): T => JSON.parse(readFileSync(resolve(RESULTS, f), 'utf8'));
 const INDEX = read<{ runs: IndexRun[] }>('index.json').runs;
 const NODES = read<NodeSelection>('node_selection.json');
-const ALL_NODES = read<NodesFile>('nodes_2025_2h.json');
 const COVERAGE = buildCoverage(read<PriceIndex>('prices/index.json'), {
   format: 'EBP1', generated: '2026-12-01',
   years: { '2025': { through: '2025-12-31', count: 1, bytes: 1, locations: [{ code: 'KEECHI_U1', kind: 'node', zone: 'LZ_SOUTH', bytes: 1 }] } },
@@ -83,7 +82,7 @@ function view(hash: string) {
   history.replaceState(null, '', hash);
   render(
     <MantineProvider env="test">
-      <StudioView index={INDEX} nodes={NODES} coverage={COVERAGE} loadRun={async (f) => read<Run>(f)} loadAllNodes={async () => ALL_NODES} />
+      <StudioView index={INDEX} nodes={NODES} coverage={COVERAGE} loadRun={async (f) => read<Run>(f)} />
     </MantineProvider>,
   );
 }

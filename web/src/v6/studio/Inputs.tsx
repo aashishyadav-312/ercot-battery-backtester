@@ -11,7 +11,7 @@ import { revealFocused } from '../../shell/panelScroll';
 import { LocationPicker } from '../scenario/LocationPicker';
 import { ScenarioLink } from '../scenario/ScenarioLink';
 import { Choice, Num } from './parts';
-import { isPartYear, yearsOf, type Example } from './model';
+import { isPartYear, yearsOf } from './model';
 import classes from '../../pages/Studio.module.css';
 
 /** A number field and a slider that edit one value, with the same bounds. */
@@ -36,12 +36,11 @@ interface Props {
   index: IndexRun[];
   set: (p: Partial<CustomForm>) => void;
   preset: IndexRun | null;
-  examples: Example[];
   /** More blocks at the end of the panel (the what-if and my-prices cards). */
   children?: ReactNode;
 }
 
-export function Inputs({ form, coverage, index, set, preset, examples, children }: Props) {
+export function Inputs({ form, coverage, index, set, preset, children }: Props) {
   const years = yearsOf(form.location, coverage);
   const year = Number(form.startDate.slice(0, 4));
   const cov = coverage.find((c) => c.location === form.location && c.year === year);
@@ -55,15 +54,6 @@ export function Inputs({ form, coverage, index, set, preset, examples, children 
         <button type="button" className={classes.quiet} onClick={() => set({ ...FORM_DEFAULTS, ...yearRange(FORM_DEFAULTS.location, Number(FORM_DEFAULTS.startDate.slice(0, 4)), index, coverage) })}>
           Reset
         </button>
-      </div>
-
-      <div className={classes.field} role="group" aria-label="Try one">
-        <span className={classes.label}>Try one</span>
-        <div className={classes.choices}>
-          {examples.map((e) => (
-            <button key={e.id} type="button" className={`${classes.choice} ${classes.exampleChip}`} onClick={() => set(e.patch)} data-testid={`example-${e.id}`}>{e.label}</button>
-          ))}
-        </div>
       </div>
 
       <div className={classes.field}>
