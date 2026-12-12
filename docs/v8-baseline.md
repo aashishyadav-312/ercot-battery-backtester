@@ -14,8 +14,7 @@ Written by V8 Step 0. Later steps read this instead of exploring. Rules: `docs/P
 
 `TABS` is the list in `route.ts`; `App.tsx` wires pages to routes (`VIEWS`). Also routed, not a tab view: `site`.
 Old addresses resolve in `route.ts` (`REPLACED`, `RESEARCH_VIEWS`, `RETIRED_VIEWS`, `LEARN_SECTION`, `TAB_ALIAS`, `VIEW_ALIAS`);
-`route.test.ts` has one line per old address. Step 5 adds `fleet` (`#/fleet`, `#/fleet/asset`) and a Help menu for Guide, Method,
-Glossary; their addresses stay `#/learn...`.
+`route.test.ts` has one line per old address. Step 5 adds `fleet` (`#/fleet`, `#/fleet/asset`) and a Help menu; Guide, Method, Glossary keep `#/learn...`.
 
 ## `web/src/v7` file map (new in v7; v6 and older maps are in `docs/v7-baseline.md`)
 
@@ -52,7 +51,6 @@ No `fleet/` yet (Step 2 creates it). The app also ships `results/` (built-in loc
 - `npm run build`: main chunk `index-*.js` 1,083.45 kB (358.94 kB gzip).
 - Existing Python to reuse: `data/fetch_all_nodes.py` (archive download pattern), `data/fetch_ancillary.py`,
   `scripts/refresh_live.py`, `scripts/build_reports.py`, `data/price_files.py`.
-
 ## Deploy
 
 `deploy.yml` on `main` builds `/v5/` from `main`, `/v6/` from `v6`, `/data/` from `data-live`, and `/v<N>/` from every branch
