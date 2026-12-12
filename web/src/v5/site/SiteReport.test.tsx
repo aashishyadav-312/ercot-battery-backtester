@@ -26,6 +26,8 @@ const NODES: NodesFile = rd('../results/nodes_2025_2h.json');
 const RUNS: IndexRun[] = rd('../results/index.json').runs;
 const NODE_INDEX = geo('node_index.json') as NodeIndex;
 const BATTERIES: BatteriesFile = rd('../results/v5/batteries/tx_batteries.json');
+// The monthly refresh moves the release, so the expected text comes from the file ('2026-10' reads as 'October 2026').
+const RELEASE = new Date(`${BATTERIES.release}-01T00:00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const geoSource: GeoSource = {
   places: async () => geo('places.json') as Place[],
   counties: async () => geo('county_index.json') as (CountyInput & { fips: string })[],
@@ -82,7 +84,7 @@ describe('site report', () => {
       expect(rows).toHaveLength(n.nearest.length);
       expect(rows[0].textContent).toContain(n.nearest[0].name);
     }
-    expect(section.textContent).toContain('September 2026 release');
+    expect(section.textContent).toContain(`${RELEASE} release`);
     expect(within(section).getByRole('link', { name: /EIA-860M/ }).getAttribute('href')).toBe(BATTERIES.sourceUrl);
     expect(section.textContent).toContain('lower the price spreads');
   });
@@ -163,7 +165,7 @@ describe('site report', () => {
     await screen.findByTestId('site-range');
     const sheet = screen.getByTestId('site-print');
     expect(sheet.textContent).toContain('Storage nearby');
-    expect(sheet.textContent).toContain('release September 2026');
+    expect(sheet.textContent).toContain(`release ${RELEASE}`);
     expect(sheet.textContent).toContain(BATTERIES.sourceUrl);
   });
 
