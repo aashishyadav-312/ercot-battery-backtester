@@ -25,10 +25,6 @@ const RTCB = {
     change: { pf_revenue: -0.2, da_rt_revenue: -0.4, capture_rate_pts: -16 }, monthly: {},
   }] } },
 };
-const CONTEXT = { fleet: { source: 'ERCOT', filter: 'grid batteries', as_of: '2026-09', note: '', monthly: [
-  { month: '2025-01', mw: 1000, mwh: 1, units: 1 }, { month: '2025-02', mw: 1500, mwh: 1, units: 1 }, { month: '2025-03', mw: 2000, mwh: 1, units: 1 },
-  { month: '2025-04', mw: 2500, mwh: 1, units: 1 }, { month: '2025-05', mw: 3000, mwh: 1, units: 1 }, { month: '2025-06', mw: 3500, mwh: 1, units: 1 },
-] } };
 const stackRow = (total: number) => ({ energy: total - 4, regup: 1, regdn: 1, rrs: 1, ecrs: 1, nsrs: 0, total });
 const STACK = (year: number, mode: string) => ({ meta: { year, durationH: 2, mode, products: [], partialYear: false, monthsCovered: 12, rtcb: 'pre', assumptions: [], sources: [], generated: '2026-01-01' }, nodes: { HB_WEST: stackRow(mode === 'foresight' ? 90 : 60) } });
 
@@ -37,11 +33,6 @@ vi.mock('../../data/loader', async () => {
   return {
     ...actual,
     loadRtcb: async () => RTCB,
-    loadContext: async () => CONTEXT,
-    loadRun: async (file: string) => ({
-      meta: { year: Number(file.split('_')[2]), last_day: `${file.split('_')[2]}-12-31` },
-      metrics: { annualized: false, monthly_revenue_per_kw: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 } },
-    }),
     loadStack: async (year: number, _h: number, mode: string) => { if (year !== 2025) throw new Error('none'); return STACK(year, mode); },
   };
 });
@@ -93,14 +84,6 @@ describe('Trends', () => {
     mount({ durationH: 3.4 });
     await waitFor(() => screen.getByRole('img', { name: /Revenue by year/ }));
     expect(series(chart(/Revenue by year/), 'West')).toEqual([null, 60, null]);
-  });
-
-  it('shows the fleet against monthly revenue for the chosen place', async () => {
-    mount();
-    await waitFor(() => screen.getByRole('img', { name: /Revenue and the battery fleet/ }));
-    const o = chart(/Revenue and the battery fleet/);
-    expect(series(o, 'Monthly revenue ($/kW)')).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(series(o, 'ERCOT battery fleet (GW)')).toEqual([1, 1.5, 2, 2.5, 3, 3.5]);
   });
 
   it('before and after RTC+B reads the matched-day run, and says so when a place has none', async () => {

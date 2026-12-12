@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { avgShareByHour, countyKey, describeFleetRevenue, joinFleetRevenue, weatherCity, weatherOn, type ContextFile } from './context';
+import { avgShareByHour, countyKey, weatherCity, weatherOn, type ContextFile } from './context';
 import type { LocationRec } from './types';
 
 const ctx = {
@@ -28,25 +28,6 @@ describe('weather lookup', () => {
     expect(weatherCity('X_RN', ctx, [node])).toBe('Midland');
     expect(weatherCity('NOPE', ctx, [node])).toBeUndefined();
     expect(weatherCity('X_RN', ctx, [{ code: 'X_RN', lat: null, lon: null } as LocationRec])).toBeUndefined();
-  });
-});
-
-describe('fleet against revenue', () => {
-  const fleet = Array.from({ length: 12 }, (_, i) => ({ month: `2025-${String(i + 1).padStart(2, '0')}`, mw: 1000 + i * 500, mwh: 0, units: 1 }));
-  it('keeps only months that have a fleet figure', () => {
-    const j = joinFleetRevenue({ '2025-01': 5, '2025-02': 4, '2030-01': 9 }, fleet);
-    expect(j.map((p) => p.month)).toEqual(['2025-01', '2025-02']);
-    expect(j[1]).toEqual({ month: '2025-02', revenue: 4, fleetMw: 1500 });
-  });
-  it('describes opposite movement without claiming a cause', () => {
-    const rev = Object.fromEntries(fleet.map((f, i) => [f.month, 10 - i * 0.5]));
-    const s = describeFleetRevenue(joinFleetRevenue(rev, fleet))!;
-    expect(s).toContain('fell while fleet capacity rose');
-    expect(s).toContain('not evidence that one caused the other');
-    expect(s).not.toMatch(/because|due to|driven by/);
-  });
-  it('says nothing for a short span', () => {
-    expect(describeFleetRevenue(joinFleetRevenue({ '2025-01': 1, '2025-02': 2 }, fleet))).toBeUndefined();
   });
 });
 

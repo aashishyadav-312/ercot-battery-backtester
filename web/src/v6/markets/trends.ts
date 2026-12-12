@@ -2,8 +2,7 @@
 // rebuild every figure. They sit beside the Research helpers (data/research.ts) and reuse its row lookup.
 import { HUBS } from '../../data/loader';
 import { findRow, yearsOf } from '../../data/research';
-import { joinFleetRevenue, type FleetPoint, type FleetRevenuePoint } from '../../data/context';
-import type { IndexRun, Rtcb, RtcbRun, Run } from '../../data/types';
+import type { IndexRun, Rtcb, RtcbRun } from '../../data/types';
 
 export type Basis = 'pf' | 'da';
 
@@ -77,21 +76,3 @@ export function rtcbPair(rtcb: Rtcb, code: string, durationH: number, deg: numbe
   };
 }
 
-/** Run files (all years) for one place, in year order. Undefined where the index has no row. */
-export function runFiles(index: IndexRun[], code: string, durationH: number, deg: number): { year: number; file: string | undefined }[] {
-  return yearsOf(index).map((year) => ({ year, file: findRow(index, code, year, durationH, deg)?.file }));
-}
-
-/** Monthly $/kW for every year that has a run, keyed "YYYY-MM". A year-to-date run only covers its months so far. */
-export function monthlyRevenue(runs: (Run | undefined)[]): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const r of runs) {
-    if (!r) continue;
-    const last = Number(r.meta.last_day.slice(5, 7));
-    for (let m = 1; m <= last; m++) out[`${r.meta.year}-${String(m).padStart(2, '0')}`] = r.metrics.monthly_revenue_per_kw[String(m)] ?? 0;
-  }
-  return out;
-}
-
-/** Monthly revenue joined to the installed battery fleet of the same month (months with no fleet figure drop out). */
-export const fleetRevenue = (runs: (Run | undefined)[], fleet: FleetPoint[]): FleetRevenuePoint[] => joinFleetRevenue(monthlyRevenue(runs), fleet);
