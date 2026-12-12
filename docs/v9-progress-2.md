@@ -7,7 +7,7 @@ What changed
   (`#/watch?n=A,B&a=X`), `migrate.ts`, `digest.ts` (forgiving readers for `digest/latest.json`, `digest/index.json`), `format.ts`,
   `WatchButton`, `WatchStar`, `WatchPage`, `Spark`, `SubscribeSlot` (empty; Step 3 fills it). GoatCounter events `watch-add`, `watch-remove`.
 - Route `#/watch` added as a special page like `site` (`shell/route.ts`, `App.tsx` VIEWS; no tab is marked on it, `Header active` may be null).
-  Header star in `components/shell/Header.tsx` (carries `data-tour="watch-star"`). Watch button on the report header and the asset header.
+  Header star in `components/shell/Header.tsx` (carries `data-tour="header-watch"`). Watch button on the report header and the asset header.
 - Page: Your nodes (spread last 7 days vs the 4-week average, 5-week sparkline, month to date vs a year ago, 30-day rank and change, batteries
   added nearby, tick up to three to "Compare in Battery"), Your batteries (latest month, estimate, rank and change), Saved runs
   (reopen, rename, delete), This week in ERCOT storage (three lists from `digest.brief`), empty state with three examples from `reports/top.json`.
