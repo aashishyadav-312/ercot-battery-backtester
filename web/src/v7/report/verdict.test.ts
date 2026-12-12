@@ -11,9 +11,14 @@ describe('verdict', () => {
     expect(v.headline).toBe('Top 10% of ERCOT nodes for 2-hour batteries in each of 2024, 2025 and 2026 YTD.');
     expect(v.tier).toBe('Top 10%');
   });
-  it('says "in 2 of 3 years" when the tier held in two', () => {
-    const v = buildVerdict(makeReport(), 4, near, 50)!;
+  it('says "in 2 of 3 years" when the tier held in two and no better-than-half tier held in all', () => {
+    const v = buildVerdict(makeReport({ pct: { '4': { '2024': 40, '2025': 95, '2026': 96 } } }), 4, near, 50)!;
     expect(v.headline).toBe('Top 10% of ERCOT nodes for 4-hour batteries in 2 of 3 years (2025 and 2026 YTD).');
+  });
+  it('leads with the best tier that held every year when the latest tier did not', () => {
+    const v = buildVerdict(makeReport({ pct: { '2': { '2024': 87, '2025': 88, '2026': 93 } } }), 2, near, 50)!;
+    expect(v.headline).toBe('Top 25% of ERCOT nodes for 2-hour batteries in each of 2024, 2025 and 2026 YTD, and Top 10% in 2026 YTD.');
+    expect(v.tier).toBe('Top 10%');
   });
   it('uses the latest year for the tier, and handles Top 25% and a bottom-half case', () => {
     expect(buildVerdict(makeReport(), 1, near, 50)!.headline).toBe('Top 25% of ERCOT nodes for 1-hour batteries in each of 2024, 2025 and 2026 YTD.');

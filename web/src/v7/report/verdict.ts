@@ -43,13 +43,19 @@ export function buildVerdict(r: ReportFile, dur: Dur, nearby: Nearby | null, mil
   const tier = tierOf(latest);
   const held = years.filter((y) => holds(tier, byYear[String(y)]));
   const tag = (y: number) => yearTag(y, r.through);
-  const when = years.length === 1
-    ? `in ${tag(years[0])}`
+  const every = `in ${years.length === 2 ? 'both' : 'each of'} ${joinList(years.map(tag))}`;
+  // When the latest tier did not hold every year, lead with the best tier that did (a node in the top quarter every year and the
+  // top tenth this year reads "Top 25% ... in each of ..., and Top 10% in 2026 YTD", not "Top 10% ... in 1 of 4 years").
+  const steady = held.length < years.length ? TIERS.find((t) => t.min < (TIERS.find((x) => x.label === tier)?.min ?? -1) && years.every((y) => holds(t.label, byYear[String(y)]))) : undefined;
+  const headline = years.length === 1
+    ? `${tier} of ERCOT nodes for ${dur}-hour batteries in ${tag(years[0])}.`
     : held.length === years.length
-      ? `in ${years.length === 2 ? 'both' : 'each of'} ${joinList(years.map(tag))}`
-      : `in ${held.length} of ${years.length} years (${joinList(held.map(tag))})`;
+      ? `${tier} of ERCOT nodes for ${dur}-hour batteries ${every}.`
+      : steady
+        ? `${steady.label} of ERCOT nodes for ${dur}-hour batteries ${every}, and ${tier} in ${joinList(held.map(tag))}.`
+        : `${tier} of ERCOT nodes for ${dur}-hour batteries in ${held.length} of ${years.length} years (${joinList(held.map(tag))}).`;
   return {
-    headline: `${tier} of ERCOT nodes for ${dur}-hour batteries ${when}.`,
+    headline,
     nearby: nearby ? nearbySentence(nearby, miles) : null,
     tier, held, years,
   };
