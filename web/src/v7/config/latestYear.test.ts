@@ -7,9 +7,11 @@ import { yearLabel } from '../../data/format';
 
 const index = { format: 'x', generated: '2026-12-12', years: { '2024': {}, '2025': {}, '2026': {} } };
 vi.mock('../../v6/prices', () => ({ loadNodesIndex: vi.fn() }));
+vi.mock('../data/live', () => ({ loadMeta: vi.fn(async () => undefined) }));
 import { loadNodesIndex } from '../../v6/prices';
+import { loadMeta } from '../data/live';
 
-afterEach(() => { resetLatestYearForTests(); vi.mocked(loadNodesIndex).mockReset(); });
+afterEach(() => { resetLatestYearForTests(); vi.mocked(loadNodesIndex).mockReset(); vi.mocked(loadMeta).mockReset(); vi.mocked(loadMeta).mockResolvedValue(undefined); });
 
 describe('the default year follows the node index', () => {
   it('is the latest year in the index', () => {
@@ -28,6 +30,12 @@ describe('the default year follows the node index', () => {
     expect(await initLatestYear()).toBe(2027);
     expect(latestYear()).toBe(2027);
     expect(seen).toEqual([2027]);
+  });
+
+  it('takes the year of the last day with prices from meta.json, without reading the node index', async () => {
+    vi.mocked(loadMeta).mockResolvedValue({ generated: '2027-01-05', through: { prices: '2027-01-04' } });
+    expect(await initLatestYear()).toBe(2027);
+    expect(loadNodesIndex).not.toHaveBeenCalled();
   });
 
   it('keeps the fallback when the site has no node index or it cannot be read', async () => {

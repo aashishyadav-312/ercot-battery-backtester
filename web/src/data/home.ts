@@ -1,9 +1,9 @@
 // Everything the Home page shows, derived from loaded results files. Pure functions only, so the tests can build the
 // same model from results/*.json and check that every figure on screen equals the data.
 //
-// Two sources on purpose (docs/REDESIGN.md, "Known data caveats"): hub figures come from the detailed hub runs
-// (results/index.json), and node figures, including the node-vs-hub ratio, from the all-node run
-// (results/nodes_<year>_<h>h.json), whose hub rows were solved the same way as its nodes.
+// Node figures, including the node-vs-hub ratio, come from the all-node run, whose hub rows were solved the same way as its nodes.
+// Hub figures come from that same file when it is a V7 year-to-date run (/data/runs, refreshed monthly), so every figure ends on the
+// same day; with an older built-in file they come from the detailed hub runs (results/index.json, docs/REDESIGN.md "Known data caveats").
 
 import { DURATIONS, HUBS } from './loader';
 import type { IndexRun, LocationsFile, NodeRec, NodesFile, TexasGeo } from './types';
@@ -11,10 +11,10 @@ import { TERMS } from '../copy/terms';
 
 export type Metric = 'rev' | 'capture' | 'top10';
 
+/** The Home map's metrics. V7 dropped the top-10-day share here as it did on the Nodes map (Battery > Days still shows it). */
 export const METRICS: { id: Metric; label: string; long: string }[] = [
   { id: 'rev', label: 'Revenue', long: `Perfect-foresight revenue, ${TERMS.revenueUnit.label}` },
   { id: 'capture', label: TERMS.captureRate.label, long: TERMS.captureRate.definition },
-  { id: 'top10', label: TERMS.top10DayShare.label, long: TERMS.top10DayShare.definition },
 ];
 
 export interface HubRow {
@@ -43,6 +43,8 @@ export interface BestNode {
 
 export interface HomeModel {
   year: number;
+  /** Last day of a year-to-date run file (V7 /data/runs), else null: the figures then cover the detailed runs' own days. */
+  through: string | null;
   durationH: number;
   deg: number;
   rte: number;
@@ -75,13 +77,22 @@ function hubRow(r: IndexRun): HubRow {
   };
 }
 
+function fileHubRow(h: NodesFile['hubs'][number]): HubRow {
+  return { code: h.code, pf: h.rev, da: h.da_rev, kept: h.capture ?? null, top10: h.top10 ?? null, gap: h.rev - h.da_rev };
+}
+
 function findHubRun(index: IndexRun[], code: string, year: number, h: number, deg: number) {
   return index.find((r) => r.location === code && r.year === year && r.duration_h === h && r.deg_cost_per_mwh === deg);
 }
 
 export function buildHome(index: IndexRun[], nodes: NodesFile): HomeModel {
   const { year, duration_h: durationH, deg_cost_per_mwh: deg, rte } = nodes.meta;
-  const hubs = HUBS.map((c) => findHubRun(index, c, year, durationH, deg)).filter((r): r is IndexRun => !!r).map(hubRow)
+  // A V7 run file (it says how far it reaches) was solved on the refreshed prices, hubs included: its hub rows end on the same day as
+  // its nodes, while the detailed hub runs stop where they were last cut. Older files keep the detailed runs (see the note at the top).
+  const through = nodes.meta.through ?? null;
+  const hubs = (through
+    ? HUBS.map((c) => nodes.hubs.find((h) => h.code === c)).filter((h): h is NodesFile['hubs'][number] => !!h).map(fileHubRow)
+    : HUBS.map((c) => findHubRun(index, c, year, durationH, deg)).filter((r): r is IndexRun => !!r).map(hubRow))
     .sort((a, b) => b.pf - a.pf);
   const west = hubs.find((h) => h.code === 'HB_WEST') ?? null;
   const houston = hubs.find((h) => h.code === 'HB_HOUSTON') ?? null;
@@ -100,7 +111,7 @@ export function buildHome(index: IndexRun[], nodes: NodesFile): HomeModel {
 
   const nPlaced = nodes.nodes.filter((n) => n.lat != null && n.lon != null).length;
   return {
-    year, durationH, deg, rte,
+    year, durationH, deg, rte, through,
     nNodes: nodes.nodes.length,
     nPlaced,
     nUnplaced: nodes.nodes.length - nPlaced,

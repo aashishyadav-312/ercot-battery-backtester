@@ -18,8 +18,9 @@ export function homeForm(m: HomeModel, index: IndexRun[], location: string, stra
     degCost: m.deg,
     rtePct: Math.round(m.rte * 100),
     socPct: PRECOMPUTED.socPct,
-    startDate: run?.first_day ?? `${m.year}-01-01`,
-    endDate: run?.last_day ?? `${m.year}-12-31`,
+    // A year-to-date run file: Battery solves the same days (its coverage reaches the same day), so the link reproduces the figure.
+    startDate: m.through ? `${m.year}-01-01` : run?.first_day ?? `${m.year}-01-01`,
+    endDate: m.through ?? run?.last_day ?? `${m.year}-12-31`,
     strategy,
   };
 }

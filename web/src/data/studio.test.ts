@@ -31,11 +31,13 @@ describe('presets', () => {
     }
   });
 
-  it("a year opens on the precomputed run's own dates, which can differ from the price files", () => {
+  it("a year opens on the precomputed run's own dates, unless the prices reach further (a refreshed year to date)", () => {
     const r26 = row('HB_HOUSTON', 2026, 2, 10);
     const c26 = COVERAGE.find((c) => c.location === 'HB_HOUSTON' && c.year === 2026)!;
-    expect(yearRange('HB_HOUSTON', 2026, INDEX, COVERAGE)).toEqual({ startDate: r26.first_day, endDate: r26.last_day });
     expect(r26.last_day < c26.last).toBe(true); // prices run ahead of the 2026 results
+    expect(yearRange('HB_HOUSTON', 2026, INDEX, COVERAGE)).toEqual({ startDate: c26.first, endDate: c26.last });
+    const r25 = row('HB_HOUSTON', 2025, 2, 10);
+    expect(yearRange('HB_HOUSTON', 2025, INDEX, COVERAGE)).toEqual({ startDate: r25.first_day, endDate: r25.last_day });
     const r24 = row('RUSSEKST_RN', 2024, 4, 0);
     expect(yearRange('RUSSEKST_RN', 2024, INDEX, COVERAGE)).toEqual({ startDate: r24.first_day, endDate: r24.last_day });
   });
@@ -43,15 +45,15 @@ describe('presets', () => {
   it('opens a link that carries only `year` (header tab, old Compare link) on the preset', () => {
     const f = initialForm('loc=RUSSEKST_RN&dur=4&year=2024&deg=0', COVERAGE, INDEX);
     expect(presetFor(f, INDEX)?.file).toBe('RUSSEKST_RN_2024_4h_0.85_0.json');
-    expect(initialForm('loc=HB_WEST&year=2026', COVERAGE, INDEX).endDate).toBe(row('HB_WEST', 2026, 2, 10).last_day);
+    expect(initialForm('loc=HB_WEST&year=2026', COVERAGE, INDEX).endDate).toBe(COVERAGE.find((c) => c.location === 'HB_WEST' && c.year === 2026)!.last);
     // Explicit dates are kept as written.
     expect(initialForm('loc=HB_WEST&from=2025-06-01&to=2025-08-31', COVERAGE, INDEX)).toMatchObject({ startDate: '2025-06-01', endDate: '2025-08-31' });
   });
 
   it('moves a whole-year range with the location, and keeps a custom range', () => {
-    const f = initialForm('loc=HB_HOUSTON&year=2026', COVERAGE, INDEX);
+    const f = initialForm('loc=HB_HOUSTON&year=2025', COVERAGE, INDEX);
     const g = applyPatch(f, { location: 'RHESS2_ESS1' }, INDEX, COVERAGE);
-    expect(presetFor(g, INDEX)?.file).toBe('RHESS2_ESS1_2026_2h_0.85_10.json');
+    expect(presetFor(g, INDEX)?.file).toBe('RHESS2_ESS1_2025_2h_0.85_10.json');
     const custom = { ...FORM_DEFAULTS, startDate: '2025-06-01', endDate: '2025-08-31' };
     expect(applyPatch(custom, { location: 'HB_WEST' }, INDEX, COVERAGE)).toMatchObject({ startDate: '2025-06-01', endDate: '2025-08-31' });
   });

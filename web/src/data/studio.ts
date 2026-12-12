@@ -51,13 +51,15 @@ export function presetGaps(f: CustomForm, index: IndexRun[]): string[] {
 }
 
 /**
- * The dates a year opens with: the precomputed run's own range when there is one, so the result shows at once,
- * otherwise every day with prices. The two differ where the price files run ahead of the precomputed results.
+ * The dates a year opens with: the precomputed run's own range when it covers every day with prices, so the result shows at once,
+ * otherwise every day with prices. V7: the year to date is refreshed monthly and the precomputed runs are not, so a hub's year to date
+ * is solved in the browser up to the same day as every node (and the Home figures, which come from the same refreshed runs).
  */
 export function yearRange(location: string, year: number, index: IndexRun[], coverage: Coverage[]) {
   const row = index.find((r) => r.location === location && r.year === year);
-  if (row) return { startDate: row.first_day, endDate: row.last_day };
   const c = coverage.find((x) => x.location === location && x.year === year);
+  // The precomputed run's days, unless the prices now reach further (a year to date after a refresh): then every day with prices.
+  if (row && !(c && c.last > row.last_day)) return { startDate: row.first_day, endDate: row.last_day };
   return c ? { startDate: c.first, endDate: c.last } : null;
 }
 

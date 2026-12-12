@@ -54,7 +54,7 @@ describe('the shared vocabulary', () => {
     expect(GLOSSARY.top10_day_share.term).toBe(TERMS.top10DayShare.label);
     expect(GLOSSARY.usd_per_kw_yr.term).toBe(TERMS.revenueUnit.label);
     expect(GLOSSARY.resource_node.term).toBe(TERMS.node.label);
-    expect(METRICS.map((m) => m.label)).toEqual(['Revenue', TERMS.captureRate.label, TERMS.top10DayShare.label]);
+    expect(METRICS.map((m) => m.label)).toEqual(['Revenue', TERMS.captureRate.label]);
   });
 });
 

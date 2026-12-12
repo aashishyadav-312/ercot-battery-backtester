@@ -77,21 +77,23 @@ function markersFor(m: HomeModel, locs: LocationsFile, chips: Chip[]): Marker[] 
 }
 
 /** The all-node file of the latest year at 2 hours (the year to date once /data/runs has it), else the built-in one. One file, never the others. */
-async function loadLatestNodes(): Promise<NodesFile> {
+async function loadLatestNodes(): Promise<{ nodes: NodesFile; years: [number, number] | null }> {
   try {
-    const f = homeFile(await loadAtlasFiles());
-    if (f) return await loadAtlasFile(f);
+    const files = await loadAtlasFiles();
+    const f = homeFile(files);
+    const ys = files.map((x) => x.year);
+    if (f) return { nodes: await loadAtlasFile(f), years: ys.length ? [Math.min(...ys), Math.max(...ys)] : null };
   } catch { /* fall through to the file the site always had */ }
-  return loadNodes();
+  return { nodes: await loadNodes(), years: null };
 }
 
 /** What the page needs beyond the results index, which the app already holds. */
 function useHomeData() {
-  const [data, setData] = useState<{ nodes: NodesFile; locs: LocationsFile; geo: TexasGeo } | { error: string } | null>(null);
+  const [data, setData] = useState<{ nodes: NodesFile; years: [number, number] | null; locs: LocationsFile; geo: TexasGeo } | { error: string } | null>(null);
   useEffect(() => {
     let live = true;
     Promise.all([loadLatestNodes(), loadLocations(), loadTexas()])
-      .then(([nodes, locs, geo]) => live && setData({ nodes, locs, geo }))
+      .then(([{ nodes, years }, locs, geo]) => live && setData({ nodes, years, locs, geo }))
       .catch((e) => live && setData({ error: String(e) }));
     return () => { live = false; };
   }, []);
@@ -103,12 +105,14 @@ export default function Home() {
   const data = useHomeData();
   if (data && 'error' in data) return <p className={classes.lede}>Could not load the results for this page: {data.error}</p>;
   if (!index || !data) return <div className={classes.loading} aria-busy="true">Loading results…</div>;
-  return <HomeView index={index} nodes={data.nodes} locs={data.locs} geo={data.geo} />;
+  return <HomeView index={index} nodes={data.nodes} years={data.years} locs={data.locs} geo={data.geo} />;
 }
 
-export function HomeView({ index, nodes, locs, geo }: {
+export function HomeView({ index, nodes, years: runYears = null, locs, geo }: {
   index: Parameters<typeof buildHome>[0];
   nodes: NodesFile;
+  /** First and last year with an all-node run (2022 to 2026 with /data/runs); else the years of the detailed hub runs. */
+  years?: [number, number] | null;
   locs: LocationsFile;
   geo: TexasGeo;
 }) {
@@ -120,7 +124,7 @@ export function HomeView({ index, nodes, locs, geo }: {
   const chips = chipsFor(m, metric);
   const markers = markersFor(m, locs, chips);
   const cmp = heroComparison(m);
-  const years = yearSpan(index);
+  const years = runYears ?? yearSpan(index);
   const mInfo = METRICS.find((x) => x.id === metric)!;
   const durH = `${m.durationH}-hour`;
   const top10 = [...dots].reverse().slice(0, 10);

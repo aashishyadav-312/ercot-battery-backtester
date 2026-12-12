@@ -26,6 +26,15 @@ describe('buildHome', () => {
     expect(headlinePct(m)).toBe(Math.round(expected * 100));
   });
 
+  it('takes hub figures from a year-to-date run file itself, so they end on the same day as its nodes', () => {
+    const ytd: NodesFile = { ...NODES, meta: { ...NODES.meta, partial: true, through: `${year}-12-10` } };
+    const y = buildHome(INDEX, ytd);
+    expect(y.through).toBe(`${year}-12-10`);
+    const w = NODES.hubs.find((h) => h.code === 'HB_WEST')!;
+    expect([y.west!.pf, y.west!.da, y.west!.kept]).toEqual([w.rev, w.da_rev, w.capture]);
+    expect(m.through).toBeNull();
+  });
+
   it('drops the percentage (neutral headline) when West no longer beats Houston', () => {
     const swapped = INDEX.map((r) => (r.location === 'HB_WEST' && r.year === year ? { ...r, revenue_per_kw_year: run('HB_HOUSTON').revenue_per_kw_year * 0.99 } : r));
     expect(headlinePct(buildHome(swapped, NODES))).toBeNull();
