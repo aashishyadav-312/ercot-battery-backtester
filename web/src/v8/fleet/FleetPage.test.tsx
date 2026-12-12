@@ -176,9 +176,30 @@ describe('FleetPage', () => {
   });
 
   it('flags a month with missing disclosure days', async () => {
-    FILES['fleet/2026-09.json'] = wire(makeMonth('2026-09', 2, { days: 24 }));
+    FILES['fleet/2026-09.json'] = wire(makeMonth('2026-09', 2, { fleetDays: 24, daysInMonth: 30 }));
     open();
     expect((await screen.findByTestId('fleet-coverage')).textContent).toContain('24 of its 30 days');
+    expect(screen.queryAllByTestId('fleet-days')).toHaveLength(0); // every battery has the fleet's 24 days
+  });
+
+  it('shows an unranked battery with a dash, tags its days and keeps it out of the medians', async () => {
+    const m = makeMonth('2026-09', 2, { fleetDays: 30, daysInMonth: 30, unranked: ['DELTA_BESS1'] });
+    m.assets.find((a) => a.id === 'DELTA_BESS1')!.days = 12;
+    FILES['fleet/2026-09.json'] = wire(m);
+    open();
+    await screen.findByTestId('fleet-table');
+    const delta = screen.getAllByTestId('fleet-row').find((r) => r.textContent!.includes('Delta Storage'))!;
+    expect(delta.textContent).toContain('unranked');
+    expect(delta.textContent).toContain('12 of 30 days');
+    expect(screen.getByTestId('fleet-tiles').textContent).toContain('$10.00'); // median of the five ranked batteries
+    expect(screen.getByTestId('fleet-tiles').textContent).toContain('6 batteries with data this month, 5 ranked');
+    expect(screen.getAllByTestId('fleet-row').at(-1)).toBe(delta); // unranked batteries sort last by rank
+  });
+
+  it('puts the index assumptions in the caveat box', async () => {
+    open();
+    await screen.findByTestId('fleet-table');
+    expect(screen.getByTestId('fleet-assumptions').textContent).toContain('metered output at the node price');
   });
 
   it('says the scorecard is not published when the index is missing, and still shows the caveats', async () => {

@@ -15,9 +15,12 @@ What changed (all in `web/src/v8/fleet/`, replacing the Step 5 placeholder)
 - Tests: `model.test.ts` (22), `FleetPage.test.tsx` (15). `shell/numbers.test.ts` now also scans `v8/fleet/*.tsx` (not `Asset*`, Step 4's).
 
 Decisions
-- Built to the plan's file shape and these unit assumptions (sent to the Step 2 thread): `energy`, `as`, `total` are dollars for the month, `perKw` and
-  `opportunity` are $/kW-month, `capture` is a share (1 is 100%). Extra optional fields I read if present: `zone` (else the battery goes in "Other") and `days`
-  (days with SCED data; below the month's length shows a yellow note). If Step 2 differs, change `types.ts` `parseAsset` only.
+- Built to the plan's file shape, then matched to Step 2's final shapes (message from that thread): `energy`, `as`, `total` are dollars over the days with data;
+  `perKw` and `opportunity` are $/kW-month scaled to the whole month; `capture` is a share. `rank` is null for a battery with under half of the fleet's
+  best-covered days: it shows "unranked", sorts last, and stays out of the medians and the top-quarter line (MW reporting still counts it). Month files carry
+  `fleetDays` and `daysInMonth`: a yellow note when fleetDays < daysInMonth, and a small "12 of 30 days" under a battery with fewer days than the fleet.
+  `index.assumptions` (sentences) are listed in the caveat box. I compute Fleet by month from the month files rather than `index.series` so the chart and the tiles
+  cannot disagree; Step 7 can check them against `series`. If a unit differs from the real files, change `types.ts` `parseAsset` only.
 - Did not add `fleet` to `SHOWS_DATA`: that chip shows the prices date. Fleet draws its own chip (`FleetThrough`): the 45-day rule starts after the 60-day lag
   (config `DISCLOSURE_LAG_DAYS`, `STALE_AFTER_DAYS`), otherwise every month would look stale.
 - Load every month file (10 small files) in the background, newest first; the bubble chart waits for them, tiles and table show as soon as the chosen month arrives.

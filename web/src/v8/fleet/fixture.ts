@@ -15,23 +15,23 @@ export const SEEDS: Seed[] = [
 ];
 
 /** Month `i` (0 is the oldest) lifts every battery by `i` dollars, so the ranks stay the same and the medians move by one. */
-export function makeMonth(month: string, i: number, opts: { days?: number } = {}): FleetMonth {
+export function makeMonth(month: string, i: number, opts: { days?: number; fleetDays?: number; daysInMonth?: number; unranked?: string[] } = {}): FleetMonth {
   const rows = SEEDS.slice(0, i === 0 ? 5 : SEEDS.length); // Fox Storage comes online in the second month
   const sorted = rows.map((s) => ({ s, perKw: s.perKw + i })).sort((a, b) => b.perKw - a.perKw);
   const assets: FleetAsset[] = sorted.map(({ s, perKw }, k) => ({
     id: s.id, name: s.name, owner: s.owner, county: s.county, lat: null, lon: null, node: s.node, zone: s.zone,
     mw: s.mw, mwh: s.mwh,
     energy: Math.round(perKw * 0.75 * s.mw * 1000), ancillary: Math.round(perKw * 0.25 * s.mw * 1000), total: Math.round(perKw * s.mw * 1000),
-    perKw, opportunity: s.opp + i, capture: s.cap, rank: k + 1, rankPrev: i === 0 ? null : k + 1, matched: s.owner != null,
-    days: opts.days ?? null,
+    perKw, opportunity: s.opp + i, capture: s.cap, rank: opts.unranked?.includes(s.id) ? null : k + 1, rankPrev: i === 0 ? null : k + 1, matched: s.owner != null,
+    days: opts.days ?? opts.fleetDays ?? null,
   }));
-  return { month, assets };
+  return { month, assets, daysInMonth: opts.daysInMonth ?? null, fleetDays: opts.fleetDays ?? null };
 }
 
 /** What the files look like on the wire (the plan's field names: `as` for ancillary). */
 export function wire(f: FleetMonth): unknown {
   return {
-    month: f.month,
+    month: f.month, daysInMonth: f.daysInMonth, fleetDays: f.fleetDays,
     assets: f.assets.map((a) => ({
       id: a.id, name: a.name, owner: a.owner, county: a.county, lat: a.lat, lon: a.lon, node: a.node, zone: a.zone, mw: a.mw, mwh: a.mwh,
       energy: a.energy, as: a.ancillary, total: a.total, perKw: a.perKw, opportunity: a.opportunity, capture: a.capture,
@@ -40,4 +40,4 @@ export function wire(f: FleetMonth): unknown {
   };
 }
 
-export const INDEX_FILE = { months: MONTHS_ON_FILE, latest: '2026-09', generated: '2026-12-12', source: 'ERCOT NP3-965-ER and NP3-966-ER', asOf: '2026-09-30' };
+export const INDEX_FILE = { format: 1, assumptions: ['Real-time energy is metered output at the node price.'], months: MONTHS_ON_FILE, latest: '2026-09', generated: '2026-12-12', source: 'ERCOT NP3-965-ER and NP3-966-ER', asOf: '2026-09-30' };

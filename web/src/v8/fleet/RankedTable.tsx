@@ -7,9 +7,9 @@ import { MoveArrow } from '../../components/live/MoveArrow';
 import { CAPTURE_FLAG, DURATION_BUCKETS, PAGE_ROWS, UNKNOWN_ZONE, ZONES } from './config';
 import {
   CSV_HEADERS, NO_FILTERS, ancillaryPerKw, assetHash, csvRows, durationH, energyPerKw, firstDirection, matches, monthLabel, ownerName, ownersOf,
-  rankChange, sortAssets, zoneName, zoneOf, type Filters, type Sort, type SortKey,
+  partialDays, rankChange, sortAssets, zoneName, zoneOf, type Filters, type Sort, type SortKey,
 } from './model';
-import type { FleetAsset } from './types';
+import type { FleetAsset, FleetMonth } from './types';
 import atlas from '../../pages/Atlas.module.css';
 import classes from './Fleet.module.css';
 
@@ -29,6 +29,7 @@ const COLS: { key: SortKey; label: string; num?: boolean; title?: string }[] = [
 
 function Move({ a }: { a: FleetAsset }) {
   const c = rankChange(a);
+  if (a.rank == null) return <span className={classes.dim}>unranked</span>;
   if (a.rankPrev == null) return <span className={classes.dim}>new</span>;
   if (c === 0 || c == null) return <span className={classes.flat}>–</span>;
   return (
@@ -40,7 +41,8 @@ function Move({ a }: { a: FleetAsset }) {
   );
 }
 
-export function RankedTable({ month, assets }: { month: string; assets: readonly FleetAsset[] }) {
+export function RankedTable({ month, file }: { month: string; file: FleetMonth }) {
+  const assets = file.assets;
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>({ key: 'rank', desc: false });
   const [shown, setShown] = useState(PAGE_ROWS);
@@ -59,7 +61,7 @@ export function RankedTable({ month, assets }: { month: string; assets: readonly
         <div>
           <h2 id="fleet-table-title" className={atlas.h3}>Every battery, {monthLabel(month)}</h2>
           <p className={atlas.sub}>
-            Ranked by estimated total $/kW-month. Move is the change in rank since last month. Energy capture is energy only: what the battery earned from energy
+            Ranked by estimated total $/kW-month. Move is the change in rank since last month. A battery with under half the month's data is unranked and left out of the medians. Energy capture is energy only: what the battery earned from energy
             divided by what its node offered a battery of the same length. Click a row to open the battery.
           </p>
         </div>
@@ -100,12 +102,13 @@ export function RankedTable({ month, assets }: { month: string; assets: readonly
               const len = durationH(a);
               return (
                 <tr key={a.id} className={classes.openRow} data-testid="fleet-row" onClick={(ev) => { if (!(ev.target as HTMLElement).closest('a,button')) open(a.id); }}>
-                  <td className={atlas.num}>{a.rank}</td>
+                  <td className={atlas.num}>{a.rank ?? '–'}</td>
                   <td className={atlas.num}><Move a={a} /></td>
                   <th scope="row">
                     <a className={classes.rowLink} href={assetHash(a.id)}>
                       <span className={classes.rowName}>{a.name}</span>
                       <span className={classes.rowSub}>{a.node ?? a.id}{a.county ? ` · ${a.county}` : ''}</span>
+                      {partialDays(a, file, month) && <span className={classes.rowSub} data-testid="fleet-days">{partialDays(a, file, month)}</span>}
                     </a>
                   </th>
                   <td className={a.owner ? undefined : classes.dim} title={a.owner ? undefined : 'No owner: this battery could not be matched to an EIA-860M unit'}>{ownerName(a)}</td>

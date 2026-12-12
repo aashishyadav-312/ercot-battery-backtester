@@ -9,6 +9,8 @@ export interface FleetIndex {
   generated: string | null;
   source: string | null;
   asOf: string | null;
+  /** Plain sentences about how the estimate is made, for the caveat box (Step 2 writes them). */
+  assumptions: string[];
 }
 
 export interface FleetAsset {
@@ -34,7 +36,8 @@ export interface FleetAsset {
   opportunity: number | null;
   /** Energy capture as a share (1 is 100%). Energy only, ancillary services are never inside it. */
   capture: number | null;
-  rank: number;
+  /** Null for a battery with under half of the fleet's best-covered days that month (new or partial): shown unranked, left out of medians. */
+  rank: number | null;
   rankPrev: number | null;
   matched: boolean;
   /** Days of the month with disclosure data, when the file says. */
@@ -44,6 +47,9 @@ export interface FleetAsset {
 export interface FleetMonth {
   month: string;
   assets: FleetAsset[];
+  /** Days in the calendar month, and days the fleet has disclosure data for (the archive misses some); null when the file does not say. */
+  daysInMonth: number | null;
+  fleetDays: number | null;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -57,7 +63,8 @@ export function parseIndex(data: unknown): FleetIndex | null {
   const months = [...new Set(data.months.filter(isMonth))].sort();
   if (!months.length) return null;
   const latest = isMonth(data.latest) && months.includes(data.latest) ? data.latest : months[months.length - 1];
-  return { months, latest, generated: strOr(data.generated), source: strOr(data.source), asOf: strOr(data.asOf) };
+  const assumptions = Array.isArray(data.assumptions) ? data.assumptions.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
+  return { months, latest, generated: strOr(data.generated), source: strOr(data.source), asOf: strOr(data.asOf), assumptions };
 }
 
 function parseAsset(raw: unknown): FleetAsset | null {
@@ -66,7 +73,7 @@ function parseAsset(raw: unknown): FleetAsset | null {
   const mw = numOr(raw.mw);
   const perKw = numOr(raw.perKw);
   const rank = numOr(raw.rank);
-  if (!id || mw == null || mw <= 0 || perKw == null || rank == null) return null;
+  if (!id || mw == null || mw <= 0 || perKw == null) return null;
   return {
     id,
     name: strOr(raw.name) ?? id,
@@ -94,5 +101,5 @@ function parseAsset(raw: unknown): FleetAsset | null {
 export function parseMonth(data: unknown): FleetMonth | null {
   if (!isObj(data) || !isMonth(data.month) || !Array.isArray(data.assets)) return null;
   const assets = data.assets.map(parseAsset).filter((a): a is FleetAsset => a !== null);
-  return { month: data.month, assets };
+  return { month: data.month, assets, daysInMonth: numOr(data.daysInMonth), fleetDays: numOr(data.fleetDays) };
 }

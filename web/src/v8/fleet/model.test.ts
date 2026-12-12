@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MONTHS_ON_FILE, makeMonth, wire } from './fixture';
 import {
   CSV_HEADERS, NO_FILTERS, ancillaryPerKw, assetHash, bubbleFrame, bubbleModel, coverageNote, csvRows, daysIn, durationH, energyPerKw, firstDirection,
-  fleetByMonth, matches, median, monthEnd, monthLabel, monthShort, nextMonth, ownersOf, prevMonth, quantile, rankChange, sortAssets, summarize, zoneOf,
+  fleetByMonth, matches, median, monthEnd, monthLabel, monthShort, nextMonth, ownersOf, prevMonth, quantile, partialDays, rankChange, sortAssets, summarize, zoneOf,
 } from './model';
 import { parseIndex, parseMonth, type FleetMonth } from './types';
 
@@ -42,6 +42,7 @@ describe('numbers per battery', () => {
     expect(rankChange({ rank: 2, rankPrev: 5 })).toBe(3);
     expect(rankChange({ rank: 5, rankPrev: 2 })).toBe(-3);
     expect(rankChange({ rank: 1, rankPrev: null })).toBeNull();
+    expect(rankChange({ rank: null, rankPrev: 4 })).toBeNull();
   });
   it('puts a battery with no zone in Other', () => {
     expect(zoneOf({ zone: null })).toBe('LZ_OTHER');
@@ -73,9 +74,26 @@ describe('summary', () => {
     expect(fleetByMonth(MONTHS_ON_FILE, new Map([['2026-08', files.get('2026-08')!]])).map((x) => x.month)).toEqual(['2026-08']);
   });
   it('says when a month has part of its days', () => {
-    expect(coverageNote('2026-03', makeMonth('2026-03', 0, { days: 25 }).assets)).toContain('25 of its 31 days');
-    expect(coverageNote('2026-03', makeMonth('2026-03', 0, { days: 31 }).assets)).toBeNull();
-    expect(coverageNote('2026-03', makeMonth('2026-03', 0).assets)).toBeNull();
+    expect(coverageNote('2026-03', makeMonth('2026-03', 0, { fleetDays: 25, daysInMonth: 31 }))).toContain('25 of its 31 days');
+    expect(coverageNote('2026-03', makeMonth('2026-03', 0, { fleetDays: 31, daysInMonth: 31 }))).toBeNull();
+    expect(coverageNote('2026-03', makeMonth('2026-03', 0))).toBeNull();
+    expect(coverageNote('2026-03', { fleetDays: 25, daysInMonth: null })).toContain('25 of its 31 days'); // falls back to the calendar
+  });
+  it('tags a battery with fewer days than the fleet', () => {
+    const f = { fleetDays: 25, daysInMonth: 31 };
+    expect(partialDays({ days: 12 }, f, '2026-03')).toBe('12 of 31 days');
+    expect(partialDays({ days: 25 }, f, '2026-03')).toBeNull();
+    expect(partialDays({ days: null }, f, '2026-03')).toBeNull();
+    expect(partialDays({ days: 12 }, { fleetDays: null, daysInMonth: null }, '2026-03')).toBeNull();
+  });
+  it('leaves an unranked battery out of the medians but counts its MW', () => {
+    const m = makeMonth('2026-09', 2, { unranked: ['DELTA_BESS1'] }); // Delta ($6) drops out
+    const s = summarize(m.assets);
+    expect(s.n).toBe(6);
+    expect(s.ranked).toBe(5);
+    expect(s.mw).toBe(530);
+    expect(s.medianPerKw).toBe(10); // ranked: 14, 12, 10, 8, 4 -> median 10
+    expect(s.medianCapture).toBeCloseTo(0.6, 9); // 0.8, 0.6, 0.5, 0.7, 0.4 -> median 0.6
   });
 });
 
@@ -102,6 +120,9 @@ describe('filters, owners and sorting', () => {
     expect(sortAssets(sep.assets, { key: 'mw', desc: true }).map((a) => a.mw)).toEqual([200, 150, 100, 50, 20, 10]);
     expect(sortAssets(sep.assets, { key: 'capture', desc: true })[0].id).toBe('DELTA_BESS1');
     expect(sortAssets(sep.assets, { key: 'rank', desc: false })[0].rank).toBe(1);
+    const unranked = makeMonth('2026-09', 2, { unranked: ['ALPHA_BESS1', 'FOX_BESS1'] }).assets;
+    expect(sortAssets(unranked, { key: 'rank', desc: false }).map((a) => a.id).slice(-2)).toEqual(['ALPHA_BESS1', 'FOX_BESS1']); // unranked last, larger first
+    expect(sortAssets(unranked, { key: 'rank', desc: true }).map((a) => a.id).slice(-2)).toEqual(['ALPHA_BESS1', 'FOX_BESS1']);
     const withGap = [{ ...sep.assets[0], opportunity: null }, ...sep.assets.slice(1)];
     expect(sortAssets(withGap, { key: 'opportunity', desc: true }).at(-1)!.id).toBe(sep.assets[0].id);
     expect(sortAssets(withGap, { key: 'opportunity', desc: false }).at(-1)!.id).toBe(sep.assets[0].id);
@@ -160,6 +181,8 @@ describe('bubble model', () => {
 describe('parsing', () => {
   it('reads an index and falls back to the newest month', () => {
     expect(parseIndex({ months: ['2026-08', '2026-07', 'bad'], latest: 'nope' })).toMatchObject({ months: ['2026-07', '2026-08'], latest: '2026-08' });
+    expect(parseIndex({ months: ['2026-07'], assumptions: ['a', 3, ''] })!.assumptions).toEqual(['a']);
+    expect(parseIndex({ months: ['2026-07'] })!.assumptions).toEqual([]);
     expect(parseIndex({ months: [] })).toBeNull();
     expect(parseIndex('x')).toBeNull();
   });
@@ -167,11 +190,13 @@ describe('parsing', () => {
     const f = parseMonth(wire(sep))!;
     expect(f.assets).toHaveLength(6);
     expect(f.assets[0]).toEqual(sep.assets[0]);
+    expect(f).toMatchObject({ daysInMonth: null, fleetDays: null });
+    expect(parseMonth(wire(makeMonth('2026-03', 0, { fleetDays: 25, daysInMonth: 31 })))).toMatchObject({ daysInMonth: 31, fleetDays: 25 });
   });
   it('drops an asset without the fields the page needs, and keeps the optional ones as null', () => {
-    const f = parseMonth({ month: '2026-09', assets: [{ id: 'X', mw: 10, perKw: 1, rank: 1 }, { id: 'Y', mw: 0, perKw: 1, rank: 2 }, { name: 'no id', mw: 1, perKw: 1, rank: 3 }, null] })!;
+    const f = parseMonth({ month: '2026-09', assets: [{ id: 'X', mw: 10, perKw: 1, rank: null }, { id: 'Y', mw: 0, perKw: 1, rank: 2 }, { name: 'no id', mw: 1, perKw: 1, rank: 3 }, null] })!;
     expect(f.assets).toHaveLength(1);
-    expect(f.assets[0]).toMatchObject({ id: 'X', name: 'X', owner: null, zone: null, opportunity: null, capture: null, rankPrev: null, matched: false, days: null });
+    expect(f.assets[0]).toMatchObject({ id: 'X', name: 'X', rank: null, owner: null, zone: null, opportunity: null, capture: null, rankPrev: null, matched: false, days: null });
     expect(parseMonth({ month: 'x', assets: [] })).toBeNull();
   });
   it('makes the asset address', () => {

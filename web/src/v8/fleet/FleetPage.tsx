@@ -55,7 +55,7 @@ export default function FleetPage() {
           </>
         )}
         {idx.status === 'ready' && <Loaded months={idx.index.months} latest={idx.index.latest} />}
-        <Caveats />
+        <Caveats assumptions={idx.status === 'ready' ? idx.index.assumptions : []} />
       </Stack>
     </CardHeadingLevel.Provider>
   );
@@ -69,7 +69,7 @@ function Loaded({ months, latest }: { months: string[]; latest: string }) {
   const summary = useMemo(() => (file ? summarize(file.assets) : null), [file]);
   const before = prevMonth(months, month);
   const beforeSummary = useMemo(() => { const f = before ? files.get(before) : undefined; return f ? summarize(f.assets) : null; }, [before, files]);
-  const note = file ? coverageNote(month, file.assets) : null;
+  const note = file ? coverageNote(month, file) : null;
 
   return (
     <>
@@ -90,13 +90,13 @@ function Loaded({ months, latest }: { months: string[]; latest: string }) {
         <Kpi label="Median energy capture" value={summary?.medianCapture == null ? undefined : pct(summary.medianCapture, 0)}
           hint={summary ? `Energy only, against what each node offered. ${before ? change(summary.medianCapture, beforeSummary?.medianCapture, before, (v) => { const n = Math.round(v * 100); return `${num(n, 0)} ${n === 1 ? 'point' : 'points'}`; }) : ''}` : undefined} />
         <Kpi label="Reporting" value={summary ? num(summary.mw) : undefined} unit="MW"
-          hint={summary ? `${num(summary.n)} batteries with data this month.` : undefined} />
+          hint={summary ? `${num(summary.n)} batteries with data this month, ${num(summary.ranked)} ranked.` : undefined} />
         <Kpi label="Top quarter starts at" value={summary?.topQuartile == null ? undefined : usd(summary.topQuartile, 2)} unit="/kW-month"
           hint={summary ? 'Estimated total a battery needs to be in the top 25% of the fleet.' : undefined} />
       </div>
 
       {pending && !loaded.length ? <Skeleton h={440} radius="lg" aria-busy="true" /> : <BubbleCard months={loaded} files={files} month={month} onMonth={setMonth} />}
-      {file ? <RankedTable month={month} assets={file.assets} /> : pending ? <Skeleton h={360} radius="lg" aria-busy="true" /> : null}
+      {file ? <RankedTable month={month} file={file} /> : pending ? <Skeleton h={360} radius="lg" aria-busy="true" /> : null}
       {loaded.length > 0 && <ByMonthCard months={loaded} files={files} month={month} onMonth={setMonth} />}
     </>
   );

@@ -33,7 +33,7 @@ export const energyPerKw = (a: FleetAsset): number | null => perKw(a.energy, a.m
 export const ancillaryPerKw = (a: FleetAsset): number | null => perKw(a.ancillary, a.mw);
 
 /** Places up the ranking since last month (negative: down); null when there is no earlier rank. */
-export const rankChange = (a: Pick<FleetAsset, 'rank' | 'rankPrev'>): number | null => (a.rankPrev == null ? null : a.rankPrev - a.rank);
+export const rankChange = (a: Pick<FleetAsset, 'rank' | 'rankPrev'>): number | null => (a.rank == null || a.rankPrev == null ? null : a.rankPrev - a.rank);
 
 export const zoneOf = (a: Pick<FleetAsset, 'zone'>): string => (a.zone && (ZONES as readonly string[]).includes(a.zone) ? a.zone : UNKNOWN_ZONE);
 
@@ -57,7 +57,9 @@ export function quantile(values: readonly number[], p: number): number | null {
 export const median = (values: readonly number[]): number | null => quantile(values, 0.5);
 
 export interface Summary {
+  /** Batteries with a row this month, and how many of them are ranked (the rest are new or partial and stay out of the medians). */
   n: number;
+  ranked: number;
   mw: number;
   medianPerKw: number | null;
   medianCapture: number | null;
@@ -66,10 +68,12 @@ export interface Summary {
 }
 
 export function summarize(assets: readonly FleetAsset[]): Summary {
-  const caps = assets.map((a) => a.capture).filter((c): c is number => c != null);
-  const per = assets.map((a) => a.perKw);
+  const ranked = assets.filter((a) => a.rank != null);
+  const caps = ranked.map((a) => a.capture).filter((c): c is number => c != null);
+  const per = ranked.map((a) => a.perKw);
   return {
     n: assets.length,
+    ranked: ranked.length,
     mw: assets.reduce((s, a) => s + a.mw, 0),
     medianPerKw: median(per),
     medianCapture: median(caps),
@@ -91,14 +95,17 @@ export function fleetByMonth(months: readonly string[], files: ReadonlyMap<strin
   return out;
 }
 
-/** The month's data coverage as a sentence, or null when the files do not say or every day is covered. */
-export function coverageNote(month: string, assets: readonly FleetAsset[]): string | null {
-  const days = assets.map((a) => a.days).filter((d): d is number => d != null);
-  if (!days.length) return null;
-  const typical = Math.round(median(days) ?? 0);
-  const total = daysIn(month);
-  if (typical >= total) return null;
-  return `${monthLabel(month)} has disclosure data for ${typical} of its ${total} days (ERCOT's public archive is missing the rest), so its figures cover part of the month.`;
+/** The month's data coverage as a sentence, or null when the file does not say or every day is covered. */
+export function coverageNote(month: string, file: Pick<FleetMonth, 'fleetDays' | 'daysInMonth'>): string | null {
+  const total = file.daysInMonth ?? daysIn(month);
+  if (file.fleetDays == null || file.fleetDays >= total) return null;
+  return `${monthLabel(month)} has disclosure data for ${file.fleetDays} of its ${total} days (the rest are missing from ERCOT's public archive or before the battery rules began). Dollar figures are scaled up to the whole month.`;
+}
+
+/** "18 of 30 days" for a battery with fewer days of data than the fleet had that month; null otherwise. */
+export function partialDays(a: Pick<FleetAsset, 'days'>, file: Pick<FleetMonth, 'fleetDays' | 'daysInMonth'>, month: string): string | null {
+  if (a.days == null || file.fleetDays == null || a.days >= file.fleetDays) return null;
+  return `${a.days} of ${file.daysInMonth ?? daysIn(month)} days`;
 }
 
 // ------------------------------------------------------------ filters and sorting
@@ -149,16 +156,19 @@ function sortValue(a: FleetAsset, key: SortKey): number | string | null {
   }
 }
 
+/** Fleet rank order, unranked batteries last (largest first among them). */
+const byRank = (p: FleetAsset, q: FleetAsset): number => (p.rank != null && q.rank != null ? p.rank - q.rank : p.rank != null ? -1 : q.rank != null ? 1 : q.mw - p.mw);
+
 /** A sorted copy. Missing values go last in either direction; ties keep the fleet rank order. */
 export function sortAssets(assets: readonly FleetAsset[], s: Sort): FleetAsset[] {
   return [...assets].sort((p, q) => {
     const x = sortValue(p, s.key);
     const y = sortValue(q, s.key);
-    if (x == null && y == null) return p.rank - q.rank;
+    if (x == null && y == null) return byRank(p, q);
     if (x == null) return 1;
     if (y == null) return -1;
     const c = typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number);
-    return c === 0 ? p.rank - q.rank : s.desc ? -c : c;
+    return c === 0 ? byRank(p, q) : s.desc ? -c : c;
   });
 }
 
