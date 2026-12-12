@@ -26,8 +26,8 @@ beforeAll(() => {
   window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
 });
 
-// With V4 on, Method also shows the revenue stack and Data Center sections (v4/method/V4Method.test.tsx covers them).
-const V4_SECTIONS = ['Revenue stack', 'Data Center mode'];
+// With V4 on, Method also shows the revenue stack and Large load rule sections (v4/method/V4Method.test.tsx covers them).
+const V4_SECTIONS = ['Revenue stack', 'Large load'];
 const view = () => render(<MantineProvider><Method /></MantineProvider>);
 
 describe('Method', () => {

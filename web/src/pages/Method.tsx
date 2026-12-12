@@ -130,8 +130,8 @@ export default function Method() {
         </Text>
       </Section>
 
-      {V4 && <Suspense fallback={<Text size="sm" c="dimmed">Loading the stack and Data Center method…</Text>}><V4Method /></Suspense>}
-      {V5 && <Suspense fallback={<Text size="sm" c="dimmed">Loading the 12CP and storage method…</Text>}><V5Method /></Suspense>}
+      {V4 && <Suspense fallback={<Text size="sm" c="dimmed">Loading the stack and 4CP method…</Text>}><V4Method /></Suspense>}
+      {V5 && <Suspense fallback={<Text size="sm" c="dimmed">Loading the storage method…</Text>}><V5Method /></Suspense>}
 
       <Section title="What-ifs and ranges">
         <Text size="sm">

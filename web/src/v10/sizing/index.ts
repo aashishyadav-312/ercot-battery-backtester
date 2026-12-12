@@ -2,4 +2,5 @@
 export * from './curtail';
 export * from './size';
 export * from './fourcp';
+export { countedSpan } from './fourcpTypes';
 export * from './verdict';

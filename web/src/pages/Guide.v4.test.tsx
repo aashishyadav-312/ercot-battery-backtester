@@ -34,8 +34,8 @@ describe('Learn > Guide with V4 on', () => {
     expect(GUIDE_SECTIONS.map((s) => s.id)).toEqual(['ercot', 'money', 'screening', 'site-guide', 'about']);
     expect(document.getElementById('screening')?.tagName).toBe('H2');
     const steps = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).filter((t) => /^\d\. /.test(t ?? ''));
-    expect(steps).toEqual(['1. Search a county or city', '2. Read the Site Value card', '3. Open Data Center mode']);
-    expect(screen.getByText('Open Data Center mode →').getAttribute('href')).toBe('#/battery?mode=dc');
+    expect(steps).toEqual(['1. Search a county or city', '2. Read the Site Value card', '3. Size a battery for a large load']);
+    expect(screen.getByText('Open Large load →').getAttribute('href')).toBe('#/battery/large-load');
   });
 
   it('the glossary keeps the original ancillary services and RTC+B entries and lists no _v4 duplicate', () => {
@@ -72,10 +72,10 @@ describe('Learn > Guide with V4 on', () => {
 });
 
 describe('tour', () => {
-  it('is the same three steps whatever the flags', () => {
+  it('is the same four steps whatever the flags', () => {
     expect(tourSteps(false)).toEqual(TOUR_STEPS);
     expect(tourSteps(true)).toEqual(TOUR_STEPS);
     expect(tourSteps(true, true)).toEqual(TOUR_STEPS);
-    expect(TOUR_STEPS).toHaveLength(3);
+    expect(TOUR_STEPS).toHaveLength(4);
   });
 });

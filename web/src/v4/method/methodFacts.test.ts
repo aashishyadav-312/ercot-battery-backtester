@@ -3,15 +3,13 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AS_UPPER_BOUND_YEARS } from '../config';
 import {
-  asRulesAssumptions, coverageLines, dataCenterAssumptions, HEADROOM_LINES, parseMethodFacts, reserveDurations, yearCoverage,
+  asRulesAssumptions, coverageLines, HEADROOM_LINES, parseMethodFacts, reserveDurations, yearCoverage,
 } from './methodFacts';
 
 const root = resolve(process.cwd(), '..');
 const text = (p: string) => readFileSync(resolve(root, p), 'utf8');
 const AS_PATH = 'model/config/as_rules.json';
-const DC_PATH = 'web/src/custom/config/datacenter_rules.json';
 const asRules = JSON.parse(text(AS_PATH));
-const dcRules = JSON.parse(text(DC_PATH));
 const facts = parseMethodFacts(JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/v4/method_facts.json'), 'utf8')))!;
 const stack = (f: string) => JSON.parse(text(`results/v4/stack/${f}`));
 const stackFiles = readdirSync(resolve(root, 'results/v4/stack')).filter((f) => /^\d{4}_\d+h_(foresight|realistic)\.json$/.test(f));
@@ -27,18 +25,6 @@ describe('assumptions are read from the configs', () => {
     }
     const dep = items.find((a) => a.path === 'regulation_deployment_factor')!;
     expect(dep.text).toContain(String(asRules.regulation_deployment_factor.value));
-  });
-
-  it('lists every assumption: true item of datacenter_rules.json, with its source and date', () => {
-    const items = dataCenterAssumptions(dcRules);
-    expect(items.length).toBe((text(DC_PATH).match(/"assumption": true/g) ?? []).length);
-    expect(items.length).toBeGreaterThan(0);
-    for (const a of items) {
-      expect(a.source, a.path).toMatch(/^https:\/\//);
-      expect(a.asOf, a.path).toBeTruthy();
-    }
-    const voll = items.find((a) => a.path === 'defaults.valueOfLostLoad')!;
-    expect(voll.text).toContain(String(dcRules.defaults.valueOfLostLoad.value));
   });
 });
 

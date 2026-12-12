@@ -27,17 +27,17 @@ export function Screening({ v5 = V5 }: { v5?: boolean }) {
           ancillary services <Info terms="ancillary_services_v4" /> and shows the effect of RTC+B <Info terms="rtcb_v4" />. The year strip shows how the range moved.
           It is a backtest, not a forecast, and a nearby node is not an interconnection point.
         </Step>
-        <Step n={3} title="Open Data Center mode" link={<Anchor href="#/battery?mode=dc">Open Data Center mode {'→'}</Anchor>}>
-          From the card, choose Data Center mode, or open it in Battery. Enter the site’s load and the battery, then read how the value splits
-          between energy, ancillary services, 4CP avoided <Info terms="fourcp" /> and cover during a curtailment under SB 6 <Info terms="sb6" />.
-          Those rules are under review, so treat the rate and the curtailment hours as inputs you can change.
+        <Step n={3} title="Size a battery for a large load" link={<Anchor href="#/battery/large-load">Open Large load {'→'}</Anchor>}>
+          From the card, choose Large load, or open it in Battery. Enter the load, the firm grid supply and the hours of backup you need, and read
+          how many hours a year the load would have been curtailed, the battery that covers those events and its cost, what it earns, and the
+          4CP charge it avoids <Info terms="fourcp" />. SB 6 <Info terms="sb6" /> sets the backup and curtailment rules the page follows. A battery
+          bridges hours, not months, and those rules are under review, so treat every rate and trigger as an input you can change.
         </Step>
         {v5 && (
           <Step n={4} title="Read the node report" link={<Anchor href="#/home">Search on Home {'→'}</Anchor>}>
             Search a place on Home, or use Open report on a Nodes map pin, and the node report opens. Read it from the top: Battery value is
             the backtest range at the nearest priced nodes, with the year strip below it. Storage nearby counts the batteries operating and
-            planned around the point, from EIA data; more of them tends to mean thinner spreads. For a data center links to Data Center mode,
-            where 4CP and the proposed 12CP rule sit side by side. Limits lists what the numbers leave out. It is screening, not a forecast.
+            planned around the point, from EIA data; more of them tends to mean thinner spreads. For a data center, the report links to Large load. Limits lists what the numbers leave out. It is screening, not a forecast.
           </Step>
         )}
       </List>

@@ -13,9 +13,10 @@ export const TOUR_STEPS: TourStep[] = [
   { anchor: 'hero-search', title: 'Search', body: 'Type a county, a city, a node or a latitude and longitude. Press / on any page to search from anywhere.' },
   { anchor: 'home-range', fallback: 'tab-nodes', title: 'Range', body: 'Open any node to see a range for its year, from a poor year to a good one, built from past months. Slide in more batteries nearby and watch it fall.' },
   { anchor: 'header-watch', fallback: 'tab-nodes', title: 'Watch', body: 'Press Watch on a node or a battery. The star keeps your list, and every Monday it shows what changed at each one last week.' },
+  { anchor: 'tab-battery', title: 'Large load', body: 'Planning a data center or another big load? Open Battery, then Large load, to size a battery for the hours the grid could cut you off, with its cost and what it earns.' },
 ];
 
-/** Kept for callers that still pass the flags. The tour is the same for everyone: three steps, search first. */
+/** Kept for callers that still pass the flags. The tour is the same for everyone: four steps, search first. */
 export const tourSteps = (_v4 = true, _v5 = true): TourStep[] => TOUR_STEPS;
 
 /** Finishing the tour (Done) is remembered for good. */

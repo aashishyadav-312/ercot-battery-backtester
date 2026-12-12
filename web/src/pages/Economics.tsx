@@ -12,12 +12,10 @@ import { locFull } from '../data/site';
 import { economicsVerdict } from '../data/notes';
 import { TERMS } from '../copy/terms';
 import { V4 } from '../v4/flag';
-import { V5 } from '../config/features';
 import { useEconStack } from '../v4/useEconStack';
-import { getDcCase } from '../v4/dc/dcCase';
 import {
-  REV_LABEL, TCOS_LABEL, economicsDuration, effectiveSource, revOptions, revenueOf, sourceDetail,
-  type DcCase, type Offered, type PlanSource,
+  REV_LABEL, effectiveSource, revOptions, revenueOf, sourceDetail,
+  type Offered, type PlanSource,
 } from '../v4/revenueSource';
 import { revealFocused } from '../shell/panelScroll';
 import { initialForm } from '../data/studio';
@@ -37,7 +35,7 @@ import { TOLL_NOTE, whatIfNote } from '../v6/sizing/text';
 import classes from './Economics.module.css';
 
 /**
- * The revenue-source choice lives in the URL (rev, src, dc; v6 adds rev=range). Changing it rewrites the URL in place, so Back still
+ * The revenue-source choice lives in the URL (rev, src; v6 adds rev=range). Changing it rewrites the URL in place, so Back still
  * leaves the page.
  */
 function useRevParams(): [EconParams, (patch: Partial<EconParams>) => void] {
@@ -192,23 +190,9 @@ export default function Economics() {
   const use: PlanSource = params.plan === 'da' && hasDa ? 'da' : 'pf';
   const year = Number(scenario.startDate.slice(0, 4));
 
-  // Revenue source (v4): Energy is the default; Full stack and Data Center site are offered only when their data exists.
+  // Revenue source (v4): Energy is the default; Full stack is offered only when its data exists.
   const stackRes = useEconStack(year, scenario.durationH, use, scenario.location, V4);
-  const dcCase: DcCase | null = useMemo(() => {
-    if (!V4) return null;
-    const mem = getDcCase();
-    if (params.dc != null) {
-      const same = !!mem && Math.abs(mem.perKwYr - params.dc) < 0.01;
-      // V5: the link says which transmission charge rule the case was run under (tcos=12cp); missing means 4CP.
-      const tcos = V5 && params.tcos === '12cp' ? ('12cp' as const) : undefined;
-      return {
-        perKwYr: params.dc, label: same ? mem!.label : `Data Center case from the link${tcos ? `, ${TCOS_LABEL[tcos]}` : ''}`,
-        durationH: params.dcDur ?? (same ? mem!.durationH : undefined), ...(tcos ? { tcos } : {}),
-      };
-    }
-    return mem;
-  }, [params.dc, params.dcDur, params.tcos]);
-  const offered: Offered = { stack: stackRes.offered?.row ?? null, stackMeta: stackRes.offered?.meta ?? null, dc: dcCase };
+  const offered: Offered = { stack: stackRes.offered?.row ?? null, stackMeta: stackRes.offered?.meta ?? null };
 
   // v6: Range across years, offered when the location has prices for two or more years.
   const yearsHere = useMemo(
@@ -222,15 +206,6 @@ export default function Economics() {
   const rev: EconSource = rangeOn ? 'range' : effectiveSource(params.rev === 'range' ? 'energy' : params.rev, offered);
   const revOld = rev === 'range' ? 'energy' : rev; // what the v4 helpers know about
   const detail = sourceDetail(revOld, offered, use);
-
-  // While the Data Center site is the source, the battery is the case's, so its duration (MWh / MW) sets the installed cost.
-  // Changing the scenario's duration leaves the case behind: the page goes back to Energy.
-  const [seenDur, setSeenDur] = useState(scenario.durationH);
-  useEffect(() => {
-    if (seenDur === scenario.durationH) return;
-    setSeenDur(scenario.durationH);
-    if (params.rev === 'dc') setParams({ rev: 'energy' });
-  }, [scenario.durationH]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Range: the same battery for every year with prices, each over the days that year has.
   const rangeList = useMemo(
@@ -264,7 +239,7 @@ export default function Economics() {
   const resource: Resource | undefined = rev === 'range'
     ? (range ? { durationH: scenario.durationH, revenuePerKwYr: range.mid.revenue, cyclesPerYear: range.mid.cycles } : undefined)
     : base && !stackPending ? {
-      durationH: economicsDuration(revOld, dcCase, scenario.durationH),
+      durationH: scenario.durationH,
       revenuePerKwYr: revenueOf(revOld, base.revenue, offered),
       cyclesPerYear: base.cycles,
     } : undefined;
@@ -277,8 +252,8 @@ export default function Economics() {
   const life = Math.max(1, Math.round(form.lifeYears));
   const ann = !!rev0?.annualized && rev === 'energy';
   const planName = use === 'da' ? TERMS.dayAheadPlan.label : TERMS.perfectForesight.label;
-  // The what-if changes the solved energy revenue only; the precomputed stack and a Data Center case keep their own figures.
-  const wiLine = wiNote && (rev === 'stack' || rev === 'dc' ? `${wiNote} It applies to Best length and the energy revenue, not to ${REV_LABEL[rev]}.` : wiNote);
+  // The what-if changes the solved energy revenue only; the precomputed stack keeps its own figures.
+  const wiLine = wiNote && (rev === 'stack' ? `${wiNote} It applies to Best length and the energy revenue, not to ${REV_LABEL[rev]}.` : wiNote);
   const setDuration = (d: number) => writeScenario({ ...scenario, durationH: d }, whatIf);
 
   return (
@@ -294,9 +269,7 @@ export default function Economics() {
         Defaults are placeholders, not quotes or forecasts. The model has no debt, income tax, depreciation, inflation, salvage value or
         merchant-risk premium, and {rev === 'stack'
           ? 'the revenue is energy plus ancillary services from the backtest, with no allowance for prices falling as more batteries bid.'
-          : rev === 'dc'
-            ? `the revenue is the Data Center case you ran, including the ${dcCase?.tcos === '12cp' ? '12CP (proposed)' : '4CP'} and reliability values you set.`
-            : 'the revenue is energy arbitrage only.'} Change every input to your own view.
+          : 'the revenue is energy arbitrage only.'} Change every input to your own view.
       </Alert>
       {main.status === 'error' && <Text c="var(--down)">Could not run this scenario: {main.error}</Text>}
 
@@ -333,7 +306,7 @@ export default function Economics() {
           <Group gap="sm" justify="flex-end">
             {options.length > 1 && (
               <SegmentedControl
-                value={rev} onChange={(v) => setParams({ rev: v as EconSource, ...(v === 'dc' && dcCase ? { dc: dcCase.perKwYr, dcDur: dcCase.durationH ?? null } : {}) })}
+                value={rev} onChange={(v) => setParams({ rev: v as EconSource })}
                 aria-label="Revenue" data-testid="rev-pill"
                 data={options.map((o) => ({ value: o, label: o === 'range' ? RANGE_LABEL : REV_LABEL[o] }))}
               />

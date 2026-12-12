@@ -21,8 +21,8 @@ export function degNote(degs: readonly number[]): string {
 }
 
 /** One sentence under the Economics KPI row, from the computed result. */
-export function economicsVerdict(out: Outputs, ctx: { source?: 'energy' | 'stack' | 'dc'; stackOffered?: boolean } = {}): string {
-  const what = ctx.source === 'stack' ? 'full stack revenue' : ctx.source === 'dc' ? 'the Data Center site revenue' : 'energy arbitrage alone';
+export function economicsVerdict(out: Outputs, ctx: { source?: 'energy' | 'stack'; stackOffered?: boolean } = {}): string {
+  const what = ctx.source === 'stack' ? 'full stack revenue' : 'energy arbitrage alone';
   const npv = `NPV ${usd(out.npv, 0)}/kW`;
   if (out.npv < 0) {
     // On Energy, with a full-stack option for this scenario, the next thing to try is Full stack.
