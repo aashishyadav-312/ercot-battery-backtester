@@ -20,6 +20,7 @@ import { nearby, nearbyUnits, useBatteries, type BatteryUnit } from '../assets/n
 import { RangeCard } from '../range/RangeCard';
 import { BatteryTable, SOURCE_SHORT } from './BatteryTable';
 import { useFleetLinks } from '../../v8/links/fleetLinks';
+import { WatchButton } from '../../v9/watch/WatchButton';
 import { NearbyMap } from './NearbyMap';
 import { premiumOption, rankOption } from './charts';
 import { DURATIONS, EVENTS, METHOD_HASH, NODE_PRICES_FROM_NOTE, PRINT_NOTE, PRINT_SETTLE_MS, RESAMPLES, RTCB, HISTORY_START, type Dur } from './config';
@@ -187,6 +188,7 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
           <LocationPicker value={report.code} label="Switch node" size="sm" onChange={(c) => go(reportHash({ loc: c, rd: dur }))} />
         </div>
         <div className={`${classes.actions} ${classes.noPrint}`}>
+          <WatchButton kind="node" id={report.code} />
           <Button variant="default" size="md" radius="xl" onClick={copyLink}>Copy link</Button>
           <Button variant="default" size="md" radius="xl" leftSection={<IconDownload />} onClick={download} data-testid="report-csv">Download CSV</Button>
           <Button variant="default" size="md" radius="xl" onClick={print} data-testid="report-print">Print</Button>

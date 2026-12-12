@@ -5,6 +5,7 @@ import { BookCall } from '../../v6/contact/BookCall';
 import { ScenarioLink } from '../../v6/scenario/ScenarioLink';
 import { SearchButton } from '../../v6/search/SearchButton';
 import { HelpMenu } from './HelpMenu';
+import { WatchStar } from '../../v9/watch/WatchStar';
 import { IS_PREVIEW } from '../../v6/config/preview';
 import classes from './Header.module.css';
 
@@ -19,7 +20,8 @@ function Logo() {
 }
 
 interface Props {
-  active: Tab;
+  /** The marked tab; null on a page that has none (the watchlist). */
+  active: Tab | null;
   scheme: Scheme;
   onToggleScheme: () => void;
 }
@@ -43,9 +45,10 @@ export function Header({ active, scheme, onToggleScheme }: Props) {
           ))}
         </nav>
         <div className={classes.actions}>
+          <WatchStar />
           <SearchButton />
           <BookCall compact />
-          <HelpMenu active={active} />
+          <HelpMenu active={active ?? 'home'} />
           <button type="button" className={classes.toggle} onClick={onToggleScheme} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
             {scheme === 'dark' ? <IconSun /> : <IconMoon />}
           </button>

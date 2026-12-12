@@ -30,6 +30,7 @@ const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fill
 const ReportPage = lazy(() => import('./v7/report/ReportPage')); // v7 Step 5 fills it
 const FleetPage = lazy(() => import('./v8/fleet/FleetPage')); // v8 Step 3 fills it
 const AssetPage = lazy(() => import('./v8/fleet/AssetPage')); // v8 Step 4 fills it
+const WatchPage = lazy(() => import('./v9/watch/WatchPage')); // v9 Step 2: the watchlist, opened from the header star
 import classes from './App.module.css';
 
 /** Pages that still show the top-bar scenario selectors. Economics keeps them until Step 9 gives it its own inputs. */
@@ -42,7 +43,7 @@ const FLAT_HEADINGS: RoutedPage[] = [];
 const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'economics', 'prices', 'trends'];
 
 const VIEWS: Record<RoutedPage, React.ComponentType> = {
-  site: SiteRedirect, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, economics: Economics,
+  site: SiteRedirect, watch: WatchPage, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, economics: Economics,
   prices: PricesPage, trends: TrendsPage,
   learn: Guide, method: Method, glossary: Glossary,
 };
@@ -55,8 +56,8 @@ export default function App() {
   const first = useRef(true);
 
   const tabLabel = tabsFor().find((t) => t.tab === tab)!;
-  const viewLabel = page === 'site' ? 'Site report' : tabLabel.views.find((v) => v.page === page)!.label;
-  const title = page === 'site' ? viewLabel : tabLabel.views.length > 1 && page !== 'home' ? `${viewLabel} · ${tabLabel.label}` : tabLabel.label;
+  const viewLabel = page === 'site' ? 'Site report' : page === 'watch' ? 'Watchlist' : tabLabel.views.find((v) => v.page === page)!.label;
+  const title = page === 'site' || page === 'watch' ? viewLabel : tabLabel.views.length > 1 && page !== 'home' ? `${viewLabel} · ${tabLabel.label}` : tabLabel.label;
 
   useEffect(() => {
     document.title = `${title} · Chargeline`;
@@ -76,10 +77,10 @@ export default function App() {
     <div className={classes.app}>
       <a className={classes.skip} href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
       <Ticker />
-      <Header active={tab} scheme={scheme} onToggleScheme={toggle} />
+      <Header active={page === 'watch' ? null : tab} scheme={scheme} onToggleScheme={toggle} />
       <main id="main" ref={main} tabIndex={-1} className={classes.main}>
         {/* Home is the landing page: no sub-navigation above the hero. Its "Live prices" view links back to it. */}
-        {page !== 'home' && page !== 'site' && (
+        {page !== 'home' && page !== 'site' && page !== 'watch' && (
           <ViewBar tab={tab} page={page}>
             {selectors && <Group visibleFrom="md"><Selectors /></Group>}
             {SHOWS_DATA.includes(page) && <DataThrough />}

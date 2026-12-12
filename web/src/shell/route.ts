@@ -8,7 +8,7 @@ import type { Selection } from '../data/types';
 
 /** Pages that are a view of a tab (or the site report, which is not a view). `atlas` is the Nodes map; `studio` is Battery > Run. */
 export type RoutedPage =
-  | 'site' | 'home'
+  | 'site' | 'watch' | 'home'
   | 'atlas' | 'report'
   | 'fleet' | 'fleetAsset'
   | 'studio' | 'day' | 'economics'
@@ -129,11 +129,12 @@ export const visibleViews = (views: View[]): View[] => views.filter((v) => !v.hi
 export const TAB_IDS: Tab[] = TABS.map((t) => t.tab);
 
 /** Every page that has an address. */
-export const PAGES: RoutedPage[] = ['site', ...TABS.flatMap((t) => t.views.map((v) => v.page))];
+export const PAGES: RoutedPage[] = ['site', 'watch', ...TABS.flatMap((t) => t.views.map((v) => v.page))];
 
 export function tabOf(page: Page): Tab {
   const p = routed(page);
   if (p === 'site') return 'nodes'; // the site report is not a view of any tab, but the Nodes tab is the one that stays marked
+  if (p === 'watch') return 'home'; // the watchlist has no tab: the header star opens it (App leaves every tab unmarked on this page)
   return TABS.find((t) => t.views.some((v) => v.page === p))!.tab;
 }
 
@@ -145,6 +146,7 @@ export function viewsOf(tab: Tab): View[] {
 export function pathOf(page: Page): string {
   const p = routed(page);
   if (p === 'site') return 'site';
+  if (p === 'watch') return 'watch';
   const tab = tabOf(p);
   const v = viewsOf(tab).find((x) => x.page === p)!;
   return v.slug ? `${tab}/${v.slug}` : tab;
@@ -181,6 +183,10 @@ export function resolveHash(hash: string): ResolvedRoute {
   if (first === 'site') {
     // The site report, `#/site?lat=&lon=&dur=&year=`. Not a view of a tab.
     dest = { page: 'site' };
+    redirected = second !== '';
+  } else if (first === 'watch') {
+    // The watchlist, `#/watch?n=CODE,CODE&a=ID`. Opened from the header star; not a view of a tab.
+    dest = { page: 'watch' };
     redirected = second !== '';
   } else if (first === 'research') {
     dest = RESEARCH_VIEWS[second] ?? RESEARCH_VIEWS[''];

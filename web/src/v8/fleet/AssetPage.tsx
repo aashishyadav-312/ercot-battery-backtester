@@ -11,6 +11,7 @@ import { useHashQuery } from '../../v6/scenario/useScenario';
 import { latestYear } from '../../v7/config/latestYear';
 import { useLive } from '../../v7/data/live';
 import { reportHash } from '../../v7/nodes/links';
+import { WatchButton } from '../../v9/watch/WatchButton';
 import { AssetCalendar } from './AssetCalendar';
 import { captureOption, monthlyCsv, monthlyOption, rankOption } from './assetCharts';
 import { ID_RE, outputMonths, useAssetFile, useFleetIndex, type AssetFile } from './assetData';
@@ -104,6 +105,7 @@ function Asset({ asset, months, of }: { asset: AssetFile; months: string[] | nul
           {asset.name !== asset.id && <> · Resource {asset.id}</>}
         </p>
         <div className={classes.actions}>
+          <WatchButton kind="asset" id={asset.id} />
           <Button component="a" variant="default" size="md" radius="xl" href="#/fleet">All batteries</Button>
           <Button variant="default" size="md" radius="xl" onClick={copyLink}>Copy link</Button>
           {replayBest && <Button component="a" variant="default" size="md" radius="xl" href={replayBest} data-testid="asset-best-day">Replay its best recent day</Button>}
