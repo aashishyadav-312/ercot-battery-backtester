@@ -39,14 +39,19 @@ changed" is about the number of locations (every file of the current year is rew
 
 ## Follow-up commands (Step 2 onward)
 
-After Step 2 exists, the refresh continues with the node runs and reports, then publishes:
+The refresh continues with the node runs and reports, then publishes:
 
 ```bash
-python -m scripts.build_reports --current-year      # added by V7 Step 2; skip until that script exists
+python -m scripts.build_reports --current-year      # re-solves the latest year at 1, 2 and 4 h, then rebuilds runs/index.json and reports/
 git -C .data-live add -A
 git -C .data-live commit -m "Refresh live data through <YYYY-MM-DD>"
 git -C .data-live push origin data-live
 ```
+
+`build_reports --current-year` takes about 30 to 40 minutes on 4 cores for 2026 (about 12 minutes per duration; years
+before it are not solved again). `python -m scripts.build_reports` alone (a few seconds) rebuilds the reports from the run
+files that are there, for example after a change to the report shape. To continue an interrupted run of
+`scripts.run_all_nodes --prices-dir`, add `--cache-dir <folder>`; delete that folder whenever the prices change.
 
 `data-live` is append-only: never force-push, never delete or reshape a published file (see its `README.md`).
 
@@ -72,7 +77,7 @@ Claude scheduled task in this project, not a workflow. The coordinator creates i
 
 > On the 3rd of each month at 06:00 Central, in repository aashishyadav-312/ercot-battery-backtester: check out branch
 > `v7` (or the newest `vN`), add a worktree for `data-live`, run `pip install -e .`, then `python -m scripts.refresh_live`
-> and, if `scripts/build_reports.py` exists, `python -m scripts.build_reports --current-year`. Commit and push
+> and `python -m scripts.build_reports --current-year` (about 40 minutes). Commit and push
 > `data-live` (never force-push), start the deploy with
 > `gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows/deploy.yml/dispatches -f ref=main`,
 > and report the new "Data through" date and anything that failed. If ERCOT refuses with 403 or a secret is missing,

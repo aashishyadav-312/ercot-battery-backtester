@@ -96,6 +96,15 @@ def test_top_list_is_sorted_by_plan_p50(tmp_path):
     assert top[0] == {"code": "NODE_A", "hub": "HB_WEST", "county": "Ector", "p50": reports["NODE_A"]["range"]["2"]["plan"][1], "pct": 100.0}
 
 
+def test_top_list_skips_nodes_without_the_latest_year(tmp_path):
+    data = _runs(tmp_path)
+    doc = json.loads((data / "runs" / "nodes_2026_2h.json").read_text())
+    doc["nodes"] = [n for n in doc["nodes"] if n["code"] != "NODE_A"]
+    (data / "runs" / "nodes_2026_2h.json").write_text(json.dumps(doc))
+    reports, top = build(load_runs(data / "runs"))
+    assert "NODE_A" in reports and [t["code"] for t in top] == ["NODE_B", "NODE_C"]
+
+
 def test_write_all_files_index_meta_and_determinism(tmp_path):
     data = _runs(tmp_path)
     (data / "meta.json").write_text(json.dumps({"generated": "2026-12-11", "through": {"prices": "2026-12-10", "queue": "2026-11-30"}}))

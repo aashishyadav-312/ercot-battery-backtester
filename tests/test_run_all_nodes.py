@@ -64,7 +64,7 @@ def _price_folder(tmp_path, days=3):
 
 
 def _args(root, out, **kw):
-    return argparse.Namespace(year=2025, hours=2.0, rte=0.85, deg_cost=10.0, workers=1, limit=None, prices_dir=str(root), out=str(out), generated=None, **kw)
+    return argparse.Namespace(year=2025, hours=2.0, rte=0.85, deg_cost=10.0, workers=1, limit=None, prices_dir=str(root), out=str(out), generated=None, cache_dir=None, **kw)
 
 
 def test_run_from_price_files_writes_nodes_hubs_and_zones(tmp_path):

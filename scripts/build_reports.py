@@ -3,7 +3,7 @@
 Reads  <data>/runs/nodes_<YEAR>_<DUR>h.json   (scripts.run_all_nodes --prices-dir ...)
 Writes <data>/runs/index.json                  which run files exist (the Nodes map and Home read it)
        <data>/reports/nodes/<CODE>.json        one per location: monthly $/kW by year, percentile, premium over hub, range
-       <data>/reports/top.json                 the 25 nodes with the highest 2 h P50 (day-ahead plan) range
+       <data>/reports/top.json                 the 25 nodes with the highest 2 h P50 (day-ahead plan) range among nodes with prices in the latest year
        <data>/reports/index.json               { codes, durations }
 and moves meta.json `through.nodeRuns` forward.
 
@@ -142,10 +142,11 @@ def build(runs: dict[tuple[int, int], dict]) -> tuple[dict[str, dict], list[dict
         r["pct"] = {d: r["pct"][d] for d in sorted(r["pct"])}
 
     top = []
+    last_year = str(years[-1])
     for code, r in reports.items():
         rng = r["range"].get("2")
-        if r["kind"] != "node" or not rng:
-            continue
+        if r["kind"] != "node" or not rng or "2" not in r["years"].get(last_year, {}):
+            continue  # a node that has no prices in the latest year (retired or renamed) is not a lead
         latest = r["pct"].get("2", {})
         top.append({"code": code, "hub": r["hub"], "county": r["county"], "p50": rng["plan"][1],
                     "pct": latest[max(latest)] if latest else None})

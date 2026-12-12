@@ -137,9 +137,12 @@ def solve_point(code: str, rt: pd.DataFrame, da: pd.DataFrame, hub_rt, year: int
 
 
 PARITY_TOL = 0.02  # 2% of $/kW-yr
+# From price files the hubs are as first posted by the ERCOT API while the detailed runs use the annual archive with later price
+# corrections (docs/v7-progress-1.md), so a hub can differ by a few percent. Ten percent still catches a wrong file or timestamps.
+PARITY_TOL_PRICE_FILES = 0.10
 
 
-def check_parity(rows: list[dict], year: int, hours: float, rte: float, deg: float) -> list[dict]:
+def check_parity(rows: list[dict], year: int, hours: float, rte: float, deg: float, tol: float = PARITY_TOL) -> list[dict]:
     """Compare against the detailed runs of the same configuration (results/{code}_...json).
 
     Hubs there come from ERCOT's annual archive (with later price corrections) and nodes from
@@ -156,9 +159,9 @@ def check_parity(rows: list[dict], year: int, hours: float, rte: float, deg: flo
         out.append({"code": r["code"], "rev": r["rev"], "detailed_rev": m["revenue_per_kw_year"], "rel_diff": round(diff, 4),
                     "da_rev": r["da_rev"], "detailed_da_rev": m.get("da_rt_revenue_per_kw_year")})
         log.info("parity %-12s %7.2f vs detailed %7.2f (%+.2f%%)", r["code"], r["rev"], m["revenue_per_kw_year"], 100 * diff)
-    bad = [p for p in out if abs(p["rel_diff"]) > PARITY_TOL]
+    bad = [p for p in out if abs(p["rel_diff"]) > tol]
     if bad:
-        raise RuntimeError(f"All-node results disagree with the detailed runs by more than {PARITY_TOL:.0%}: {bad}")
+        raise RuntimeError(f"All-node results disagree with the detailed runs by more than {tol:.0%}: {bad}")
     return out
 
 
@@ -231,12 +234,22 @@ def run_from_price_files(args) -> None:
     log.info("%s %d: %d locations (%d nodes) on %d workers", root, args.year, len(jobs), sum(r["kind"] == "node" for r in all_rows), args.workers)
 
     t1 = time.monotonic()
-    done = []
+    # Optional per-location cache, so a run that is stopped part way can continue (each row is a pure function of its inputs).
+    cache = Path(args.cache_dir) / f"{args.year}_{args.hours:g}h" if args.cache_dir else None
+    if cache:
+        cache.mkdir(parents=True, exist_ok=True)
+    cached = {j[0]: json.loads((cache / f"{j[0]}.json").read_text()) for j in jobs if cache and (cache / f"{j[0]}.json").exists()}
+    todo = [j for j in jobs if j[0] not in cached]
+    if cached:
+        log.info("%d locations from the cache, %d to solve", len(cached), len(todo))
     with ProcessPoolExecutor(args.workers) as pool:
-        for i, res in enumerate(pool.map(run_file, jobs, chunksize=4), 1):
-            done.append(res)
+        for i, res in enumerate(pool.map(run_file, todo, chunksize=4), 1):
+            cached[res["code"]] = res
+            if cache:
+                (cache / f"{res['code']}.json").write_text(json.dumps(res))
             if i % 50 == 0:
-                log.info("%d / %d done (%.0fs)", i, len(jobs), time.monotonic() - t1)
+                log.info("%d / %d done (%.0fs)", i, len(todo), time.monotonic() - t1)
+    done = [cached[j[0]] for j in jobs]
     t_solve = time.monotonic() - t1
 
     kind = {r["code"]: r["kind"] for r in all_rows}
@@ -261,7 +274,7 @@ def run_from_price_files(args) -> None:
     for i, r in enumerate(nodes_out, 1):
         r["rank"] = i
 
-    parity = [] if partial else check_parity(hubs_out + nodes_out, args.year, args.hours, args.rte, args.deg_cost)
+    parity = [] if partial else check_parity(hubs_out + nodes_out, args.year, args.hours, args.rte, args.deg_cost, PARITY_TOL_PRICE_FILES)
     revs = np.array([r["rev"] for r in nodes_out])
     meta = {
         "year": args.year, "duration_h": args.hours, "power_mw": POWER_MW, "rte": args.rte, "deg_cost_per_mwh": args.deg_cost,
@@ -309,6 +322,7 @@ def main() -> None:
     ap.add_argument("--remerge", action="store_true", help="only refresh coordinates from results/node_locations.json (no solving)")
     ap.add_argument("--prices-dir", help="read prices from the EBP files under this prices/nodes folder (needs index.json) instead of the monthly caches")
     ap.add_argument("--out", help="folder for the output file (default results/; with --prices-dir default ./runs)")
+    ap.add_argument("--cache-dir", help="with --prices-dir: keep each solved location here so an interrupted run continues where it stopped")
     ap.add_argument("--generated", help="value for the file's `generated` (default: the price index's)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
