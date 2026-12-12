@@ -6,12 +6,15 @@ The weekly archive is lagged. Missing coverage remains missing, never zero-fille
 """
 from __future__ import annotations
 import io
+import logging
 import zipfile
 import pandas as pd
 import requests
 from gridstatus import Ercot
 from data.fetch_prices import RAW_DIR, _api_client, _throttle
 from model.ancillary import PRODUCTS, RTC_DATE
+
+log = logging.getLogger(__name__)
 
 DA_COLUMNS = dict(zip(PRODUCTS, ('Regulation Up', 'Regulation Down', 'Responsive Reserves',
                                'ERCOT Contingency Reserve Service', 'Non-Spinning Reserves')))
@@ -129,9 +132,26 @@ def parse_rt_mcpc(blobs: list[tuple[bytes, str]], month: str) -> pd.DataFrame:
     return out[['interval_start_utc', *PRODUCTS]].sort_values('interval_start_utc').reset_index(drop=True)
 
 
+def _download_tolerant(api, report: str, ids: list[str]) -> dict[str, bytes]:
+    """download_docs, but a document the archive refuses (HTTP 400, seen once in May 2026) is skipped, not fatal.
+
+    A failing batch is split in halves until the bad document is alone; its interval is then absent from the month."""
+    from data.fetch_all_nodes import download_docs
+    try:
+        return download_docs(api, report, ids)
+    except requests.exceptions.HTTPError as err:
+        if err.response is None or err.response.status_code != 400:
+            raise
+        if len(ids) == 1:
+            log.warning('%s: document %s refused by the archive (400); its interval is left out', report, ids[0])
+            return {}
+        half = len(ids) // 2
+        return {**_download_tolerant(api, report, ids[:half]), **_download_tolerant(api, report, ids[half:])}
+
+
 def fetch_rt_mcpc_month(month: str, api=None, refresh=False) -> pd.DataFrame:
     """RT MCPC for one month from the cache or the ERCOT archive (cache: data/raw/ANCILLARY_RT15_{YYYY-MM}.parquet)."""
-    from data.fetch_all_nodes import download_docs, list_docs
+    from data.fetch_all_nodes import BATCH, list_docs
     path = rt_mcpc_path(month)
     if path.exists() and not refresh:
         return pd.read_parquet(path)
@@ -142,8 +162,10 @@ def fetch_rt_mcpc_month(month: str, api=None, refresh=False) -> pd.DataFrame:
     docs = list_docs(api, RT_MCPC_REPORT, first, nxt + pd.Timedelta(hours=2))
     if not docs:
         raise RuntimeError(f'No {RT_MCPC_REPORT} archive files for {month}')
-    files = download_docs(api, RT_MCPC_REPORT, [d for d, _ in docs])
-    out = parse_rt_mcpc([(files[d], posted) for d, posted in docs], month)
+    files: dict[str, bytes] = {}
+    for i in range(0, len(docs), BATCH):
+        files.update(_download_tolerant(api, RT_MCPC_REPORT, [d for d, _ in docs[i:i + BATCH]]))
+    out = parse_rt_mcpc([(files[d], posted) for d, posted in docs if d in files], month)
     if out.empty:
         raise ValueError(f'No RT ancillary prices for {month}')
     out.to_parquet(path, index=False)

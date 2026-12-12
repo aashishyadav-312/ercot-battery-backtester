@@ -163,3 +163,23 @@ def test_rt_mcpc_month_parse_latest_post_wins_and_drops_incomplete_intervals():
     assert len(out) == 1  # the partial interval is dropped and June is not part of May
     assert out["interval_start_utc"].iloc[0] == pd.Timestamp("2026-06-01 04:45", tz="UTC")
     assert out["RRS"].iloc[0] == 0.5 and out["REGUP"].iloc[0] == 0.68
+
+
+def test_rt_mcpc_download_skips_a_refused_document(monkeypatch, caplog):
+    import requests
+
+    import data.fetch_all_nodes as fan
+    import data.fetch_ancillary as fa
+
+    class Resp:
+        status_code = 400
+
+    def fake(api, report, ids):
+        if "bad" in ids:
+            raise requests.exceptions.HTTPError(response=Resp())
+        return {i: i.encode() for i in ids}
+
+    monkeypatch.setattr(fan, "download_docs", fake)
+    caplog.set_level(logging.WARNING)
+    got = fa._download_tolerant(None, "np6-331-cd", ["a", "b", "bad", "c", "d"])
+    assert sorted(got) == ["a", "b", "c", "d"] and "bad" in caplog.text

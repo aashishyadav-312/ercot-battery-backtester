@@ -8,13 +8,15 @@ Inputs
 
 Output  results/v8/fleet/resource_map.json
   { source, asOf, counts, resources: [ { resource, qse, node, mw, plant, unit, owner, county, lat, lon, mwh, online,
-                                         matched, maxDischargeMw, socMaxMwh } ] }
+                                         matched, maxDischargeMw, socMaxMwh, socToEiaMwh } ] }
   `node`      day-ahead settlement point from the DAM ESR file (the most common one; two resources moved node once).
   `plant`     resources that share a node are one plant; MW and EIA matching are done per plant.
   `mw`        the resource's largest HSL in the disclosure (what it can discharge).
   `unit`      EIA-860M unit name, or null. `matched` is "auto", "override" or null.
   `maxDischargeMw`, `socMaxMwh`  largest telemetered discharge and state of charge in the SCED cache (null when not cached or
               the column is absent). Step 2 uses them for resources without an EIA unit.
+  `socToEiaMwh`  for matched plants: sum of the resources' peak state of charge over the EIA unit's MWh. Near 1 (0.9 to 1.4
+              for most) supports the match; far from 1 means the match or the EIA MWh is doubtful.
 
 How a plant is matched to an EIA unit (every rule is local and testable, see tests/test_build_resource_map.py)
   1. Name: the plant's resource prefix (4 letters or more for the in-order rule) ("ANOL" in ANOL_ESS_ESR1) must be the start of one word of the unit name, or its letters
@@ -215,6 +217,13 @@ def build(dam: pd.DataFrame, assets: dict, node_index: dict, overrides: dict, sc
                 "socMaxMwh": (sced or {}).get(r["resource"], {}).get("socMaxMwh"),
             }
         )
+    ratio = {}
+    for x in rows:  # plant-level check of a match: telemetered peak energy over the EIA unit's MWh
+        if x["unit"] and x["mwh"] and x["socMaxMwh"] is not None:
+            ratio[(x["node"], x["unit"])] = ratio.get((x["node"], x["unit"]), 0.0) + x["socMaxMwh"]
+    for x in rows:
+        k = (x["node"], x["unit"])
+        x["socToEiaMwh"] = round(ratio[k] / x["mwh"], 2) if k in ratio else None
     matched = [x for x in rows if x["matched"]]
     return {
         "source": "ERCOT 60-Day DAM Disclosure (NP3-966-ER, ESR data) for node and MW; EIA-860M units from assets/batteries.json",
