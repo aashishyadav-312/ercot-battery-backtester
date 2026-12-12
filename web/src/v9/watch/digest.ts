@@ -13,6 +13,8 @@ export interface NodeDigest {
   /** Mean daily 2 h spread over the last 7 days and the last 28 days, $/MWh. */
   spread7: number | null;
   spread28: number | null;
+  /** Five weekly mean spreads, oldest first; the last is the week itself. Null when the file has none. */
+  spreadWeeks: number[] | null;
   /** Month-to-date perfect-foresight 2 h revenue, $/kW, and the same calendar days a year earlier. */
   mtd: number | null;
   mtdLastYear: number | null;
@@ -61,7 +63,8 @@ export function parseDigest(raw: unknown): Digest | null {
   if (isObj(raw.nodes)) {
     for (const [code, v] of Object.entries(raw.nodes)) {
       if (!isObj(v)) continue;
-      nodes[code] = { spread7: num(v.spread7), spread28: num(v.spread28), mtd: num(v.mtd), mtdLastYear: num(v.mtdLastYear), pct30: num(v.pct30), pct30Prev: num(v.pct30Prev) };
+      const weeks = Array.isArray(v.spreadWeeks) ? v.spreadWeeks.map(num).filter((x): x is number => x !== null) : [];
+      nodes[code] = { spread7: num(v.spread7), spread28: num(v.spread28), spreadWeeks: weeks.length >= 2 ? weeks.slice(-5) : null, mtd: num(v.mtd), mtdLastYear: num(v.mtdLastYear), pct30: num(v.pct30), pct30Prev: num(v.pct30Prev) };
     }
   }
   const assetsAdded: AssetAdded[] = Array.isArray(raw.assetsAdded)
@@ -106,7 +109,7 @@ export interface NodeRow {
   /** Mean spread over the 4 weeks, and the change of the last week against it as a fraction (0.12 is +12%). Null when it cannot be told. */
   spread28: number | null;
   spreadChange: number | null;
-  /** Last five weeks of spread7, oldest first (two points at least, or null). */
+  /** Last five weekly mean spreads, oldest first (two points at least, or null). */
   spark: number[] | null;
   mtd: number | null;
   mtdLastYear: number | null;
@@ -120,10 +123,10 @@ export interface NodeRow {
 
 const frac = (now: number | null, then: number | null): number | null => (now === null || then === null || !(Math.abs(then) > 1e-9) ? null : (now - then) / Math.abs(then));
 
-export function nodeRow(code: string, digest: Digest | null, history: Digest[] = []): NodeRow {
+export function nodeRow(code: string, digest: Digest | null): NodeRow {
   const n = digest?.nodes[code];
-  const series = history.map((h) => h.nodes[code]?.spread7 ?? null).filter((v): v is number => v !== null);
-  const spark = series.length >= 2 ? series.slice(-5) : n && n.spread28 !== null && n.spread7 !== null ? [n.spread28, n.spread7] : null;
+  // The digest carries the five weekly means itself; a file without them falls back to "the 4 weeks before" and "the week".
+  const spark = n?.spreadWeeks ?? (n && n.spread28 !== null && n.spread7 !== null ? [n.spread28, n.spread7] : null);
   return {
     code, known: !!n,
     spread7: n?.spread7 ?? null, spread28: n?.spread28 ?? null, spreadChange: frac(n?.spread7 ?? null, n?.spread28 ?? null),
@@ -136,32 +139,17 @@ export function nodeRow(code: string, digest: Digest | null, history: Digest[] =
 
 // ------------------------------------------------------------------ data
 
-export const HISTORY_WEEKS = 5;
 const DIGEST_PATH = 'digest/latest.json';
 
 export interface DigestState {
   loading: boolean;
   /** The newest digest; null when the site has none yet. */
   latest: Digest | null;
-  /** The digests of the last five weeks, oldest first, the newest included. */
-  history: Digest[];
 }
 
-/** `digest/latest.json`, then the files of the last weeks listed in `digest/index.json` for the sparklines. */
+/** `digest/latest.json`. (`digest/index.json` lists the earlier weeks; the watchlist needs only the newest, which carries its own sparkline series.) */
 export function useDigest(): DigestState {
   const latest = useLive<unknown>(DIGEST_PATH);
-  const index = useLive<unknown>('digest/index.json');
-  const weeks = useMemo(() => parseWeeks(index.data).slice(-HISTORY_WEEKS), [index.data]);
-  // Fixed number of hooks, one per slot, so the hook order never changes.
-  const w = (i: number) => (weeks.length > i ? `digest/${weeks[i]}.json` : null);
-  const f0 = useLive<unknown>(w(0)), f1 = useLive<unknown>(w(1)), f2 = useLive<unknown>(w(2)), f3 = useLive<unknown>(w(3)), f4 = useLive<unknown>(w(4));
-  const parsedLatest = useMemo(() => parseDigest(latest.data), [latest.data]);
-  const history = useMemo(() => {
-    const list = [f0, f1, f2, f3, f4].map((f) => parseDigest(f.data)).filter((d): d is Digest => d !== null);
-    // The newest digest always ends the series, even when the index does not list it yet.
-    if (parsedLatest && !list.some((d) => d.week?.from === parsedLatest.week?.from && d.generated === parsedLatest.generated)) list.push(parsedLatest);
-    return list.slice(-HISTORY_WEEKS);
-  }, [f0.data, f1.data, f2.data, f3.data, f4.data, parsedLatest]); // eslint-disable-line react-hooks/exhaustive-deps
-  const loading = latest.loading || (index.loading && !latest.data);
-  return { loading, latest: parsedLatest, history };
+  const parsed = useMemo(() => parseDigest(latest.data), [latest.data]);
+  return { loading: latest.loading, latest: parsed };
 }

@@ -16,7 +16,7 @@ Decisions
 - Migration runs every time the page opens (the Battery Saved menu still writes the old key until Step 4): old runs are added (same query once),
   then `chargeline.v6.saved` is removed so a deleted run does not return.
 - Row changes are computed in the page from the digest numbers (spread7 vs spread28, mtd vs mtdLastYear, pct30 vs pct30Prev); `spreadChange` is not used.
-- The 5-week sparkline reads the last five `digest/<date>.json` files named in `digest/index.json`; with fewer than two weeks it shows 4-week mean to last week.
+- The 5-week sparkline reads `spreadWeeks` (five weekly means) from the digest itself; without it, 4 weeks before to last week. Real shapes (docs/v9-progress-1.md): spreadChange is a fraction, spread28 is the 28 days before the week, brief items carry `text`, index.json is `{weeks:[{date,...}]}`.
 - Until Step 1 publishes a digest the page says so and still lists nodes with links. Verified with mocked files in a browser, dark and light, desktop and phone width.
 - Compare opens `#/battery?loc=FIRST&dur=2&year=<latest>&deg=10&cmp=SECOND:year:2,THIRD:year:2`.
 

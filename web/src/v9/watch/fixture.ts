@@ -3,8 +3,8 @@ export const DIGEST = {
   week: { from: '2026-12-07', to: '2026-12-13' },
   through: '2026-12-10',
   nodes: {
-    AAA_RN: { spread7: 66, spread28: 60, spreadChange: 0.1, mtd: 8.8, mtdLastYear: 8, pct30: 92, pct30Prev: 88 },
-    BBB_RN: { spread7: 30, spread28: 40, spreadChange: -0.25, mtd: 3, mtdLastYear: 4, pct30: 40.4, pct30Prev: 55 },
+    AAA_RN: { spread7: 66, spread28: 60, spreadChange: 0.1, spreadWeeks: [50, 55, 60, 58, 66], mtd: 8.8, mtdLastYear: 8, pct30: 92, pct30Prev: 88 },
+    BBB_RN: { spread7: 30, spread28: 40, spreadChange: -0.25, spreadWeeks: [45, 42, 38, 35, 30], mtd: 3, mtdLastYear: 4, pct30: 40.4, pct30Prev: 55 },
     CCC_RN: { spread7: null, spread28: 20, spreadChange: null, mtd: null, mtdLastYear: null, pct30: null, pct30Prev: null },
   },
   assetsAdded: [

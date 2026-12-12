@@ -24,7 +24,7 @@ beforeEach(() => {
   for (const k of Object.keys(FILES)) delete FILES[k];
   FILES['meta.json'] = { generated: '2026-12-14', through: { prices: '2026-12-10' } };
   FILES['digest/latest.json'] = DIGEST;
-  FILES['digest/index.json'] = ['2026-12-14'];
+  FILES["digest/index.json"] = { weeks: [{ date: "2026-12-14" }] };
   FILES['fleet/index.json'] = INDEX;
   FILES['fleet/assets/COY_ESR1.json'] = makeAsset();
   FILES['reports/top.json'] = [

@@ -31,6 +31,7 @@ describe('parseWeeks', () => {
   it('accepts dates, objects and { weeks }', () => {
     expect(parseWeeks(['2026-12-14', '2026-12-07', '2026-12-07', 'junk'])).toEqual(['2026-12-07', '2026-12-14']);
     expect(parseWeeks({ weeks: [{ date: '2026-12-14' }, { week: { from: '2026-11-30' } }] })).toEqual(['2026-11-30', '2026-12-14']);
+    expect(parseWeeks({ generated: 'x', weeks: [{ date: '2026-12-14', from: '2026-12-07', to: '2026-12-13', file: '2026-12-14.json' }, { date: '2026-12-07', from: '2026-11-30', to: '2026-12-06', file: '2026-12-07.json' }] })).toEqual(['2026-12-07', '2026-12-14']);
     expect(parseWeeks(null)).toEqual([]);
     expect(DATE_RE.test('2026-12-14')).toBe(true);
   });
@@ -59,9 +60,11 @@ describe('nodeRow', () => {
     expect(none.known).toBe(false);
     expect(nodeRow('AAA_RN', null).known).toBe(false);
   });
-  it('draws the last five weeks, oldest first, and falls back to the 4-week mean and last week', () => {
-    const weeks = [10, 20, 30, 40, 50, 60].map((v) => parseDigest({ ...DIGEST, nodes: { AAA_RN: { ...DIGEST.nodes.AAA_RN, spread7: v } } })!);
-    expect(nodeRow('AAA_RN', weeks[5], weeks).spark).toEqual([20, 30, 40, 50, 60]);
-    expect(nodeRow('AAA_RN', d).spark).toEqual([60, 66]);
+  it('draws the five weekly means of the digest, and falls back to the 4 weeks before and the week', () => {
+    const withWeeks = parseDigest({ ...DIGEST, nodes: { AAA_RN: { ...DIGEST.nodes.AAA_RN, spreadWeeks: [10, 20, 30, 40, 50, 60, null, 'x'] } } })!;
+    expect(nodeRow('AAA_RN', withWeeks).spark).toEqual([20, 30, 40, 50, 60]);
+    expect(nodeRow('AAA_RN', d).spark).toEqual([50, 55, 60, 58, 66]);
+    const bare = parseDigest({ ...DIGEST, nodes: { AAA_RN: { spread7: 66, spread28: 60 } } })!;
+    expect(nodeRow('AAA_RN', bare).spark).toEqual([60, 66]);
   });
 });

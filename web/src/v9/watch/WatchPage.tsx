@@ -86,7 +86,7 @@ export default function WatchPage() {
   };
 
   const empty = isEmpty(state);
-  const rows = useMemo(() => state.nodes.map((c) => nodeRow(c, digest.latest, digest.history)), [state.nodes, digest.latest, digest.history]);
+  const rows = useMemo(() => state.nodes.map((c) => nodeRow(c, digest.latest)), [state.nodes, digest.latest]);
   const cmp = compareHash(picked);
   const week = weekText(digest.latest?.week ?? null);
   const through = shortDate(digest.latest?.through ?? null, true);
@@ -190,7 +190,7 @@ function NodesSection({ rows, loading, digest, picked, setPicked, compare }: {
             <tr>
               <th scope="col"><span className={classes.srOnly}>Compare</span></th>
               <th scope="col">Node</th>
-              <th scope="col" className={classes.num}>Spread, last 7 days</th>
+              <th scope="col" className={classes.num}>Spread, last week</th>
               <th scope="col" className={classes.num}>5 weeks</th>
               <th scope="col" className={classes.num}>Month to date</th>
               <th scope="col" className={classes.num}>30-day rank</th>
@@ -203,7 +203,7 @@ function NodesSection({ rows, loading, digest, picked, setPicked, compare }: {
           </tbody>
         </table>
       </div>
-      <p className={classes.footnote}>Spread change compares the last 7 days with the average of the last 28. Month to date is revenue so far this month against the same days last year, per kW of battery. Rank is the share of nodes this one beat over the last 30 days; a change is in points on that scale.</p>
+      <p className={classes.footnote}>Spread change compares the week with the average of the 4 weeks before it. Month to date is revenue so far this month against the same days last year, per kW of battery. Rank is the share of resource nodes this one beat over the last 30 days (hubs and load zones are not ranked); a change is in points on that scale.</p>
     </section>
   );
 }
