@@ -89,6 +89,10 @@
    "source": "GKS = Great Kiskadee Storage; Hidalgo County in both; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
    "unit": "Great Kiskadee Storage"
   },
+  "HI_LONEB_ESR1": {
+   "source": "ERCOT CDR report (Dec 2025, Unit Details) names the battery at substation HI_LONEB 'HIGH LONESOME BESS', 51.1 MW, Crockett County; ERCOT GIS entity High Lonesome Storage, LLC. EIA-860M lists 'High Lonesome Wind Power, LLC Hybrid', 51 MW, Upton County. The High Lonesome wind farm spans Upton and Crockett counties; name and MW agree.",
+   "unit": "High Lonesome Wind Power, LLC Hybrid"
+  },
   "HMNG_ESS_ESR1": {
    "source": "HMNG = Hummingbird; 100 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
    "unit": "TX10 Hummingbird Storage"
@@ -108,6 +112,10 @@
   "NOBLESLR_ESR2": {
    "source": "NOBLESLR = Noble Solar; 2 x 62.5 MW = 125 MW. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",
    "unit": "Noble Solar"
+  },
+  "NWF_ESR1": {
+   "source": "ERCOT CDR report (Dec 2025, Unit Details) names the battery at substation NWF 'NOTREES BATTERY FACILITY', 36 MW, Winkler County; EIA-860M lists 'Notrees Windpower Hybrid', 36 MW, Ector County. The Notrees wind farm spans Winkler and Ector counties, so the county difference is the site boundary; name and MW agree.",
+   "unit": "Notrees Windpower Hybrid"
   },
   "PAD2_ESS_ESR2": {
    "source": "PAD2 = Padua 2; 150 MW both. Evidence is the name abbreviation, county and MW in the public disclosure and EIA-860M; no ERCOT list links the two.",

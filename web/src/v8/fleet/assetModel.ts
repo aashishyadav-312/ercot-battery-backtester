@@ -252,3 +252,11 @@ export function stripDates(first: string, last: string): string[] {
   for (let d = first, n = 0; d <= last && n < 400; d = shiftDate(d, 1), n++) out.push(d);
   return out;
 }
+
+/** The line under a battery's name that says where its name and owner come from, or null when an EIA-860M unit names it. */
+export function identityNote(a: Pick<AssetFile, 'matched' | 'identity' | 'confidence'>): string | null {
+  const likely = a.confidence === 'medium' ? 'Likely match (the ERCOT code abbreviates the queue project name)' : null;
+  if (a.matched) return likely;
+  if (a.identity === 'ercot') return `${likely ?? 'Named from ERCOT records'}; no EIA-860M unit, so size is from telemetry`;
+  return 'Owner and size not matched to a public inventory';
+}

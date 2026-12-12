@@ -91,11 +91,13 @@ def load_assets(map_file: Path = MAP_FILE, locations_file: Path = LOCATIONS_FILE
             mwh = dur * mw
         top = units.sort_values("mw", ascending=False).iloc[0] if matched else g.iloc[0]
         node = str(g["node"].iloc[0])
+        first = lambda col: next((v for v in g[col] if isinstance(v, str) and v), None) if col in g else None  # noqa: E731
+        conf = first("confidence")
         assets.append(
             {
                 "id": node,
-                "name": str(top["unit"]) if matched else node,
-                "owner": top["owner"] if matched and isinstance(top["owner"], str) else None,
+                "name": str(top["unit"]) if matched else (first("name") or node),
+                "owner": top["owner"] if matched and isinstance(top["owner"], str) else first("owner"),
                 "county": next((c for c in g["county"] if isinstance(c, str)), None),
                 "lat": _num(top["lat"]) if matched else _num(next((x for x in g["lat"] if pd.notna(x)), None)),
                 "lon": _num(top["lon"]) if matched else _num(next((x for x in g["lon"] if pd.notna(x)), None)),
@@ -106,6 +108,9 @@ def load_assets(map_file: Path = MAP_FILE, locations_file: Path = LOCATIONS_FILE
                 "duration": dur,
                 "durSource": src,
                 "matched": bool(matched),
+                "identity": "eia" if matched else ("ercot" if first("name") else None),
+                "confidence": conf if (matched or first("name")) else None,
+                "inr": first("inr"),
                 "online": top["online"] if matched and isinstance(top["online"], str) else None,
                 "resources": [str(r) for r in g["resource"]],
             }
@@ -338,7 +343,8 @@ def write_month(out: Path, month: str, assets: list[dict], built: dict, generate
             {
                 "id": i, "name": a["name"], "owner": a["owner"], "county": a["county"], "lat": a["lat"], "lon": a["lon"],
                 "zone": a["zone"], "node": a["node"], "mw": a["mw"], "mwh": a["mwh"], "duration": a["duration"],
-                "durSource": a["durSource"], "matched": a["matched"], "online": a["online"],
+                "durSource": a["durSource"], "matched": a["matched"], "identity": a.get("identity"), "confidence": a.get("confidence"),
+                "inr": a.get("inr"), "online": a["online"],
                 **v["rec"],
                 "rank": ranks.get(i), "rankPrev": prev_rank.get(i) if i in ranks else None,
             }
@@ -366,7 +372,8 @@ def write_month(out: Path, month: str, assets: list[dict], built: dict, generate
             {
                 "id": i, "name": a["name"], "owner": a["owner"], "county": a["county"], "lat": a["lat"], "lon": a["lon"],
                 "zone": a["zone"], "node": a["node"], "mw": a["mw"], "mwh": a["mwh"], "duration": a["duration"],
-                "durSource": a["durSource"], "matched": a["matched"], "online": a["online"],
+                "durSource": a["durSource"], "matched": a["matched"], "identity": a.get("identity"), "confidence": a.get("confidence"),
+                "inr": a.get("inr"), "online": a["online"],
                 "generated": generated, "source": SOURCE, "asOf": asof,
                 "months": months, "daily": dict(sorted(daily.items())),
             },

@@ -44,6 +44,10 @@ export interface AssetFile {
   duration?: number | null;
   durSource?: string | null;
   matched: boolean;
+  /** As in the month file: eia, ercot (ERCOT records only) or null; confidence high or medium; INR from the queue report. */
+  identity?: 'eia' | 'ercot' | null;
+  confidence?: 'high' | 'medium' | null;
+  inr?: string | null;
   /** `YYYY-MM` the battery came online, when known. */
   online: string | null;
   months: AssetMonth[];
@@ -116,6 +120,9 @@ export function parseAsset(raw: unknown): AssetFile | null {
     mwh: numOrNull(raw.mwh),
     duration: numOrNull(raw.duration), durSource: strOrNull(raw.durSource),
     matched: raw.matched === true,
+    identity: raw.identity === 'eia' || raw.identity === 'ercot' ? raw.identity : raw.matched === true ? 'eia' : null,
+    confidence: raw.confidence === 'high' || raw.confidence === 'medium' ? raw.confidence : null,
+    inr: strOrNull(raw.inr),
     online: strOrNull(raw.online),
     months, daily,
   };

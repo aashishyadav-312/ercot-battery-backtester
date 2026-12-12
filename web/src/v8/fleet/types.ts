@@ -42,6 +42,10 @@ export interface FleetAsset {
   rank: number | null;
   rankPrev: number | null;
   matched: boolean;
+  /** Where the name comes from: an EIA-860M unit, ERCOT's own records only (CDR unit list, queue report), or nowhere (ERCOT code). */
+  identity: 'eia' | 'ercot' | null;
+  /** How sure the name is: high (ERCOT substation link or EIA name rules), medium (queue name abbreviation only). */
+  confidence: 'high' | 'medium' | null;
   /** Days of the month with disclosure data, and days in the month, when the file says. */
   days: number | null;
   daysInMonth: number | null;
@@ -98,6 +102,8 @@ function parseAsset(raw: unknown): FleetAsset | null {
     rank,
     rankPrev: numOr(raw.rankPrev),
     matched: raw.matched === true,
+    identity: raw.identity === 'eia' || raw.identity === 'ercot' ? raw.identity : raw.matched === true ? 'eia' : null,
+    confidence: raw.confidence === 'high' || raw.confidence === 'medium' ? raw.confidence : null,
     days: numOr(raw.days),
     daysInMonth: numOr(raw.daysInMonth),
   };

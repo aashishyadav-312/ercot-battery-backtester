@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAsset, parseIndex, parseOutput } from './assetData';
 import { INDEX, makeAsset, makeOutput } from './assetFixture';
 import {
-  alignActual, assetDayHash, assetDuration, bestActualDays, calendarMonths, cellLevel, coverageSummary, dayCompare, dayTotal, headline, monthRows, movedText,
+  alignActual, assetDayHash, assetDuration, bestActualDays, calendarMonths, cellLevel, coverageSummary, dayCompare, dayTotal, headline, identityNote, monthRows, movedText,
   neighborReplay, noActualReason, replayDates, sentence, windowRange,
 } from './assetModel';
 
@@ -143,5 +143,18 @@ describe('actual output on the replay', () => {
     expect(dayCompare(asset.daily['2026-07-03'], 6000)).toEqual({ actual: 3000, actualAs: 100, share: 0.5, mwhOut: 150, mwhIn: 175 });
     expect(dayCompare(undefined, 6000).actual).toBeNull();
     expect(dayCompare(asset.daily['2026-07-03'], 0).share).toBeNull();
+  });
+});
+
+describe('identityNote', () => {
+  it('says where a name comes from', () => {
+    expect(identityNote({ matched: true, identity: 'eia', confidence: 'high' })).toBeNull();
+    expect(identityNote({ matched: true, identity: 'eia', confidence: 'medium' })).toMatch(/^Likely match/);
+    expect(identityNote({ matched: false, identity: 'ercot', confidence: 'high' })).toBe('Named from ERCOT records; no EIA-860M unit, so size is from telemetry');
+    expect(identityNote({ matched: false, identity: null, confidence: null })).toBe('Owner and size not matched to a public inventory');
+  });
+  it('reads identity from the file and falls back on matched for older files', () => {
+    expect(parseAsset({ ...makeAsset(), identity: 'ercot', confidence: 'medium', matched: false })!.identity).toBe('ercot');
+    expect(parseAsset({ ...makeAsset(), matched: true })!.identity).toBe('eia');
   });
 });
