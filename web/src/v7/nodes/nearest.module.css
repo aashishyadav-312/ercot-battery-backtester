@@ -1,0 +1,7 @@
+/* "Nearest node to <place>": one quiet line above the report. Tokens only. */
+.note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 16px; padding: 10px 16px; min-height: var(--tap);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-pill); font-size: 14px; color: var(--muted);
+}
+.note strong { color: var(--text); font-weight: 600; }
+.note a { color: var(--text); font-weight: 600; text-underline-offset: 3px; }

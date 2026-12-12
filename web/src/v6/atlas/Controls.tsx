@@ -53,7 +53,7 @@ export function MetricMenu({ metrics, value, onChange }: { metrics: MetricDef[];
 
 /**
  * Month play: a slider from "Full year" (0) to December (12) and a play button. Dots take their size and colour from that month's
- * revenue. Only Revenue and the day-ahead plan have months in the node file; for the other metrics the slider is off and says so.
+ * revenue. Only Revenue has months in the node file; for the other metrics the slider is off and says so.
  * With reduced motion there is no play button, only the slider.
  */
 export function MonthPlay({ metric, month, onChange }: { metric: AtlasMetric; month: number | null; onChange: (m: number | null) => void }) {
@@ -92,7 +92,7 @@ export function MonthPlay({ metric, month, onChange }: { metric: AtlasMetric; mo
         onChange={(e) => { setPlaying(false); const n = Number(e.currentTarget.value); onChange(n === 0 ? null : n - 1); }}
       />
       <output className={classes.monthName}>{!has ? 'Full year' : month == null ? 'Full year' : MONTHS[month]}</output>
-      {!has && <p className={classes.hint}>Months are in the file for Revenue and the {TERMS.dayAheadPlan.label.toLowerCase()} only.</p>}
+      {!has && <p className={classes.hint}>Months are in the file for Revenue only.</p>}
     </div>
   );
 }
@@ -108,6 +108,10 @@ export function LayerSwitches({ layers, onChange, ready }: { layers: LayerState;
       <label className={classes.check}>
         <input type="checkbox" role="switch" checked={layers.planned} disabled={!ready} onChange={(e) => onChange({ ...layers, planned: e.currentTarget.checked })} />
         Planned batteries
+      </label>
+      <label className={classes.check}>
+        <input type="checkbox" role="switch" checked={layers.queue} disabled={!ready} onChange={(e) => onChange({ ...layers, queue: e.currentTarget.checked })} />
+        ERCOT queue
       </label>
     </fieldset>
   );

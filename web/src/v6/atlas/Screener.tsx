@@ -1,68 +1,79 @@
-// The screener: every node in the all-node file as a sortable, filterable table. v6 adds County, Nearest city and the storage
-// within 25 km (operating and planned MW, from `nearbyBatteries`), and a filter box. The CSV has the same columns.
+// The screener: every node in the all-node file as a sortable, filterable table. V7: each row opens the node report, and the table
+// carries what a developer screens on: premium over the hub, the P50 and P90 plan range, rank, years in the top quarter, and the
+// batteries within 50 miles. The CSV has the same columns.
 import { useMemo, useState } from 'react';
-import { Info } from '../../components/Info';
-import { TERMS } from '../../copy/terms';
-import { downloadCsv, num, pct, usd } from '../../data/format';
-import { placed, ratioOf, zoneShort } from '../../data/atlas';
+import { downloadCsv, num, usd } from '../../data/format';
+import { placed, zoneShort } from '../../data/atlas';
 import type { NodeRec, NodesFile } from '../../data/types';
-import { STORAGE_KM, matchesFilter, type Extra } from './screener';
+import type { NodeSummary, RangeValues } from '../../v7/nodes/summary';
+import { reportHash } from '../../v7/nodes/links';
+import { topLabel, topPercent } from '../../v7/nodes/rank';
+import { fmtSigned } from './metrics';
+import { STORAGE_MILES, comingMw, matchesFilter, type Extra } from './screener';
 import classes from '../../pages/Atlas.module.css';
 import mine from './Atlas6.module.css';
 
-const fmtRatio = (r: number | null) => (r == null ? '–' : `${r.toFixed(2)}x`);
-
-export type Key =
-  | 'rank' | 'code' | 'lz' | 'county' | 'city' | 'rev' | 'vs_hub' | 'da_rev' | 'capture' | 'top10' | 'cycles' | 'spread' | 'corr_hub' | 'op' | 'pl';
-export const COLS: { key: Key; label: string; term?: string; num?: boolean }[] = [
+export type Key = 'rank' | 'code' | 'hub' | 'county' | 'rev' | 'premium' | 'p50' | 'p90' | 'pct' | 'years' | 'op' | 'coming';
+export const COLS: { key: Key; label: string; num?: boolean; title?: string }[] = [
   { key: 'rank', label: '#', num: true },
   { key: 'code', label: 'Node' },
-  { key: 'lz', label: 'Load zone' },
+  { key: 'hub', label: 'Hub' },
   { key: 'county', label: 'County' },
-  { key: 'city', label: 'Nearest city' },
-  { key: 'rev', label: TERMS.revenueUnit.label, term: 'usd_per_kw_yr', num: true },
-  { key: 'vs_hub', label: 'vs hub', num: true },
-  { key: 'da_rev', label: TERMS.dayAheadPlan.label, term: 'da', num: true },
-  { key: 'capture', label: TERMS.captureRate.label, term: 'capture_rate', num: true },
-  { key: 'top10', label: TERMS.top10DayShare.label, term: 'top10_day_share', num: true },
-  { key: 'cycles', label: 'Cycles', term: 'cycles', num: true },
-  { key: 'spread', label: 'Spread', term: 'spread_captured', num: true },
-  { key: 'corr_hub', label: 'Corr. hub', term: 'corr_hub', num: true },
-  { key: 'op', label: `Operating MW within ${STORAGE_KM} km`, num: true },
-  { key: 'pl', label: `Planned MW within ${STORAGE_KM} km`, num: true },
+  { key: 'rev', label: '$/kW-yr', num: true, title: 'Perfect-foresight revenue per kW per year' },
+  { key: 'premium', label: 'Premium, 12 mo', num: true, title: 'Mean monthly premium over its hub, $/kW-month, last 12 complete months' },
+  { key: 'p50', label: 'P50', num: true, title: 'Day-ahead plan, median of resampled years, $/kW-yr' },
+  { key: 'p90', label: 'P90', num: true, title: 'Day-ahead plan, downside case: 9 in 10 resampled years earned at least this, $/kW-yr' },
+  { key: 'pct', label: 'Rank', num: true, title: 'Share of nodes this node earned more than, this year' },
+  { key: 'years', label: 'Years in top 25%', num: true },
+  { key: 'op', label: `MW within ${STORAGE_MILES} mi, operating`, num: true },
+  { key: 'coming', label: `MW within ${STORAGE_MILES} mi, planned and queued`, num: true },
 ];
 const PAGE = 25;
-const TEXT: Key[] = ['code', 'lz', 'county', 'city', 'rank'];
+const TEXT: Key[] = ['code', 'hub', 'county'];
 
 export const CSV_HEADERS = [
-  'rank', 'node', 'load_zone', 'county', 'nearest_city', 'hub', 'usd_per_kw_yr', 'vs_hub', 'da_scheduled_usd_per_kw_yr', 'capture_rate', 'top10_share', 'cycles', 'spread_usd_mwh',
-  'corr_hub', `operating_mw_within_${STORAGE_KM}_km`, `planned_mw_within_${STORAGE_KM}_km`, 'lat', 'lon', 'position_precision',
+  'rank', 'node', 'load_zone', 'hub', 'county', 'nearest_city', 'usd_per_kw_yr', 'premium_usd_per_kw_month', 'premium_months', 'p90_plan_usd_per_kw_yr', 'p50_plan_usd_per_kw_yr',
+  'p10_plan_usd_per_kw_yr', 'percentile', 'top_percent', 'years_in_top_25', 'years_on_file', `operating_mw_within_${STORAGE_MILES}_mi`,
+  `planned_mw_within_${STORAGE_MILES}_mi`, `queue_mw_within_${STORAGE_MILES}_mi`, `planned_and_queue_mw_with_signed_agreement`, 'lat', 'lon', 'position_precision',
 ];
 
-/** One CSV row, in CSV_HEADERS order. */
-export const csvRow = (r: NodeRec, e: Extra, hubs: Map<string, number>): (string | number | null)[] => [
-  r.rank, r.code, r.lz, e.county, e.city, r.hub, r.rev, ratioOf(r, hubs)?.toFixed(3) ?? null, r.da_rev, r.capture, r.top10, r.cycles, r.spread, r.corr_hub,
-  e.operatingMw, e.plannedMw, r.lat, r.lon, r.prec,
-];
+export interface Computed { summary: ReadonlyMap<string, NodeSummary> | null; ranges: ReadonlyMap<string, RangeValues | null> | null }
 
-export function Screener({ file, hubs, zone, minRev, extras, selected, onSelect }: {
-  file: NodesFile; hubs: Map<string, number>; zone: string | null; minRev: number; extras: Map<string, Extra>; selected: string | null; onSelect: (code: string) => void;
+/** One CSV row, in CSV_HEADERS order. Numbers are the same ones the table shows, unrounded. */
+export const csvRow = (r: NodeRec, e: Extra, c: Computed): (string | number | null)[] => {
+  const s = c.summary?.get(r.code);
+  const g = c.ranges?.get(r.code);
+  return [
+    r.rank, r.code, r.lz, r.hub, e.county, e.city, r.rev, s?.premium?.toFixed(3) ?? null, s ? s.premiumMonths : null, g?.p90 ?? null, g?.p50 ?? null,
+    g?.p10 ?? null, s ? s.percentile : null, s ? topPercent(s.percentile) : null, s ? s.topYears : null, s ? s.yearsOn : null, e.operatingMw, e.plannedMw, e.queueMw, e.signedMw,
+    r.lat, r.lon, r.prec,
+  ];
+};
+
+export function Screener({ file, zone, minRev, extras, computed, selected, onSelect }: {
+  file: NodesFile; zone: string | null; minRev: number; extras: Map<string, Extra>; computed: Computed; selected: string | null; onSelect: (code: string) => void;
 }) {
   const [sort, setSort] = useState<{ key: Key; desc: boolean }>({ key: 'rev', desc: true });
   const [unplacedOnly, setUnplacedOnly] = useState(false);
   const [text, setText] = useState('');
   const [n, setN] = useState(PAGE);
-  const none: Extra = { county: null, city: null, operatingMw: null, plannedMw: null };
+  const none: Extra = { county: null, city: null, operatingMw: null, plannedMw: null, queueMw: null, signedMw: null };
   const ex = (r: NodeRec) => extras.get(r.code) ?? none;
+  const { summary, ranges } = computed;
+  const durH = file.meta.duration_h;
 
   const rows = useMemo(() => {
     const val = (r: NodeRec): number | string | null => {
       switch (sort.key) {
-        case 'vs_hub': return ratioOf(r, hubs);
         case 'county': return ex(r).county;
-        case 'city': return ex(r).city;
+        case 'hub': return r.hub;
+        case 'premium': return summary?.get(r.code)?.premium ?? null;
+        case 'p50': return ranges?.get(r.code)?.p50 ?? null;
+        case 'p90': return ranges?.get(r.code)?.p90 ?? null;
+        case 'pct': return summary?.get(r.code)?.percentile ?? null;
+        case 'years': return summary?.get(r.code)?.topYears ?? null;
         case 'op': return ex(r).operatingMw;
-        case 'pl': return ex(r).plannedMw;
+        case 'coming': return comingMw(ex(r));
         default: return r[sort.key];
       }
     };
@@ -76,11 +87,13 @@ export function Screener({ file, hubs, zone, minRev, extras, selected, onSelect 
         return sort.desc ? -c : c;
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, hubs, sort, zone, minRev, unplacedOnly, text, extras]);
+  }, [file, sort, zone, minRev, unplacedOnly, text, extras, summary, ranges]);
 
   const click = (key: Key) => setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: !TEXT.includes(key) }));
-  const csv = () => downloadCsv(`ercot_nodes_${file.meta.year}_${file.meta.duration_h}h.csv`, CSV_HEADERS, rows.map((r) => csvRow(r, ex(r), hubs)));
+  const csv = () => downloadCsv(`ercot_nodes_${file.meta.year}_${file.meta.duration_h}h.csv`, CSV_HEADERS, rows.map((r) => csvRow(r, ex(r), computed)));
   const mw = (v: number | null) => (v == null ? '–' : num(v));
+  const dash = (v: number | null | undefined, f: (x: number) => string) => (v == null ? '–' : f(v));
+  const open = (code: string) => { window.location.hash = reportHash(code, { durationH: durH }); };
 
   return (
     <section className={classes.section} aria-labelledby="table-title">
@@ -88,8 +101,8 @@ export function Screener({ file, hubs, zone, minRev, extras, selected, onSelect 
         <div>
           <h2 id="table-title" className={classes.h3}>Every node</h2>
           <p className={classes.sub}>
-            All {file.meta.n_nodes} resource nodes{zone ? ` in the ${zoneShort(zone)} load zone (set by the zone filter above)` : ''}, placed or not.
-            Sort by any column, type in the filter box to narrow the list, and select a node to show it on the map.
+            All {file.meta.n_nodes} resource nodes{zone ? ` in the ${zoneShort(zone)} load zone (set by the zone filter above)` : ''}, placed or not. Click a row to open the node report.
+            Sort by any column and use the filter box to narrow the list.
           </p>
         </div>
         <div className={classes.tableTools}>
@@ -104,17 +117,16 @@ export function Screener({ file, hubs, zone, minRev, extras, selected, onSelect 
           <button type="button" className={classes.ghost} onClick={csv}>Download CSV</button>
         </div>
       </div>
-      <div className={classes.tableBox} tabIndex={0} role="region" aria-label="All located nodes table, scrolls sideways when it does not fit">
+      <div className={classes.tableBox} tabIndex={0} role="region" aria-label="All nodes table, scrolls sideways when it does not fit">
         <table className={`${classes.table} ${classes.wide}`} data-testid="node-table">
           <thead>
             <tr>
               {COLS.map((c) => (
-                <th key={c.key} scope="col" className={c.num ? classes.num : undefined} aria-sort={sort.key === c.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
+                <th key={c.key} scope="col" className={c.num ? classes.num : undefined} title={c.title} aria-sort={sort.key === c.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
                   <span className={classes.thInner}>
                     <button type="button" className={classes.sortBtn} onClick={() => click(c.key)}>
                       {c.label}{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
                     </button>
-                    {c.term && <Info terms={c.term} size={12} />}
                   </span>
                 </th>
               ))}
@@ -123,28 +135,30 @@ export function Screener({ file, hubs, zone, minRev, extras, selected, onSelect 
           <tbody>
             {rows.slice(0, n).map((r) => {
               const e = ex(r);
+              const s = summary?.get(r.code);
+              const g = ranges?.get(r.code);
+              const coming = comingMw(e);
               return (
-                <tr key={r.code} data-on={r.code === selected || undefined}>
+                <tr key={r.code} data-on={r.code === selected || undefined} className={mine.openRow} onClick={(ev) => { if (!(ev.target as HTMLElement).closest('a,button')) open(r.code); }}>
                   <td className={classes.num}>{r.rank}</td>
                   <th scope="row">
-                    <button type="button" className={classes.rowBtn} aria-pressed={r.code === selected} onClick={() => onSelect(r.code)}>
+                    <a className={mine.rowLink} href={reportHash(r.code, { durationH: durH })} data-testid="row-report">
                       <span className={classes.mono}>{r.code}</span>
-                      {!placed(r) ? <span className={classes.topSub}>not on map</span> : r.prec === 'county' && <span className={classes.topSub}>county-level ({r.county})</span>}
+                    </a>
+                    <button type="button" className={mine.mapBtn} aria-pressed={r.code === selected} onClick={() => onSelect(r.code)} aria-label={`Show ${r.code} on the map`}>
+                      {!placed(r) ? 'not on map' : r.prec === 'county' ? `map · county-level (${r.county})` : 'map'}
                     </button>
                   </th>
-                  <td>{r.lz ?? '–'}</td>
+                  <td>{r.hub ?? '–'}</td>
                   <td>{e.county ?? '–'}</td>
-                  <td>{e.city ?? '–'}</td>
                   <td className={classes.num}>{usd(r.rev, 1)}</td>
-                  <td className={classes.num}>{fmtRatio(ratioOf(r, hubs))}</td>
-                  <td className={classes.num}>{usd(r.da_rev, 1)}</td>
-                  <td className={classes.num}>{pct(r.capture)}</td>
-                  <td className={classes.num}>{pct(r.top10)}</td>
-                  <td className={classes.num}>{num(r.cycles)}</td>
-                  <td className={classes.num}>{usd(r.spread, 0)}</td>
-                  <td className={classes.num}>{r.corr_hub == null ? '–' : num(r.corr_hub, 2)}</td>
+                  <td className={classes.num} data-tone={s?.premium != null ? (s.premium >= 0 ? 'up' : 'down') : undefined}>{dash(s?.premium, (v) => fmtSigned(v))}</td>
+                  <td className={classes.num}>{dash(g?.p50, (v) => usd(v, 1))}</td>
+                  <td className={classes.num}>{dash(g?.p90, (v) => usd(v, 1))}</td>
+                  <td className={classes.num}>{topLabel(s?.percentile)}</td>
+                  <td className={classes.num}>{s ? `${s.topYears} of ${s.yearsOn}` : '–'}</td>
                   <td className={classes.num}>{mw(e.operatingMw)}</td>
-                  <td className={classes.num}>{mw(e.plannedMw)}</td>
+                  <td className={classes.num}>{mw(coming)}</td>
                 </tr>
               );
             })}
@@ -153,7 +167,9 @@ export function Screener({ file, hubs, zone, minRev, extras, selected, onSelect 
       </div>
       <div className={classes.tableFoot}>
         <p className={classes.small}>
-          Showing {Math.min(n, rows.length)} of {rows.length}. Storage columns count EIA-860M batteries within {STORAGE_KM} km of the node; a dash means the node is not placed or the battery file did not load.
+          Showing {Math.min(n, rows.length)} of {rows.length}. Premium is the mean over the last 12 complete months, {summary ? 'in $/kW-month' : 'still loading'}.
+          P90 (downside) and P50 are for the day-ahead plan, {ranges ? 'from months resampled across the years on file' : 'still being worked out'}.
+          Battery columns count batteries within {STORAGE_MILES} miles (EIA-860M and the ERCOT queue); a dash means the node is not placed or the file did not load.
           Hubs on the same run: {file.hubs.map((h) => `${h.code} ${usd(h.rev, 1)}`).join(' · ')}.
         </p>
         {n < rows.length && (

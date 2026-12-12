@@ -1,12 +1,10 @@
-// The optional files the Atlas draws on. Every one is soft: when it is missing or fails, its part of the page is hidden or shows a dash,
+// The optional files the Nodes map draws on. Every one is soft: when it is missing or fails, its part of the page is hidden or shows a dash,
 // and the rest of the Atlas works.
 import { useEffect, useMemo, useState } from 'react';
-import { loadBatteries } from '../../v5/site/loadBatteries';
+import { loadBatteries, type BatteriesFile } from '../../v7/assets/nearby';
 import { loadNodeIndex, loadPlaces } from '../../v4/geo/load';
 import { listLocations } from '../prices';
-import { loadNodeStats, type NodeStats } from './stats';
 import { NO_CONTEXT, type Context } from './screener';
-import type { BatteriesFile } from '../../v5/nearby';
 
 /** One optional file, loaded once. */
 function useSoft<T>(load: () => Promise<T | null>): T | null {
@@ -33,15 +31,4 @@ export function useGeoContext(batteries: BatteriesFile | null): Context {
   const places = useSoft(loadPlaces);
   const units = batteries?.units ?? null;
   return useMemo(() => (index || places || units ? { index, places, batteries: units } : NO_CONTEXT), [index, places, units]);
-}
-
-/** The stats for one year; null while loading or when the file does not exist. */
-export function useStats(year: number): NodeStats | null {
-  const [state, setState] = useState<{ year: number; stats: NodeStats | null } | null>(null);
-  useEffect(() => {
-    let live = true;
-    loadNodeStats(year).then((stats) => live && setState({ year, stats }));
-    return () => { live = false; };
-  }, [year]);
-  return state?.year === year ? state.stats : null;
 }

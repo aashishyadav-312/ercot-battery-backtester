@@ -26,4 +26,5 @@
 /* Battery layers (v6): hollow squares behind the nodes. Operating is solid, planned is dashed. */
 .battery { fill: transparent; pointer-events: all; stroke: var(--text); stroke-width: 1.2; opacity: 0.8; vector-effect: non-scaling-stroke; }
 .battery[data-status='planned'] { stroke: var(--mint); stroke-dasharray: 3 2; }
+.battery[data-status='queue'] { stroke: var(--amber-text); stroke-dasharray: 1.5 2; }
 .battery:hover { stroke-width: 2; opacity: 1; }
