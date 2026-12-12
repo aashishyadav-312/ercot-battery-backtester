@@ -69,8 +69,8 @@ def _series(df: pd.DataFrame, market: str, year: int) -> pd.DataFrame:
     return _fill_gaps(out, market, year)
 
 
-def day_spreads(rt: pd.DataFrame) -> np.ndarray:
-    """Per local day: mean of the 8 highest 15-minute prices minus mean of the 8 lowest.
+def day_spreads_dated(rt: pd.DataFrame) -> tuple[list[str], np.ndarray]:
+    """Per local day (ISO dates, values): mean of the 8 highest 15-minute prices minus mean of the 8 lowest.
 
     Only days present in full in the grid and missing at most MAX_GAP_INTERVALS prices count, the same rule the
     daily model uses (a short day at the end of a year-to-date file is left out).
@@ -79,7 +79,7 @@ def day_spreads(rt: pd.DataFrame) -> np.ndarray:
     day = rt["interval_start_local"].dt.strftime("%Y-%m-%d").to_numpy()
     starts = np.flatnonzero(np.r_[True, day[1:] != day[:-1]])
     bounds = np.r_[starts, len(day)]
-    out = []
+    dates, out = [], []
     for a, b in zip(bounds[:-1], bounds[1:]):
         n = b - a
         v = price[a:b]
@@ -87,8 +87,14 @@ def day_spreads(rt: pd.DataFrame) -> np.ndarray:
         if n < 92 or n - len(v) > MAX_GAP_INTERVALS or len(v) < 16:
             continue
         s = np.sort(v)
+        dates.append(str(day[a]))
         out.append(s[-8:].mean() - s[:8].mean())
-    return np.asarray(out)
+    return dates, np.asarray(out)
+
+
+def day_spreads(rt: pd.DataFrame) -> np.ndarray:
+    """The values of day_spreads_dated (the 2 h spread rule used by the stats files)."""
+    return day_spreads_dated(rt)[1]
 
 
 def stats_of(rt: pd.DataFrame) -> dict:

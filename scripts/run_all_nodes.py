@@ -30,6 +30,12 @@ per month) on every row, and no run times, so the same inputs write the same byt
 CLI:
     python -m scripts.run_all_nodes --year 2025 --hours 2 --rte 0.85 --deg-cost 10
     python -m scripts.run_all_nodes --year 2025 --hours 2 --prices-dir .data-live/prices/nodes --out .data-live/runs
+
+Day range (V9): with --prices-dir and --from / --to (ISO dates, Central time, both days included; the range may cross a
+year) only those days are solved, perfect foresight, and a small file `range_<from>_<to>_<h>h.json` is written with, per
+location, the revenue in $/kW and the 2 h price spread of every day that solved. The weekly digest (scripts/build_digest.py)
+uses it for the month to date, the last 30 days and the same days a year earlier:
+    python -m scripts.run_all_nodes --prices-dir .data-live/prices/nodes --from 2026-12-01 --to 2026-12-06 --out /tmp/range
 """
 
 from __future__ import annotations
@@ -52,6 +58,7 @@ from data.price_files import read as read_price_file
 from model.forecast import run_da_schedule, summarize_da
 from model.metrics import summarize
 from model.run_year import RESULTS_DIR, SOC0_FRAC, result_path, run_year
+from scripts.export_node_prices import day_spreads_dated
 from scripts.rank_nodes import HUBS, ZONE_HUB
 
 log = logging.getLogger(__name__)
@@ -311,6 +318,91 @@ def run_from_price_files(args) -> None:
              time.monotonic() - t0, meta["excluded_counts"])
 
 
+# ---------------------------------------------------------------- day ranges (V9)
+
+def solve_days(job: tuple) -> dict:
+    """One location, the days from `start` to `end` (ISO, Central, inclusive): {"code", "days": {date: [$/kW, spread $/MWh | None]}}.
+
+    Revenue is the perfect-foresight daily LP net of the degradation cost (the same number as `monthly` in the year files, per kW);
+    a day that does not solve (more than MAX_GAP_INTERVALS missing prices) is left out. The spread is the 2 h rule of the price
+    stats (mean of the 8 highest minus the 8 lowest 15-minute prices); the two lists of days can differ at the edges only.
+    """
+    code, paths, start, end, hours, rte, deg = job
+    logging.getLogger("model").setLevel(logging.ERROR)
+    logging.getLogger("data").setLevel(logging.ERROR)
+    frames = [_price_file(p)[0] for p in paths]
+    rt = frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
+    local = rt["interval_start_local"].dt.tz_localize(None).dt.normalize()
+    rt = rt[(local >= pd.Timestamp(start)) & (local <= pd.Timestamp(end))]
+    if rt.empty:
+        return {"code": code, "days": {}}
+    spread_dates, spreads = day_spreads_dated(rt)
+    spread = dict(zip(spread_dates, spreads))
+    try:
+        daily = run_year(code, pd.Timestamp(start).year, POWER_MW, hours, rte, deg, prices=rt)["daily"]
+    except ValueError:  # no day solved
+        return {"code": code, "days": {}}
+    days = {}
+    for d, rev in zip(daily["date"], daily["revenue"]):
+        sp = spread.get(d)
+        days[d] = [round(float(rev) / (POWER_MW * 1000), 4), None if sp is None else round(float(sp), 2)]
+    return {"code": code, "days": days}
+
+
+def solve_range(root: Path, start: str, end: str, hours: float = 2.0, rte: float = 0.85, deg: float = 10.0, workers: int = 4,
+                cache_dir: Path | None = None) -> dict:
+    """Every location of the price index's newest year the range touches, solved for the days of the range.
+
+    Returns {"from", "to", "hours", "kinds": {code: node|hub|zone}, "locations": {code: {date: [$/kW, spread]}}}. A location that
+    has no price file for part of the range (a node that did not exist yet) simply has fewer days. `cache_dir` keeps each
+    location's answer so a run that is stopped continues; delete it whenever the prices change.
+    """
+    index = json.loads((root / "index.json").read_text())
+    years = list(range(pd.Timestamp(start).year, pd.Timestamp(end).year + 1))
+    entries = {y: index["years"].get(str(y)) for y in years}
+    if entries[years[-1]] is None:
+        raise SystemExit(f"{root}: no prices for {years[-1]}")
+    kinds = {r["code"]: r["kind"] for y in years if entries[y] for r in entries[y]["locations"]}
+    have = {y: {r["code"] for r in entries[y]["locations"]} for y in years if entries[y]}
+    cache = None
+    if cache_dir:
+        cache = Path(cache_dir) / f"range_{start}_{end}_{hours:g}h"
+        cache.mkdir(parents=True, exist_ok=True)
+    jobs, rows = [], {}
+    for code in sorted(kinds):
+        paths = [str(root / str(y) / f"{code}.ebp") for y in years if y in have and code in have[y]]
+        if cache and (cache / f"{code}.json").exists():
+            rows[code] = json.loads((cache / f"{code}.json").read_text())
+        else:
+            jobs.append((code, paths, start, end, hours, rte, deg))
+    if rows:
+        log.info("%d locations from the cache, %d to solve", len(rows), len(jobs))
+    t0 = time.monotonic()
+    with ProcessPoolExecutor(workers) as pool:
+        for i, res in enumerate(pool.map(solve_days, jobs, chunksize=4), 1):
+            rows[res["code"]] = res
+            if cache:
+                (cache / f"{res['code']}.json").write_text(json.dumps(res))
+            if i % 100 == 0:
+                log.info("%d / %d done (%.0fs)", i, len(jobs), time.monotonic() - t0)
+    return {"from": start, "to": end, "hours": hours, "kinds": {c: kinds[c] for c in sorted(kinds)},
+            "locations": {c: rows[c]["days"] for c in sorted(rows)}}
+
+
+def run_range_from_price_files(args) -> None:
+    """--from / --to with --prices-dir: write the range file described in the module docstring."""
+    t0 = time.monotonic()
+    doc = solve_range(Path(args.prices_dir), args.date_from, args.date_to, args.hours, args.rte, args.deg_cost, args.workers,
+                      Path(args.cache_dir) if args.cache_dir else None)
+    out = Path(args.out or "runs")
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"range_{args.date_from}_{args.date_to}_{args.hours:g}h.json"
+    path.write_text(json.dumps(doc, separators=(",", ":")))
+    n_days = sum(len(v) for v in doc["locations"].values())
+    log.info("Wrote %s: %d locations, %d location-days, %.0f KB in %.0fs on %d workers", path, len(doc["locations"]), n_days,
+             path.stat().st_size / 1024, time.monotonic() - t0, args.workers)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--year", type=int, default=2025)
@@ -324,8 +416,15 @@ def main() -> None:
     ap.add_argument("--out", help="folder for the output file (default results/; with --prices-dir default ./runs)")
     ap.add_argument("--cache-dir", help="with --prices-dir: keep each solved location here so an interrupted run continues where it stopped")
     ap.add_argument("--generated", help="value for the file's `generated` (default: the price index's)")
+    ap.add_argument("--from", dest="date_from", help="with --prices-dir and --to: first Central-time day of a day-range run (ISO date)")
+    ap.add_argument("--to", dest="date_to", help="last day of the day-range run (inclusive)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.date_from or args.date_to:
+        if not (args.prices_dir and args.date_from and args.date_to):
+            ap.error("--from and --to go together and need --prices-dir")
+        run_range_from_price_files(args)
+        return
     if args.prices_dir:
         args.out = args.out or "runs"
         run_from_price_files(args)
