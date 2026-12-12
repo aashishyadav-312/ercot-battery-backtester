@@ -3,12 +3,11 @@
 import { pct, usd } from '../../data/format';
 import { TERMS } from '../../copy/terms';
 import { project, type MapDot, type Tier } from '../../data/home';
-import { ratioOf } from '../../data/atlas';
 import type { NodeRec } from '../../data/types';
-import type { NodeStats } from './stats';
+import type { NodeSummary, RangeValues } from '../../v7/nodes/summary';
 
-export type AtlasMetric = 'rev' | 'da' | 'capture' | 'vsHub' | 'top10' | 'mean' | 'vol' | 'neg';
-/** Dot colour family: Revenue and the day-ahead plan are amber, ratios and rates mint, the rest bone. */
+export type AtlasMetric = 'rev' | 'premium' | 'p50' | 'topYears' | 'capture';
+/** Dot colour family: Revenue and the range are amber, premium, ranks and rates mint, the rest bone. */
 export type Tone = 'amber' | 'mint' | 'bone';
 
 export interface MetricDef {
@@ -19,61 +18,72 @@ export interface MetricDef {
   /** Unit in the card and the list. */
   unit: string;
   tone: Tone;
-  /** Needs `stats_<year>.json`. */
-  stats?: boolean;
   /** Field of the node file that holds this metric by month ($/kW), for the month slider. */
   monthly?: 'monthly' | 'monthly_da';
+  /** Needs the summary computed from every year on file (premium, years in the top quarter) or the ranges (a second or two more). */
+  needs?: 'summary' | 'ranges';
+  /** Added in V7 (the menu marks it). */
+  isNew?: boolean;
 }
 
 export const METRIC_DEFS: MetricDef[] = [
   { id: 'rev', label: 'Revenue', long: `Perfect-foresight revenue, ${TERMS.revenueUnit.label}`, unit: TERMS.revenueUnit.label, tone: 'amber', monthly: 'monthly' },
-  { id: 'da', label: TERMS.dayAheadPlan.label, long: `${TERMS.dayAheadPlan.label} revenue, ${TERMS.revenueUnit.label}. ${TERMS.dayAheadPlan.definition}`, unit: TERMS.revenueUnit.label, tone: 'amber', monthly: 'monthly_da' },
+  {
+    id: 'premium', label: 'Premium over hub', needs: 'summary', isNew: true, tone: 'mint', unit: '$/kW-month over its hub, last 12 complete months',
+    long: "How much more the node earned than its own trading hub, per month, over the last 12 complete months. Same prices, same battery, so 0 is the hub's level.",
+  },
+  {
+    id: 'p50', label: 'P50 range (plan)', needs: 'ranges', isNew: true, tone: 'amber', unit: `${TERMS.revenueUnit.label}, median of resampled years`,
+    long: `The middle case of a range built by resampling months from past years, for the ${TERMS.dayAheadPlan.label.toLowerCase()}. P90 (downside) and P10 (upside) are in the table.`,
+  },
+  {
+    id: 'topYears', label: 'Years in top 25%', needs: 'summary', isNew: true, tone: 'mint', unit: 'years in the top 25% of nodes',
+    long: 'In how many of the years on file the node ranked in the top quarter of nodes by perfect-foresight revenue. A node that holds its rank is a safer bet than one that had one good year.',
+  },
   { id: 'capture', label: TERMS.captureRate.label, long: TERMS.captureRate.definition, unit: `of ${TERMS.perfectForesight.label.toLowerCase()} kept by the ${TERMS.dayAheadPlan.label.toLowerCase()}`, tone: 'mint' },
-  { id: 'vsHub', label: 'Versus hub', long: "Node revenue divided by the revenue of its own trading hub in the same run. 1.00x is the hub's level.", unit: 'times its hub', tone: 'mint' },
-  { id: 'top10', label: TERMS.top10DayShare.label, long: TERMS.top10DayShare.definition, unit: 'of revenue from the 10 best days', tone: 'bone' },
-  { id: 'mean', label: 'Mean price', long: 'Average real-time price over the year, $/MWh.', unit: '$/MWh, real-time average', tone: 'bone' },
-  { id: 'vol', label: 'Volatility', long: 'Standard deviation of 15-minute real-time prices, $/MWh.', unit: '$/MWh, standard deviation', tone: 'bone', stats: true },
-  { id: 'neg', label: 'Negative-price share', long: 'Share of 15-minute intervals with a real-time price below $0.', unit: 'of intervals below $0', tone: 'bone', stats: true },
 ];
 
 export const metricDef = (id: AtlasMetric): MetricDef => METRIC_DEFS.find((m) => m.id === id)!;
 
-/** The menu: the two statistics options appear only when the stats file for the year is there. */
-export const availableMetrics = (hasStats: boolean): MetricDef[] => METRIC_DEFS.filter((m) => !m.stats || hasStats);
+/** The menu. Every metric is offered; the ones that need the other years or the ranges show a wait note until those are ready. */
+export const availableMetrics = (): MetricDef[] => METRIC_DEFS;
 
 export interface MetricCtx {
-  hubs: Map<string, number>;
-  stats: NodeStats | null;
+  /** Premium and years in the top quarter, by node (see v7/nodes/summary.ts). Null until every year on file for this duration has loaded. */
+  summary: ReadonlyMap<string, NodeSummary> | null;
+  /** Plan range by node; a node with too little history maps to null. Null until computed. */
+  ranges: ReadonlyMap<string, RangeValues | null> | null;
 }
+export const NO_METRIC_CTX: MetricCtx = { summary: null, ranges: null };
 
-/** A node's value for a metric; null when the file has none for it (the node is then left off the map and the ranking). */
+/** A node's value for a metric; null when it is not known (the node is then left off the map and the ranking). */
 export function valueOf(n: NodeRec, id: AtlasMetric, ctx: MetricCtx): number | null {
   switch (id) {
     case 'rev': return n.rev;
-    case 'da': return n.da_rev;
     case 'capture': return n.capture;
-    case 'vsHub': return ratioOf(n, ctx.hubs);
-    case 'top10': return n.top10;
-    case 'mean': return n.mean_price;
-    case 'vol': return ctx.stats?.get(n.code)?.std ?? null;
-    case 'neg': return ctx.stats?.get(n.code)?.negShare ?? null;
+    case 'premium': return ctx.summary?.get(n.code)?.premium ?? null;
+    case 'topYears': return ctx.summary?.get(n.code)?.topYears ?? null;
+    case 'p50': return ctx.ranges?.get(n.code)?.p50 ?? null;
   }
 }
 
-/** A node's value in one month ($/kW): only Revenue and the day-ahead plan have months in the file. */
+/** A node's value in one month ($/kW): only Revenue has months in the file. */
 export function monthValue(n: NodeRec, id: AtlasMetric, month: number): number | null {
   const f = metricDef(id).monthly;
   return f ? n[f][month] ?? null : null;
 }
 
+/** "+$2.91" or "−$0.40" (a real minus sign, so the sign survives a narrow column). */
+export const fmtSigned = (v: number | null | undefined, digits = 2): string =>
+  v == null || Number.isNaN(v) ? '–' : `${v < 0 ? '−' : '+'}${usd(Math.abs(v), digits)}`;
+
 export function fmtValue(id: AtlasMetric, v: number | null | undefined): string {
   if (v == null || Number.isNaN(v)) return '–';
   switch (id) {
-    case 'rev': case 'da': return usd(v, 1);
-    case 'capture': case 'top10': return pct(v);
-    case 'neg': return pct(v, 1);
-    case 'vsHub': return `${v.toFixed(2)}x`;
-    case 'mean': case 'vol': return usd(v, 1);
+    case 'rev': case 'p50': return usd(v, 1);
+    case 'capture': return pct(v);
+    case 'premium': return fmtSigned(v);
+    case 'topYears': return String(v);
   }
 }
 

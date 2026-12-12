@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../state';
 import { loadLocations, loadNodes, loadTexas } from '../data/loader';
+import { loadAtlasFile, loadAtlasFiles, homeFile } from '../v7/nodes/runFiles';
+import { latestYear } from '../v7/config/latestYear';
+import { TopNodes } from '../v7/home/TopNodes';
 import { pct, usd } from '../data/format';
 import { locName } from '../data/site';
 import {
@@ -12,8 +15,6 @@ import { HomeMap, type Marker } from '../components/home/HomeMap';
 import classes from './Home.module.css';
 import { PER_KW_PER_YEAR, TERMS } from '../copy/terms';
 import { HeroSearch } from '../v6/home/HeroSearch';
-import { ToolCards } from '../v6/home/ToolCards';
-import { HubRanking } from '../v6/home/HubRanking';
 import { BookBand } from '../v6/home/BookBand';
 import { figureLinks } from '../v6/home/model';
 import v6 from '../v6/home/Home6.module.css';
@@ -75,12 +76,21 @@ function markersFor(m: HomeModel, locs: LocationsFile, chips: Chip[]): Marker[] 
   return out;
 }
 
+/** The all-node file of the latest year at 2 hours (the year to date once /data/runs has it), else the built-in one. One file, never the others. */
+async function loadLatestNodes(): Promise<NodesFile> {
+  try {
+    const f = homeFile(await loadAtlasFiles());
+    if (f) return await loadAtlasFile(f);
+  } catch { /* fall through to the file the site always had */ }
+  return loadNodes();
+}
+
 /** What the page needs beyond the results index, which the app already holds. */
 function useHomeData() {
   const [data, setData] = useState<{ nodes: NodesFile; locs: LocationsFile; geo: TexasGeo } | { error: string } | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all([loadNodes(), loadLocations(), loadTexas()])
+    Promise.all([loadLatestNodes(), loadLocations(), loadTexas()])
       .then(([nodes, locs, geo]) => live && setData({ nodes, locs, geo }))
       .catch((e) => live && setData({ error: String(e) }));
     return () => { live = false; };
@@ -129,7 +139,7 @@ export function HomeView({ index, nodes, locs, geo }: {
           <p className={classes.lede} data-testid="hero-sub">
             Chargeline replays real ERCOT prices through a grid battery at every trading hub and {m.nNodes} nodes.
             {cmp && (
-              <> In {m.year}, a battery at the {locName(cmp.top)} out-earned the {locName(cmp.bottom)} by {cmp.pct}%
+              <> {m.year === latestYear() ? `So far in ${m.year}` : `In ${m.year}`}, a battery at the {locName(cmp.top)} out-earned the {locName(cmp.bottom)} by {cmp.pct}%
                 {m.best?.ratio != null ? <>, and the best node earned {m.best.ratio.toFixed(1)}× its hub.</> : <>.</>}
               </>
             )}
@@ -215,7 +225,7 @@ export function HomeView({ index, nodes, locs, geo }: {
               <p className={classes.big} data-testid="key-ratio">{m.best.ratio.toFixed(1)}x</p>
               <p className={classes.keyText}>what the best of {m.nNodes} nodes earned compared with its hub</p>
               <p className={classes.meta}>{m.best.node.code} · one node, a ceiling not an average · all-node run</p>
-              <span className={v6.keyOpen}>Open the node on the Nodes map <span aria-hidden="true">→</span></span>
+              <span className={v6.keyOpen}>Open its report <span aria-hidden="true">→</span></span>
             </a>
           )}
         </div>
@@ -227,18 +237,9 @@ export function HomeView({ index, nodes, locs, geo }: {
         </div>
       </section>
 
-      {/* ------------------------------------------------ pick a tool */}
-      <section className={classes.section} aria-labelledby="tools-title">
-        <p className={classes.eyebrow}>Pick a tool</p>
-        <h2 id="tools-title" className={classes.h3}>Four tools, one battery</h2>
-        <ToolCards m={m} index={index} nodes={nodes} />
-      </section>
-
-      {/* ------------------------------------------------ hub ranking */}
-      <section className={classes.section} aria-labelledby="ranking-title">
-        <p className={classes.eyebrow}>Hubs</p>
-        <h2 id="ranking-title" className={classes.h3}>Which hub earned the most</h2>
-        <HubRanking m={m} index={index} />
+      {/* ------------------------------------------------ top nodes: every row opens a report */}
+      <section className={classes.section} aria-label="Top nodes">
+        <TopNodes fallback={nodes} />
       </section>
 
       {/* ------------------------------------------------ book a call */}

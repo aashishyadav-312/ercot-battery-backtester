@@ -1,17 +1,49 @@
-// Which all-node files the Atlas can show. The list is `data/v4/nodes_index.json` (written by scripts/copy-data.mjs from the
-// files in results/): any year or duration added there later shows up as a pill without a code change.
+// Which all-node files the Nodes map can show. Two sources are joined:
+//  - built in: `data/v4/nodes_index.json` (written by scripts/copy-data.mjs from the files in results/), and
+//  - shared data: `runs/index.json` on /data/ (V7 Step 2), which adds 2022 to 2026 and 1, 2 and 4 hours. A file there wins over a built-in one
+//    for the same year and duration, so a monthly refresh updates the year to date without a new build.
+// Any year or duration added to either list shows up as a pill without a code change.
 import { ALL_NODES_FILE } from '../../data/loader';
 import { yearLabel } from '../../data/format';
 import { parseNodesManifest, type NodeFileKey } from '../../v4/site/stackIndex';
 
-export type AtlasFile = NodeFileKey;
+export interface AtlasFile extends NodeFileKey {
+  /** Read from the shared data (`runs/<file>`), not from the build. */
+  live?: boolean;
+  /** The year is not over: the file holds the days up to `through`. */
+  partial?: boolean;
+  /** Last day with prices (YYYY-MM-DD). */
+  through?: string;
+}
 
-/** The files of the manifest, oldest year first, then shortest duration. When the manifest is missing or empty: the one file the site always had. */
+/** The files of the built-in manifest. When it is missing or empty: the one file the site always had. */
 export function atlasFiles(raw: unknown): AtlasFile[] {
   const list = parseNodesManifest(raw).sort((a, b) => a.year - b.year || a.durationH - b.durationH);
   if (list.length) return list;
   const m = /^nodes_(\d{4})_(\d+(?:\.\d+)?)h\.json$/.exec(ALL_NODES_FILE);
   return m ? [{ year: Number(m[1]), durationH: Number(m[2]), file: ALL_NODES_FILE }] : [];
+}
+
+/** `runs/index.json`: `{ files: [ { year, dur, partial, through, file } ] }`. An odd entry is skipped, so a bad file lists nothing. */
+export function parseRunIndex(raw: unknown): AtlasFile[] {
+  const list = raw && typeof raw === 'object' && Array.isArray((raw as { files?: unknown }).files) ? (raw as { files: unknown[] }).files : [];
+  return list.flatMap((e): AtlasFile[] => {
+    const o = e as { year?: unknown; dur?: unknown; partial?: unknown; through?: unknown; file?: unknown } | null;
+    if (!o || typeof o.year !== 'number' || typeof o.dur !== 'number' || typeof o.file !== 'string' || !/^[\w.-]+\.json$/.test(o.file)) return [];
+    return [{
+      year: o.year, durationH: o.dur, file: o.file, live: true,
+      ...(o.partial === true ? { partial: true } : {}),
+      ...(typeof o.through === 'string' ? { through: o.through } : {}),
+    }];
+  });
+}
+
+/** Both lists, oldest year first, then shortest duration. For one year and duration the shared file wins. */
+export function mergeFiles(builtIn: AtlasFile[], live: AtlasFile[]): AtlasFile[] {
+  const key = (f: AtlasFile) => `${f.year}:${f.durationH}`;
+  const by = new Map(builtIn.map((f) => [key(f), f]));
+  for (const f of live) by.set(key(f), f);
+  return [...by.values()].sort((a, b) => a.year - b.year || a.durationH - b.durationH);
 }
 
 /** Years that have a file for this duration, ascending. */

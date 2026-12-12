@@ -245,6 +245,8 @@ export interface NodesFile {
     quantiles_rev: Record<string, number>;
     runtime_s: { load_prices: number; solve: number; total: number };
     price_source: string; complete_rule: string;
+    /** V7 files on /data/runs: the year is not over, how far it reaches, and which months have every day solved. */
+    partial?: boolean; through?: string; monthsComplete?: boolean[];
   };
   hubs: HubRec[];
   nodes: NodeRec[];

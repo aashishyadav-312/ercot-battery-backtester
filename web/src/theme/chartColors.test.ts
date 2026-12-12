@@ -33,7 +33,7 @@ describe('chart colours come from tokens', () => {
     // Step 11 removed the retired Ancillary, ContextSection and map drawers; the v6 charts that replaced them are listed instead.
     for (const f of [
       'components/Chart.tsx', 'components/cards.tsx', 'components/realism.tsx', 'pages/Economics.tsx',
-      'v6/studio/Sections.tsx', 'v6/compare/CompareSection.tsx', 'v6/whatif/CumulativeBoth.tsx', 'v6/home/MiniCharts.tsx',
+      'v6/studio/Sections.tsx', 'v6/compare/CompareSection.tsx', 'v6/whatif/CumulativeBoth.tsx',
     ]) {
       expect(names).toContain(f);
     }

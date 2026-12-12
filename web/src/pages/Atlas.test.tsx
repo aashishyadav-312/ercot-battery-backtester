@@ -8,6 +8,9 @@ import { AtlasView } from './Atlas';
 import { num, pct, usd } from '../data/format';
 import type { NodeRec, NodesFile, Selection, TexasGeo } from '../data/types';
 import { retiredIn } from '../copy/retired';
+import { summarize, type RangeValues } from '../v7/nodes/summary';
+import { fmtSigned } from '../v6/atlas/metrics';
+import { topLabel } from '../v7/nodes/rank';
 
 vi.mock('../config/features', async (orig) => ({ ...(await orig<typeof import('../config/features')>()), V5: false })); // these tests describe the shell with V5 off
 
@@ -29,12 +32,15 @@ const GEO: TexasGeo = {
   counties: { type: 'FeatureCollection', features: [] },
 };
 const SEL: Selection = { location: 'HB_HOUSTON', duration: 2, year: 2025, deg: 10 };
-const hubRev = (n: NodeRec) => NODES.hubs.find((h) => h.code === n.hub)!.rev;
-const ratio = (n: NodeRec) => n.rev / hubRev(n);
+const N24 = read<NodesFile>('nodes_2024_2h.json');
+// What the page works out from the two years on file, and a stand-in range (the real resampler is tested in v7/range).
+const SUMMARY = summarize([{ year: 2024, file: N24 }, { year: 2025, file: NODES }], 2025);
+const RANGES = new Map<string, RangeValues | null>(NODES.nodes.map((n) => [n.code, { p90: n.da_rev * 0.8, p50: n.da_rev, p10: n.da_rev * 1.2 }]));
+const COMPUTED = { summary: SUMMARY, ranges: RANGES, progress: 1, years: [2024, 2025] };
 const rank1 = NODES.nodes.find((n) => n.rank === 1)!;
 const isPlaced = (n: NodeRec) => n.lat != null && n.lon != null;
 
-const view = (sel = SEL) => render(<MantineProvider><AtlasView nodes={NODES} geo={GEO} sel={sel} /></MantineProvider>);
+const view = (sel = SEL, computed?: typeof COMPUTED) => render(<MantineProvider><AtlasView nodes={NODES} geo={GEO} sel={sel} computed={computed} /></MantineProvider>);
 
 describe('Atlas shows the loaded numbers', () => {
   it('lede counts every node, the placed ones and the rest', () => {
@@ -46,21 +52,45 @@ describe('Atlas shows the loaded numbers', () => {
     expect(t).toContain(`The other ${num(NODES.nodes.length - placed)} are listed`);
   });
 
-  it('opens on the rank-1 node, with its figures and a bulk-hub ratio', () => {
+  it('opens on the rank-1 node, with its figures and "Open report" first', () => {
     view();
     const card = screen.getByTestId('node-card');
     expect(within(card).getByRole('heading', { level: 2 }).textContent).toBe(rank1.code);
     expect(screen.getByTestId('node-value').textContent).toBe(usd(rank1.rev, 1));
-    expect(screen.getByTestId('stat-ratio').textContent).toBe(`${ratio(rank1).toFixed(2)}x`);
-    expect(screen.getByTestId('stat-da').textContent).toBe(usd(rank1.da_rev, 1));
     expect(screen.getByTestId('stat-capture').textContent).toBe(pct(rank1.capture));
-    expect(screen.getByTestId('stat-top10').textContent).toBe(pct(rank1.top10));
-    expect(screen.getByTestId('stat-cycles').textContent).toBe(num(rank1.cycles));
     expect(screen.getByTestId('geo-note').textContent).toMatch(/under review/);
+    // nothing is worked out yet: an ellipsis, never a made-up number
+    expect(screen.getByTestId('stat-premium').textContent).toBe('…');
+    expect(screen.getByTestId('stat-p50').textContent).toBe('…');
+    // the first action is the report, at this battery length
+    const actions = within(screen.getByTestId('node-actions'));
+    expect(actions.getAllByRole('link')[0].textContent).toBe('Open report');
+    expect(screen.getByTestId('act-report').getAttribute('href')).toBe(`#/nodes/report?loc=${rank1.code}&rd=2`);
     // twelve monthly bars, each with its value as text
     const months = within(card).getByRole('list', { name: /by month/ });
     expect(within(months).getAllByRole('listitem')).toHaveLength(12);
     expect(months.textContent).toContain(usd(rank1.monthly[1], 2));
+  });
+
+  it('the node card shows premium, range, rank and years from the data once they are worked out', () => {
+    view(SEL, COMPUTED);
+    const s = SUMMARY.get(rank1.code)!;
+    expect(screen.getByTestId('stat-premium').textContent).toBe(`${fmtSigned(s.premium)}/mo`);
+    expect(screen.getByTestId('stat-p50').textContent).toBe(usd(rank1.da_rev, 1));
+    expect(screen.getByTestId('stat-pct').textContent).toBe(topLabel(s.percentile));
+    expect(screen.getByTestId('stat-years').textContent).toBe(`${s.topYears} of ${s.yearsOn}`);
+    // the same numbers feed the map metrics
+    fireEvent.change(screen.getByRole('combobox', { name: 'Map metric' }), { target: { value: 'premium' } });
+    expect(screen.getByTestId('node-value').textContent).toBe(fmtSigned(s.premium));
+    expect(screen.queryByTestId('atlas-waiting')).toBeNull();
+  });
+
+  it('says what it is waiting for while premium or ranges are not ready', () => {
+    view();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Map metric' }), { target: { value: 'p50' } });
+    expect(screen.getByTestId('atlas-waiting').textContent).toMatch(/Working out the range/);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Map metric' }), { target: { value: 'premium' } });
+    expect(screen.getByTestId('atlas-waiting').textContent).toMatch(/Reading every year/);
   });
 
   it('opens on the node an old #/map?loc= link named', () => {
@@ -91,27 +121,6 @@ describe('Atlas shows the loaded numbers', () => {
     expect(list()[0].getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('distribution headline, classes and percentiles equal the data', () => {
-    view();
-    const r = NODES.nodes.filter((n) => n.hub).map(ratio);
-    const within10 = r.filter((x) => x >= 0.9 && x < 1.1).length / r.length;
-    const tail = r.filter((x) => x >= 2).length;
-    expect(screen.getByTestId('stray-title').textContent).toBe(
-      `${pct(within10)} of nodes earn within 10% of their hub. ${tail} earn 2 to ${Math.max(...r).toFixed(1)} times as much.`,
-    );
-    const items = within(screen.getByTestId('buckets')).getAllByRole('listitem');
-    const edges = [[0, 0.9], [0.9, 1.1], [1.1, 1.5], [1.5, 2], [2, 3], [3, Infinity]];
-    edges.forEach(([lo, hi], i) => {
-      const n = r.filter((x) => x >= lo && x < hi).length;
-      expect(items[i].textContent).toContain(`${n} · ${pct(n / r.length)}`);
-    });
-    const rows = within(screen.getByTestId('percentiles')).getAllByRole('row').slice(1);
-    const sorted = NODES.nodes.map((n) => n.rev).sort((a, b) => a - b);
-    expect(rows.at(-1)!.textContent).toBe(`Max${usd(sorted.at(-1), 1)}${Math.max(...r).toFixed(2)}x`);
-    expect(rows[0].textContent).toContain(usd(NODES.meta.quantiles_rev.p10, 1));
-    expect(rows[2].textContent).toContain(usd(NODES.meta.quantiles_rev.p50, 1));
-  });
-
   it('counts the nodes waiting for a location, and lists them in the table', () => {
     view();
     const unplaced = NODES.nodes.filter((n) => !isPlaced(n));
@@ -124,13 +133,31 @@ describe('Atlas shows the loaded numbers', () => {
     expect(screen.getByText(new RegExp(`Showing ${Math.min(25, unplaced.length)} of ${unplaced.length}\\.`))).toBeTruthy();
   });
 
-  it('sorts the table by a column', () => {
-    view();
-    fireEvent.click(within(screen.getByTestId('node-table')).getByRole('button', { name: /^Capture/ }));
+  it('the table rows open the report, and sort by the new columns', () => {
+    view(SEL, COMPUTED);
+    const table = within(screen.getByTestId('node-table'));
+    fireEvent.click(table.getByRole('button', { name: /^Premium, 12 mo/ }));
     const body = within(screen.getByTestId('node-table')).getAllByRole('rowgroup')[1];
     const first = within(body).getAllByRole('row')[0];
-    const best = [...NODES.nodes].sort((a, b) => b.capture! - a.capture!)[0];
-    expect(first.textContent).toContain(pct(best.capture));
+    const best = [...NODES.nodes].sort((a, b) => SUMMARY.get(b.code)!.premium! - SUMMARY.get(a.code)!.premium!)[0];
+    expect(first.textContent).toContain(best.code);
+    expect(first.textContent).toContain(fmtSigned(SUMMARY.get(best.code)!.premium));
+    expect(within(first).getByTestId('row-report').getAttribute('href')).toBe(`#/nodes/report?loc=${best.code}&rd=2`);
+    // columns the plan asks for
+    for (const name of [/^Premium, 12 mo/, /^P50/, /^P90/, /^Rank/, /^Years in top 25%/, /operating/, /planned and queued/]) expect(table.getByRole('button', { name })).toBeTruthy();
+    // P50 sorts by the range
+    fireEvent.click(table.getByRole('button', { name: /^P50/ }));
+    const topP50 = [...NODES.nodes].sort((a, b) => RANGES.get(b.code)!.p50 - RANGES.get(a.code)!.p50)[0];
+    expect(within(within(screen.getByTestId('node-table')).getAllByRole('rowgroup')[1]).getAllByRole('row')[0].textContent).toContain(topP50.code);
+  });
+
+  it('a click on a row (not on a link) opens its report', () => {
+    window.location.hash = '#/nodes';
+    view(SEL, COMPUTED);
+    const body = within(screen.getByTestId('node-table')).getAllByRole('rowgroup')[1];
+    const row = within(body).getAllByRole('row')[0];
+    fireEvent.click(within(row).getAllByRole('cell')[3]);
+    expect(window.location.hash).toMatch(/^#\/nodes\/report\?loc=.+&rd=2$/);
   });
 
   it('labels the map with the placed and total counts', () => {

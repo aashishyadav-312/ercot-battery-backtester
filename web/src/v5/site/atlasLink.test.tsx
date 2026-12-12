@@ -12,7 +12,7 @@ import type { CountyInput } from '../../v4/geo/search';
 import type { NodeIndex, Place } from '../../v4/geo/types';
 import type { SiteSource } from '../../v4/site/useSiteData';
 
-// The Atlas card gets an "Open site report" link only with V5 on. The flag is a constant, so each case sets it before the module loads.
+// The Atlas card gets an "Open report" link only with V5 on. The flag is a constant, so each case sets it before the module loads.
 const flag = vi.hoisted(() => ({ v5: true }));
 vi.mock('../../config/features', async (orig) => ({ ...(await orig<typeof import('../../config/features')>()), get V5() { return flag.v5; } }));
 
@@ -63,7 +63,7 @@ async function pinJack() {
   await screen.findByTestId('site-range');
 }
 
-describe('Atlas card, Open site report', () => {
+describe('Atlas card, Open report', () => {
   it('V5 on: a link to #/site with the pin and the card settings, and the card keeps working', async () => {
     flag.v5 = true;
     await pinJack();

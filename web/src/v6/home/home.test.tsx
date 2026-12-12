@@ -2,24 +2,24 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { PriceFile } from '../../custom/prices';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { HomeView } from '../../pages/Home';
 import { buildHome } from '../../data/home';
-import { num, pct, usd } from '../../data/format';
-import type { IndexRun, LocationsFile, NodesFile, Run, TexasGeo, Walkthrough } from '../../data/types';
+import { pct, usd } from '../../data/format';
+import type { IndexRun, LocationsFile, NodesFile, TexasGeo } from '../../data/types';
 import { parseForm } from '../../custom/params';
 import { parseCompare, scenarioQuery } from '../scenario/scenario';
 import { onSearchOpen } from '../search/events';
 import { HERO_SEARCH_PLACEHOLDER } from './HeroSearch';
-import { bestDayFor, figureLinks, hubRanking, rankingDurations, rankingYears, toolLinks, topNodes, TOUR_ANCHORS } from './model';
+import { figureLinks, TOUR_ANCHORS } from './model';
+import { fallbackRows, parseTop, sparkFromReport, sparkPoints, TOP_COUNT } from '../../v7/home/topNodes';
+import { topLabel, percentiles } from '../../v7/nodes/rank';
 import { wantedSection, withoutSection } from './sectionJump';
 
 const read = <T,>(f: string): T => JSON.parse(readFileSync(resolve(process.cwd(), '../results', f), 'utf8'));
 const INDEX = read<{ runs: IndexRun[] }>('index.json').runs;
 const NODES = read<NodesFile>('nodes_2025_2h.json');
 const LOCS = read<LocationsFile>('locations.json');
-const WALK = read<Walkthrough>('walkthrough.json');
 const GEO: TexasGeo = {
   source: 'test',
   state: { type: 'Feature', properties: { name: 'Texas' }, geometry: { type: 'Polygon', coordinates: [[[-106, 36], [-94, 36], [-94, 26], [-106, 26], [-106, 36]]] } },
@@ -29,22 +29,16 @@ const M = buildHome(INDEX, NODES);
 const { year, duration_h: dur, deg_cost_per_mwh: deg } = NODES.meta;
 const run = (loc: string, y = year, h = dur) => INDEX.find((r) => r.location === loc && r.year === y && r.duration_h === h && r.deg_cost_per_mwh === deg)!;
 
-// A two-day hourly price file stands in for the Houston prices behind the Markets card.
-const HOUR = 3_600_000;
-const FILE: PriceFile = {
-  header: {} as never,
-  rt: { startMs: Date.UTC(2025, 0, 1, 6), stepMs: HOUR, price: Float64Array.from(Array.from({ length: 48 }, (_, i) => 10 + (i % 24))) },
-  da: { startMs: Date.UTC(2025, 0, 1, 6), stepMs: HOUR, price: Float64Array.from(Array.from({ length: 48 }, () => 20)) },
-};
-vi.mock('../prices', () => ({ loadPrices: vi.fn(async () => FILE), listLocations: async () => [] }));
-vi.mock('../../data/loader', async (orig) => ({
-  ...(await orig<typeof import('../../data/loader')>()),
-  loadRun: vi.fn(async (file: string) => read<Run>(file)),
-  loadWalkthrough: vi.fn(async () => WALK),
+// Top nodes: the report files are not published in unit tests, so the list reads /data/ through this mock (undefined data = not published).
+const live = vi.hoisted(() => ({ files: new Map<string, unknown>(), asked: [] as string[] }));
+vi.mock('../../v7/data/live', async (orig) => ({
+  ...(await orig<typeof import('../../v7/data/live')>()),
+  useLive: (path: string | null) => (path === null ? { loading: false } : (live.asked.push(path), live.files.has(path)) ? { data: live.files.get(path), loading: false } : { error: 'HTTP 404', loading: false }),
+  useMeta: () => ({ generated: '2026-12-10', through: { prices: '2026-12-05', nodeRuns: '2026-12-05' } }),
 }));
 
 afterEach(cleanup);
-beforeEach(() => { window.location.hash = '#/home'; });
+beforeEach(() => { window.location.hash = '#/home'; live.files.clear(); live.asked.length = 0; });
 
 const view = (index = INDEX) => render(<HomeView index={index} nodes={NODES} locs={LOCS} geo={GEO} />);
 const q = (hash: string) => new URLSearchParams(hash.slice(hash.indexOf('?') + 1));
@@ -55,7 +49,7 @@ describe('the hero search box', () => {
     const off = onSearchOpen(seen);
     view();
     const box = screen.getByRole('button', { name: HERO_SEARCH_PLACEHOLDER });
-    expect(HERO_SEARCH_PLACEHOLDER).toBe('Search a county, city, node or lat, lon');
+    expect(HERO_SEARCH_PLACEHOLDER).toBe('Type a node, county or city');
     expect(box.textContent).toContain(HERO_SEARCH_PLACEHOLDER);
     expect(box.closest('[data-tour="hero-search"]')).toBeTruthy();
     fireEvent.click(box);
@@ -94,9 +88,9 @@ describe('the three figures are links to the tool that reproduces them', () => {
     expect(p.get('strat')).toBe('da');
   });
 
-  it('the best node opens that node on the Atlas', () => {
+  it('the best node opens its report, at this battery length', () => {
     const top = NODES.nodes.find((n) => n.rank === 1)!;
-    expect(figureLinks(M, INDEX).best).toBe(`#/nodes?loc=${top.code}`);
+    expect(figureLinks(M, INDEX).best).toBe(`#/nodes/report?loc=${top.code}&rd=${dur}`);
   });
 
   it('are the hrefs of the three figures on the page, and the numbers beside them did not change', () => {
@@ -116,119 +110,83 @@ describe('the three figures are links to the tool that reproduces them', () => {
   });
 });
 
-describe('Pick a tool', () => {
-  it('has four cards, each with one line, a chart and a link, and none of the old copy', async () => {
+describe('Top nodes now', () => {
+  const rows = () => screen.getAllByTestId('top-row');
+  const TOP = [...NODES.nodes].sort((a, b) => b.da_rev - a.da_rev).slice(0, TOP_COUNT);
+
+  it('lists the first ten of reports/top.json, each row a link to its report, with the P50 and the rank from the file', () => {
+    const list = TOP.map((n, i) => ({ code: n.code, hub: n.hub, county: n.county ?? 'Ector', p50: 70 - i, pct: 99 - i }));
+    live.files.set('reports/top.json', [...list, { code: 'EXTRA_ELEVENTH', hub: 'HB_WEST', county: 'Pecos', p50: 1, pct: 50 }]);
     view();
-    const section = screen.getByRole('heading', { name: 'Four tools, one battery' }).closest('section')!;
-    const cards = within(section).getAllByRole('listitem');
-    expect(cards.map((c) => c.querySelector('h3')!.textContent)).toEqual(['Nodes', 'Battery', 'Day replay', 'Market']);
-    expect(document.body.textContent).not.toContain('Four ways in');
-    const links = toolLinks(M, INDEX);
-    expect(within(cards[0]).getByRole('link').getAttribute('href')).toBe(links.atlas);
-    expect(within(cards[1]).getByRole('link').getAttribute('href')).toBe(links.studio);
-    expect(within(cards[3]).getByRole('link').getAttribute('href')).toBe(links.markets);
-    expect(cards[1].getAttribute('data-tour')).toBe('card-studio');
-    expect(cards[2].getAttribute('data-tour')).toBe('card-day');
+    expect(rows()).toHaveLength(TOP_COUNT);
+    expect(rows().map((r) => r.querySelector('a')!.textContent)).toEqual(list.map((x) => x.code));
+    expect(rows()[0].querySelector('a')!.getAttribute('href')).toBe(`#/nodes/report?loc=${list[0].code}&rd=2`);
+    expect(within(rows()[0]).getByTestId('top-value').textContent).toBe(usd(70, 1));
+    expect(rows()[0].textContent).toContain(topLabel(99));
+    expect(rows()[3].textContent).toContain(topLabel(96));
+    expect(screen.getByText(/Ranked by P50 range/)).toBeTruthy();
+    expect(screen.getByText(/Data through Dec 5, 2026/)).toBeTruthy();
+    // the tour's second step points here
+    expect(document.querySelector('[data-tour="home-range"]')!.contains(rows()[0])).toBe(true);
   });
 
-  it('Atlas draws the five best nodes of the file, Studio the months, Day replay the best day, Markets the hour by month map', async () => {
+  it('draws a sparkline from each report file: the last 12 monthly premiums', () => {
+    const code = TOP[0].code;
+    live.files.set('reports/top.json', [{ code, hub: 'HB_WEST', county: 'Ector', p50: 70, pct: 99 }]);
+    const premium = Array.from({ length: 20 }, (_, i) => [`2025-${String((i % 12) + 1).padStart(2, '0')}`, i - 5]);
+    live.files.set(`reports/nodes/${code}.json`, { code, premium: { '2': premium } });
     view();
-    const atlas = screen.getByTestId('mini-atlas');
-    const top = topNodes(NODES, 5);
-    expect([...atlas.querySelectorAll('rect')].map((r) => r.getAttribute('data-code'))).toEqual(top.map((n) => n.code));
-    expect(atlas.getAttribute('aria-label')).toContain(`${top[0].code} ${usd(top[0].rev, 1)}`);
-
-    const studio = await screen.findByTestId('mini-studio');
-    const months = read<Run>(run('HB_HOUSTON').file);
-    expect(studio.querySelectorAll('rect').length).toBe(Object.keys(months.metrics.monthly_revenue_per_kw).length);
-
-    const day = await screen.findByTestId('mini-day');
-    const best = bestDayFor(WALK, M)!;
-    expect(day.getAttribute('aria-label')).toContain(best.date);
-    expect(day.querySelectorAll('rect[data-kind="discharge"]').length).toBe(best.net_mw.filter((v) => v > 0).length);
-    expect(day.querySelectorAll('rect[data-kind="charge"]').length).toBe(best.net_mw.filter((v) => v < 0).length);
-
-    await waitFor(() => expect(screen.getByTestId('mini-markets')).toBeTruthy());
-    expect(screen.getByTestId('mini-markets').querySelectorAll('rect').length).toBeGreaterThan(0);
+    const svg = rows()[0].querySelector('svg')!;
+    expect(svg.getAttribute('aria-label')).toContain('12 months');
+    expect(svg.querySelector('polyline')!.getAttribute('points')!.split(' ')).toHaveLength(12);
+    expect(sparkFromReport({ premium: { '2': premium } })).toEqual(premium.slice(-12).map((p) => p[1]));
+    expect(sparkFromReport({ premium: { '1': premium } })).toBeNull();
+    expect(sparkFromReport(null)).toBeNull();
   });
 
-  it('the Day replay card opens the best day of the scenario', async () => {
+  it('until the reports are published it lists the year to date from the file Home holds, and says so', () => {
     view();
-    await screen.findByTestId('mini-day');
-    const best = bestDayFor(WALK, M)!;
-    const card = screen.getByTestId('tool-day-replay');
-    const p = q(within(card).getByRole('link').getAttribute('href')!);
-    expect(within(card).getByRole('link').getAttribute('href')!.startsWith('#/battery/day?')).toBe(true);
-    expect(p.get('date')).toBe(best.date);
-    expect(p.get('loc')).toBe('HB_HOUSTON');
+    expect(rows()).toHaveLength(TOP_COUNT);
+    expect(rows().map((r) => r.querySelector('a')!.textContent)).toEqual(TOP.map((n) => n.code));
+    expect(within(rows()[0]).getByTestId('top-value').textContent).toBe(usd(TOP[0].da_rev, 1));
+    expect(screen.getByText(/The P50 range is not published yet/)).toBeTruthy();
+    const pct = percentiles(NODES.nodes);
+    expect(rows()[0].textContent).toContain(topLabel(pct.get(TOP[0].code)));
   });
 
-  it('draws no day when the walkthrough was solved for a different scenario', () => {
-    expect(bestDayFor({ ...WALK, meta: { ...WALK.meta, duration_h: dur + 1 } }, M)).toBeNull();
-    expect(bestDayFor(null, M)).toBeNull();
-  });
-});
-
-describe('Hub ranking', () => {
-  it('starts on the page scenario and every row equals the hub run', () => {
+  it('reads only the list when it has what it needs, and one small report file per row only for the sparklines', () => {
     view();
-    const rows = screen.getAllByTestId(/^hub-/);
-    const order = rows.map((r) => r.getAttribute('data-testid')!.slice(4));
-    const pfs = order.map((c) => run(c).revenue_per_kw_year);
-    expect([...pfs].sort((a, b) => b - a)).toEqual(pfs);
-    for (const r of rows) {
-      const x = run(r.getAttribute('data-testid')!.slice(4));
-      expect(within(r).getAllByRole('cell').map((c) => c.textContent)).toEqual([num(x.revenue_per_kw_year, 1), pct(x.capture_rate)]);
-    }
-  });
-
-  it('year, length and plan switches re-rank from the runs', () => {
+    expect([...new Set(live.asked)]).toEqual(['reports/top.json']); // the fallback rows carry their own sparkline: no other file
+    cleanup();
+    live.asked.length = 0;
+    live.files.set('reports/top.json', TOP.map((n) => ({ code: n.code, hub: n.hub, county: null, p50: 50, pct: 90 })));
     view();
-    const ranking = screen.getByTestId('ranking');
-    const years = rankingYears(INDEX, dur, deg);
-    expect(years).toContain(year);
-    expect(years.length).toBeGreaterThan(1);
-    const other = years.find((y) => y !== year)!;
-    fireEvent.click(within(ranking).getByRole('button', { name: other === 2026 ? '2026 YTD' : String(other) }));
-    const codes = screen.getAllByTestId(/^hub-/).map((r) => r.getAttribute('data-testid')!.slice(4));
-    const expected = hubRanking(INDEX, other, dur, deg, 'pf', 85).map((r) => r.code);
-    expect(codes).toEqual(expected);
-    for (const h of rankingDurations(INDEX, other, deg)) if (h !== dur) {
-      fireEvent.click(within(ranking).getByRole('button', { name: `${h} h` }));
-      expect(screen.getByTestId('ranking-meta').textContent).toContain(`${h}-hour`);
-      expect(screen.getAllByTestId(/^hub-/).map((r) => r.getAttribute('data-testid')!.slice(4))).toEqual(hubRanking(INDEX, other, h, deg, 'pf', 85).map((r) => r.code));
-      break;
-    }
-    fireEvent.click(within(ranking).getByRole('button', { name: 'Day-ahead plan' }));
-    expect(screen.getByTestId('ranking-meta').textContent).toContain('Day-ahead plan');
-    const da = screen.getAllByTestId(/^hub-/).map((r) => r.getAttribute('data-testid')!.slice(4));
-    expect(da).toEqual(hubRanking(INDEX, other, screen.getByTestId('ranking-meta').textContent!.includes('-hour') ? Number(/(\d+(?:\.\d+)?)-hour/.exec(screen.getByTestId('ranking-meta').textContent!)![1]) : dur, deg, 'da', 85).map((r) => r.code));
+    expect([...new Set(live.asked)].sort()).toEqual(['reports/top.json', ...TOP.map((n) => `reports/nodes/${n.code}.json`)].sort());
+    expect(live.asked.some((p) => p.startsWith('runs/'))).toBe(false); // no run file: Home draws the one file it was given
   });
 
-  it('a row opens Studio at that hub with the same year, length and plan', () => {
-    view();
-    fireEvent.click(screen.getByRole('button', { name: 'Day-ahead plan' }));
-    const row = screen.getAllByTestId(/^hub-/)[1];
-    const code = row.getAttribute('data-testid')!.slice(4);
-    fireEvent.click(row.querySelector('td')!);
-    const p = q(window.location.hash);
-    expect(window.location.hash.startsWith('#/battery?')).toBe(true);
-    expect(p.get('loc')).toBe(code);
-    expect(p.get('strat')).toBe('da');
-    expect(p.get('year')).toBe(String(year));
-    expect(p.get('dur')).toBe(String(dur));
+  it('parses only usable rows, and the fallback premium is node minus hub by month', () => {
+    expect(parseTop(null)).toEqual([]);
+    expect(parseTop([{ code: 'A', p50: 'x' }, { code: 'B', p50: 5, pct: 90 }, 7, null])).toEqual([{ code: 'B', hub: null, county: null, value: 5, percentile: 90, spark: null }]);
+    const first = fallbackRows(NODES, 1)[0];
+    const n = NODES.nodes.find((x) => x.code === first.code)!;
+    const hub = NODES.hubs.find((h) => h.code === n.hub)!;
+    expect(first.spark).toEqual(n.monthly.map((v, m) => v - hub.monthly[m]));
   });
 
-  it('hub rows are ordered by the chosen plan', () => {
-    const da = hubRanking(INDEX, year, dur, deg, 'da', 85).map((r) => r.da);
-    expect([...da].sort((a, b) => (b ?? 0) - (a ?? 0))).toEqual(da);
+  it('a sparkline puts zero on a dashed line and scales to both signs', () => {
+    const { points, zeroY } = sparkPoints([-2, 0, 4], 100, 40, 4);
+    const ys = points.split(' ').map((p) => Number(p.split(',')[1]));
+    expect(ys[1]).toBeCloseTo(zeroY, 1);
+    expect(ys[0]).toBeGreaterThan(ys[2]); // negative is lower on the page
   });
 });
 
 describe('what left Home', () => {
   it('has no "What a schedule keeps", "The gap that matters", "Longer earns more per kW" or "Four ways in"', () => {
     view();
-    for (const gone of ['What a schedule keeps', 'The gap that matters', 'Longer earns more per kW', 'Four ways in']) expect(document.body.textContent).not.toContain(gone);
+    for (const gone of ['What a schedule keeps', 'The gap that matters', 'Longer earns more per kW', 'Four ways in', 'Four tools, one battery', 'Which hub earned the most']) expect(document.body.textContent).not.toContain(gone);
+    expect(screen.queryByRole('heading', { name: 'Hubs' })).toBeNull();
   });
 
   it('has no live strip (the header ticker is the one live element) and ends with the Book a call band', () => {
@@ -244,10 +202,11 @@ describe('what left Home', () => {
 });
 
 describe('the tour targets exist on Home', () => {
-  it('the search box and both cards are on the page; the tabs are in the header', async () => {
+  it('the search box and the top nodes list are on the page; the tabs are in the header', async () => {
     view();
-    // `home-range` is added by v7 Step 7 (top nodes); until then the tour's second step falls back to the Nodes tab.
     expect(document.querySelector('[data-tour="hero-search"]')).toBeTruthy();
+    expect(document.querySelector('[data-tour="home-range"]')).toBeTruthy();
+    expect(TOUR_ANCHORS).toEqual(['hero-search', 'home-range', 'tab-nodes']);
     expect(TOUR_ANCHORS.filter((a) => a.startsWith('tab-'))).toEqual(['tab-nodes']);
   });
 });

@@ -1,0 +1,28 @@
+/* Top nodes on Home. Tokens only (V6 look: card, mono labels, amber line). */
+.card { padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.label { margin: 0 0 6px; font-family: var(--mantine-font-family-monospace); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+.title { margin: 0; font-family: var(--mantine-font-family-headings); font-size: 30px; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
+.sub { margin: 0; font-family: var(--mantine-font-family-monospace); font-size: 12px; color: var(--muted); }
+.box { margin-top: 16px; overflow-x: auto; }
+.table { width: 100%; min-width: 880px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.table th, .table td { padding: 8px 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.table thead th { font-family: var(--mantine-font-family-monospace); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.table tbody th { font-weight: 600; }
+.num { text-align: right !important; font-family: var(--mantine-font-family-monospace); font-variant-numeric: tabular-nums; }
+.rank { width: 40px; font-family: var(--mantine-font-family-monospace); color: var(--faint); font-variant-numeric: tabular-nums; }
+.code { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--text); font-family: var(--mantine-font-family-monospace); text-underline-offset: 3px; }
+.code:hover { text-decoration: underline; }
+.open { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-family: var(--mantine-font-family-monospace); font-size: 13px; color: var(--amber-text); white-space: nowrap; text-underline-offset: 3px; }
+.open:hover { text-decoration: underline; }
+.code:focus-visible, .open:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
+.spark { display: block; overflow: visible; }
+.zero { stroke: var(--line-2); stroke-dasharray: 2 3; }
+.line { fill: none; stroke: var(--amber-text); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: draw 1.4s var(--ease) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.none { color: var(--faint); }
+.wait, .note { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.note a { color: var(--text); font-weight: 600; text-underline-offset: 3px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .line { animation: none; stroke-dashoffset: 0; } }
+@media (max-width: 640px) { .card { padding: 18px; } .title { font-size: 24px; } }

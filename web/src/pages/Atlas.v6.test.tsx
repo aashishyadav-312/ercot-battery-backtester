@@ -6,9 +6,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MantineProvider } from '@mantine/core';
 import Atlas, { AtlasView } from './Atlas';
 import { MONTHS, usd } from '../data/format';
+import { fmtSigned } from '../v6/atlas/metrics';
 import type { NodesFile, Selection, TexasGeo } from '../data/types';
-import { parseBatteries } from '../v5/site/report';
-import { parseStats } from '../v6/atlas/stats';
+import { parseBatteries, type BatteryUnit } from '../v7/assets/nearby';
+import { summarize, type RangeValues } from '../v7/nodes/summary';
 import { retiredIn } from '../copy/retired';
 
 vi.mock('../config/features', async (orig) => ({ ...(await orig<typeof import('../config/features')>()), V4: false, V5: true }));
@@ -23,7 +24,17 @@ const GEO: TexasGeo = {
   state: { type: 'Feature', properties: { name: 'Texas' }, geometry: { type: 'Polygon', coordinates: [[[-106, 36], [-94, 36], [-94, 26], [-106, 26], [-106, 36]]] } },
   counties: { type: 'FeatureCollection', features: [] },
 };
-const BATTERIES = parseBatteries(read('v5/batteries/tx_batteries.json'))!;
+// A small batteries file in the shape of assets/batteries.json (V7 Step 4): the v5 units as operating or planned, plus two queue projects.
+const queueUnit = (name: string, lat: number, lon: number, ia: boolean): BatteryUnit => ({ name, owner: 'o', county: 'Pecos', lat, lon, mw: 200, mwh: null, status: 'queue', online: '2029-06', source: 'ercot-gis', approx: 'county', ia });
+const V5 = read<{ units: (Omit<BatteryUnit, 'source'> & { ba?: string })[] }>('v5/batteries/tx_batteries.json');
+const BATTERIES = parseBatteries({
+  generated: '2026-11-30', source: 'test', asOf: '2026-11-30',
+  sources: [{ id: 'eia860m', name: 'EIA-860M', url: 'u', asOf: '2026-10-31' }, { id: 'ercot-gis', name: 'ERCOT GIS report', url: 'u', asOf: '2026-11-30' }],
+  units: [...V5.units.map((u) => ({ ...u, source: 'eia860m' })), queueUnit('Q1', 31.5, -103, true), queueUnit('Q2', 32, -101, false)],
+})!;
+const SUMMARY = summarize([{ year: 2024, file: N24 }, { year: 2025, file: N25 }], 2025);
+const RANGES = new Map<string, RangeValues | null>(N25.nodes.map((n) => [n.code, { p90: n.da_rev * 0.8, p50: n.da_rev, p10: n.da_rev * 1.2 }]));
+const COMPUTED = { summary: SUMMARY, ranges: RANGES, progress: 1, years: [2024, 2025] };
 const SEL: Selection = { location: 'HB_HOUSTON', duration: 2, year: 2025, deg: 10 };
 const FILES = [{ year: 2024, durationH: 2, file: 'nodes_2024_2h.json' }, { year: 2025, durationH: 2, file: 'nodes_2025_2h.json' }];
 
@@ -32,7 +43,7 @@ const load = vi.hoisted(() => ({ manifest: vi.fn(), file: vi.fn(), texas: vi.fn(
 vi.mock('../data/loader', async (orig) => ({ ...(await orig<typeof import('../data/loader')>()), loadNodesManifest: load.manifest, loadNodesFile: load.file, loadTexas: load.texas }));
 vi.mock('../state', () => ({ useApp: () => ({ sel: { location: 'HB_HOUSTON', duration: 2, year: 2025, deg: 10 } }) }));
 vi.mock('../v6/atlas/useAtlasSources', () => ({
-  useBatteries: () => null, usePriceYears: () => null, useStats: () => null, useGeoContext: () => ({ index: null, places: null, batteries: null }),
+  useBatteries: () => null, usePriceYears: () => null, useGeoContext: () => ({ index: null, places: null, batteries: null }),
 }));
 
 afterEach(cleanup);
@@ -102,51 +113,43 @@ describe('Atlas year pills (the container)', () => {
 });
 
 describe('Atlas metric menu', () => {
-  it('lists the six metrics, and a change moves the ranked list, the card value and the dot scale', () => {
-    const { container } = view();
-    expect(within(menu()).getAllByRole('option').map((o) => o.textContent)).toEqual(['Revenue', 'Day-ahead plan', 'Capture rate', 'Versus hub', 'Top-10-day share', 'Mean price']);
+  it('lists the five metrics, and a change moves the ranked list, the card value and the dot scale', () => {
+    const { container } = view({ computed: COMPUTED });
+    expect(within(menu()).getAllByRole('option').map((o) => o.textContent)).toEqual(['Revenue', 'Premium over hub', 'P50 range (plan)', 'Years in top 25%', 'Capture rate']);
     expect(screen.queryByRole('group', { name: 'Map metric' })).toBeNull();
-    expect(screen.queryByTestId('advanced-toggle')).toBeNull();
     const sizes = () => [...container.querySelectorAll('svg[role="img"] circle')].map((c) => c.getAttribute('r')).join(',');
     const before = sizes();
 
-    fireEvent.change(menu(), { target: { value: 'da' } });
-    const byDa = [...N25.nodes].sort((a, b) => b.da_rev - a.da_rev)[0];
-    expect(topList()[0].textContent).toContain(byDa.code);
-    expect(topList()[0].textContent).toContain(usd(byDa.da_rev, 1));
+    fireEvent.change(menu(), { target: { value: 'p50' } });
+    const byP50 = [...N25.nodes].sort((a, b) => RANGES.get(b.code)!.p50 - RANGES.get(a.code)!.p50)[0];
+    expect(topList()[0].textContent).toContain(byP50.code);
+    expect(topList()[0].textContent).toContain(usd(byP50.da_rev, 1));
     expect(sizes()).not.toBe(before);
 
-    fireEvent.change(menu(), { target: { value: 'mean' } });
-    const byMean = [...N25.nodes].sort((a, b) => b.mean_price - a.mean_price)[0];
-    expect(topList()[0].textContent).toContain(byMean.code);
-    expect(screen.getByTestId('atlas-metric-long').textContent).toContain('Average real-time price');
+    fireEvent.change(menu(), { target: { value: 'premium' } });
+    const byPremium = [...N25.nodes].sort((a, b) => SUMMARY.get(b.code)!.premium! - SUMMARY.get(a.code)!.premium!)[0];
+    expect(topList()[0].textContent).toContain(byPremium.code);
+    expect(topList()[0].textContent).toContain(fmtSigned(SUMMARY.get(byPremium.code)!.premium));
+    expect(screen.getByTestId('atlas-metric-long').textContent).toContain('own trading hub');
 
-    fireEvent.change(menu(), { target: { value: 'vsHub' } });
-    const withHub = N25.nodes.filter((n) => n.hub);
-    const r = (n: (typeof withHub)[number]) => n.rev / N25.hubs.find((h) => h.code === n.hub)!.rev;
-    const byRatio = [...withHub].sort((a, b) => r(b) - r(a))[0];
-    expect(topList()[0].textContent).toContain(byRatio.code);
-    expect(topList()[0].textContent).toContain(`${r(byRatio).toFixed(2)}x`);
+    fireEvent.change(menu(), { target: { value: 'topYears' } });
+    const most = Math.max(...N25.nodes.map((n) => SUMMARY.get(n.code)!.topYears));
+    expect(topList()[0].textContent).toContain(String(most));
   });
 
-  it('Volatility and Negative-price share are offered only when the stats file is there, and read it', () => {
-    const stats = parseStats({ year: 2025, locations: Object.fromEntries(N25.nodes.slice(0, 40).map((n, i) => [n.code, { mean: 30, std: 10 + i, p5: 0, p95: 90, negShare: i / 400, spread2h: 70 }])) })!;
-    view({ stats });
-    expect(within(menu()).getAllByRole('option').map((o) => o.textContent).slice(-2)).toEqual(['Volatility', 'Negative-price share']);
-    fireEvent.change(menu(), { target: { value: 'vol' } });
-    const top = N25.nodes.slice(0, 40).at(-1)!;
-    expect(topList()[0].textContent).toContain(top.code);
-    expect(topList()[0].textContent).toContain(usd(49, 1));
-    fireEvent.change(menu(), { target: { value: 'neg' } });
-    expect(topList()[0].textContent).toContain('9.8%');
+  it('premium and the range stay empty, and say why, until they are worked out', () => {
+    view();
+    fireEvent.change(menu(), { target: { value: 'premium' } });
+    expect(screen.getByTestId('top-list').children).toHaveLength(0);
+    expect(screen.getByTestId('atlas-waiting')).toBeTruthy();
   });
 
-  it('a metric that goes away with the stats file falls back to Revenue', () => {
-    const stats = parseStats({ locations: { [N25.nodes[0].code]: { mean: 1, std: 2, p5: 0, p95: 3, negShare: 0.1, spread2h: 4 } } })!;
-    const { rerender } = view({ stats });
-    fireEvent.change(menu(), { target: { value: 'vol' } });
-    rerender(<MantineProvider><AtlasView nodes={N25} geo={GEO} sel={SEL} stats={null} /></MantineProvider>);
-    expect(menu().value).toBe('rev');
+  it('a metric offered with the computed data keeps working when the node changes year', () => {
+    const { rerender } = view({ computed: COMPUTED });
+    fireEvent.change(menu(), { target: { value: 'p50' } });
+    rerender(<MantineProvider><AtlasView nodes={N25} geo={GEO} sel={SEL} computed={{ ...COMPUTED, ranges: null, progress: 0.4 }} /></MantineProvider>);
+    expect(menu().value).toBe('p50');
+    expect(screen.getByTestId('atlas-waiting').textContent).toContain('40% done');
   });
 });
 
@@ -165,14 +168,13 @@ describe('Atlas month play', () => {
     fireEvent.change(slider(), { target: { value: '0' } });
     expect(screen.getByTestId('node-value').textContent).toBe(usd(n.rev, 1));
   });
-  it('the day-ahead plan has months too; the other metrics switch the slider off', () => {
-    view();
-    fireEvent.change(menu(), { target: { value: 'da' } });
-    fireEvent.change(slider(), { target: { value: '2' } });
-    expect(screen.getByTestId('node-value').textContent).toBe(usd(rank(1).monthly_da[1], 2));
+  it('only Revenue has months; the other metrics switch the slider off', () => {
+    view({ computed: COMPUTED });
     fireEvent.change(menu(), { target: { value: 'capture' } });
     expect(slider().disabled).toBe(true);
     expect(screen.getByTestId('node-value').textContent).not.toContain('$');
+    fireEvent.change(menu(), { target: { value: 'p50' } });
+    expect(slider().disabled).toBe(true);
   });
   it('plays through the months and stops after December', () => {
     vi.useFakeTimers();
@@ -200,31 +202,37 @@ describe('Atlas month play', () => {
 
 describe('Atlas layers', () => {
   const rects = (c: HTMLElement) => c.querySelectorAll('[data-testid="battery-layer"] rect');
-  it('two switches draw operating and planned batteries behind the dots, and add them to the legend with the source', () => {
+  const by = (status: string) => BATTERIES.units.filter((u) => u.status === status);
+  it('three switches draw operating, planned and queued batteries behind the dots, and add them to the legend with the sources', () => {
     const { container } = view({ batteries: BATTERIES });
-    const op = BATTERIES.units.filter((u) => u.status === 'operating');
-    const pl = BATTERIES.units.filter((u) => u.status === 'planned');
+    const [op, pl, qu] = [by('operating'), by('planned'), by('queue')];
+    expect(qu).toHaveLength(2);
     expect(rects(container)).toHaveLength(0);
     expect(screen.queryByTestId('legend-source')).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: 'Operating batteries' }));
     expect(rects(container)).toHaveLength(op.length);
     expect(screen.getByTestId('legend-operating').textContent).toContain('Operating batteries');
-    expect(screen.getByTestId('legend-source').textContent).toContain(`release ${BATTERIES.release}`);
+    expect(screen.getByTestId('legend-source').textContent).toContain('EIA-860M, as of Oct 31, 2026');
     fireEvent.click(screen.getByRole('switch', { name: 'Planned batteries' }));
     expect(rects(container)).toHaveLength(op.length + pl.length);
+    fireEvent.click(screen.getByRole('switch', { name: 'ERCOT queue' }));
+    expect(rects(container)).toHaveLength(op.length + pl.length + qu.length);
+    expect(container.querySelectorAll('[data-testid="battery-layer"] rect[data-status="queue"]')).toHaveLength(2);
+    expect(screen.getByTestId('legend-queue').textContent).toContain('ERCOT queue (2, 400 MW');
+    expect(screen.getByTestId('legend-source').textContent).toContain('county centre');
     fireEvent.click(screen.getByRole('switch', { name: 'Operating batteries' }));
-    expect(rects(container)).toHaveLength(pl.length);
+    expect(rects(container)).toHaveLength(pl.length + qu.length);
     expect(screen.queryByTestId('legend-operating')).toBeNull();
     // squares sit before the node dots in the drawing, so the dots are on top
     const svg = container.querySelector('svg[role="img"]')!;
     const kids = [...svg.children];
     expect(kids.indexOf(container.querySelector('[data-testid="battery-layer"]')!)).toBeLessThan(kids.findIndex((k) => k.querySelector('circle')));
     // tooltip: name, MW, MWh, online month
-    expect(rects(container)[0].querySelector('title')!.textContent).toMatch(/: [\d,]+ MW, .*(MWh|MWh not given), (expected online|online) /);
+    expect(rects(container)[0].querySelector('title')!.textContent).toMatch(/: [\d,]+ MW, .*(MWh|MWh not given), (expected online|online|projected online) /);
   });
   it('the switches are off until the battery file has loaded', () => {
     view({ batteries: null });
-    expect((screen.getByRole('switch', { name: 'Operating batteries' }) as HTMLInputElement).disabled).toBe(true);
+    for (const name of ['Operating batteries', 'Planned batteries', 'ERCOT queue']) expect((screen.getByRole('switch', { name }) as HTMLInputElement).disabled).toBe(true);
   });
 });
 
@@ -296,7 +304,7 @@ describe('Atlas compare tray', () => {
     for (const c of four) {
       // a node outside the top 12 cannot be clicked in the list, so choose through the table
       const row = within(screen.getByTestId('node-table')).queryByText(c);
-      if (row) fireEvent.click(row.closest('button')!); else if (codes.includes(c)) pick(c);
+      if (row) fireEvent.click(row.closest('th')!.querySelector('button')!); else if (codes.includes(c)) pick(c);
       fireEvent.click(screen.getByTestId('act-compare'));
     }
     const tray = within(screen.getByTestId('compare-tray'));
@@ -322,15 +330,24 @@ describe('Atlas compare tray', () => {
 describe('Atlas screener', () => {
   const rows = () => within(within(screen.getByTestId('node-table')).getAllByRole('rowgroup')[1]).getAllByRole('row');
   const placed = N25.nodes.find((n) => n.lat != null && n.county == null)!;
+  const unit = (o: Partial<BatteryUnit>): BatteryUnit => ({ name: 'Test BESS', owner: 'o', county: 'Pecos', lat: placed.lat!, lon: placed.lon!, mw: 123, mwh: 246, status: 'operating', online: '2025-01', source: 'eia860m', ...o });
   const context = {
     index: { [placed.code]: { lat: placed.lat!, lon: placed.lon!, county: 'Pecos', nearestCity: 'Fort Stockton', cityKm: 12, kind: 'node' as const, precision: 'plant' as const, hub: 'HB_WEST' } },
     places: null,
-    batteries: [{ name: 'Test BESS', owner: 'o', county: 'Pecos', lat: placed.lat!, lon: placed.lon!, mw: 123, mwh: 246, status: 'operating' as const, online: '2025-01', ba: 'ERCO' }],
+    batteries: [unit({}), unit({ name: 'Planned', mw: 50, status: 'planned' }), unit({ name: 'Q', mw: 400, status: 'queue', mwh: null, ia: false })],
   };
-  it('has County, Nearest city and the storage columns', () => {
-    view({ context });
+  it('has the columns of the plan: premium, P50, P90, rank, years in the top quarter and the batteries within 50 miles', () => {
+    view({ context, computed: COMPUTED });
     const heads = within(screen.getByTestId('node-table')).getAllByRole('columnheader').map((h) => h.textContent!.replace(/[ ↓↑]+$/, ''));
-    expect(heads).toEqual(expect.arrayContaining(['County', 'Nearest city', 'Operating MW within 25 km', 'Planned MW within 25 km', 'Spread', 'Corr. hub', 'Cycles']));
+    expect(heads).toEqual(['#', 'Node', 'Hub', 'County', '$/kW-yr', 'Premium, 12 mo', 'P50', 'P90', 'Rank', 'Years in top 25%', 'MW within 50 mi, operating', 'MW within 50 mi, planned and queued']);
+  });
+  it('shows each node its own premium, range, rank, years and batteries', () => {
+    view({ context, computed: COMPUTED });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Filter nodes' }), { target: { value: placed.code } });
+    const s = SUMMARY.get(placed.code)!;
+    const cells = within(rows()[0]).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells).toEqual(expect.arrayContaining([fmtSigned(s.premium), usd(placed.da_rev, 1), usd(placed.da_rev * 0.8, 1), `${s.topYears} of ${s.yearsOn}`, '123', '450']));
+    expect(rows()[0].textContent).toMatch(/Top \d+%/);
   });
   it('the filter box narrows the rows by county, city or node', () => {
     view({ context });
@@ -343,19 +360,21 @@ describe('Atlas screener', () => {
     expect(screen.getByText(/Showing 0 of 0/)).toBeTruthy();
   });
   it('the CSV has the new columns and one row per node shown', () => {
-    view({ context });
+    view({ context, computed: COMPUTED });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Filter nodes' }), { target: { value: placed.code } });
     fireEvent.click(screen.getByRole('button', { name: 'Download CSV' }));
     const [name, headers, body] = csv.mock.calls[0];
     expect(name).toBe('ercot_nodes_2025_2h.csv');
-    expect(headers).toEqual(expect.arrayContaining(['county', 'nearest_city', 'operating_mw_within_25_km', 'planned_mw_within_25_km']));
+    expect(headers).toEqual(expect.arrayContaining(['county', 'nearest_city', 'operating_mw_within_50_mi', 'planned_mw_within_50_mi', 'queue_mw_within_50_mi', 'p50_plan_usd_per_kw_yr', 'p90_plan_usd_per_kw_yr', 'premium_usd_per_kw_month']));
     expect(body[0][headers.indexOf('nearest_city')]).toBe('Fort Stockton');
-    expect(body[0][headers.indexOf('operating_mw_within_25_km')]).toBe(123);
+    expect(body[0][headers.indexOf('operating_mw_within_50_mi')]).toBe(123);
+    expect(body[0][headers.indexOf('queue_mw_within_50_mi')]).toBe(400);
+    expect(body[0][headers.indexOf('p50_plan_usd_per_kw_yr')]).toBe(placed.da_rev);
     expect(body[0]).toHaveLength(headers.length);
   });
-  it('sorts by the storage column', () => {
+  it('sorts by the battery column', () => {
     view({ context });
-    fireEvent.click(within(screen.getByTestId('node-table')).getByRole('button', { name: /^Operating MW/ }));
+    fireEvent.click(within(screen.getByTestId('node-table')).getByRole('button', { name: /^MW within 50 mi, operating/ }));
     expect(rows()[0].textContent).toContain(placed.code);
   });
 });

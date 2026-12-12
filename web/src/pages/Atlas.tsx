@@ -1,12 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Select } from '@mantine/core';
 import { useApp } from '../state';
-import { loadNodesFile, loadNodesManifest, loadTexas } from '../data/loader';
+import { loadTexas } from '../data/loader';
 import { MONTHS, num, pct, usd } from '../data/format';
-import {
-  BUCKETS, TAIL_RATIO, TOP_N, geoNote, hubRevenue, outlinePath, percentileRows, placed, placement,
-  ratioBuckets, ratioOf, strayStory, zoneShort, zonesOf,
-} from '../data/atlas';
+import { TOP_N, geoNote, hubRevenue, outlinePath, placed, placement, zoneShort, zonesOf } from '../data/atlas';
 import type { NodeRec, NodesFile, Selection, TexasGeo } from '../data/types';
 import type { StackFile } from '../v4/stack';
 import { AtlasMap } from '../components/atlas/AtlasMap';
@@ -19,24 +16,27 @@ import { useStackSet, type StackSet } from '../v4/useStack';
 import { FixtureBanner } from '../v4/Parts';
 import { PRODUCT_LABEL, asOf, isUpperBoundYear, withStackRevenue, yearTag } from '../v4/stack';
 import { AS_UPPER_BOUND_NOTE } from '../v4/config';
-import { atlasFiles, pickFile, yearPill, type AtlasFile } from '../v6/atlas/years';
+import { pickFile, yearPill, type AtlasFile } from '../v6/atlas/years';
 import {
-  availableMetrics, buildDots, fmtValue, metricDef, monthValue, rankBy, valueOf, yearScale, type AtlasMetric,
+  availableMetrics, buildDots, fmtSigned, fmtValue, metricDef, monthValue, rankBy, valueOf, yearScale, type AtlasMetric,
 } from '../v6/atlas/metrics';
 import { CompareTray, LayerSwitches, MetricMenu, MinRevenue, MonthPlay, YearPills } from '../v6/atlas/Controls';
 import { batteryMarks, layerSource, layerTotals, NO_LAYERS, type LayerState } from '../v6/atlas/layers';
 import { addPin, compareLink, nodeLink, pinsFromHash, priceYear, removePin, withCmp } from '../v6/atlas/links';
-import { extraFor, NO_CONTEXT, type Context, type Extra } from '../v6/atlas/screener';
+import { comingMw, extraFor, NO_CONTEXT, STORAGE_MILES, type Context, type Extra } from '../v6/atlas/screener';
 import { Screener } from '../v6/atlas/Screener';
-import { useBatteries, useGeoContext, usePriceYears, useStats } from '../v6/atlas/useAtlasSources';
-import type { NodeStats } from '../v6/atlas/stats';
-import type { BatteriesFile } from '../v5/nearby';
+import { useBatteries, useGeoContext, usePriceYears } from '../v6/atlas/useAtlasSources';
+import type { BatteriesFile } from '../v7/assets/nearby';
+import { loadAtlasFile, loadAtlasFiles } from '../v7/nodes/runFiles';
+import { useNodeSummaries, type NodeSummaries } from '../v7/nodes/useNodeSummaries';
+import { reportHash } from '../v7/nodes/links';
+import { topLabel } from '../v7/nodes/rank';
 import type { CompareEntry } from '../v6/scenario/scenario';
 
 // V4 map context and place search: a separate chunk, fetched only when the flag is on.
 const AtlasSite = lazy(() => import('../v4/map/AtlasSite'));
 
-const fmtRatio = (r: number | null) => (r == null ? '–' : `${r.toFixed(2)}x`);
+const NO_COMPUTED: NodeSummaries = { summary: null, ranges: null, progress: 0, years: [] };
 
 /** The file list, the chosen all-node file and the Texas outline. A year or duration pick loads the other file; the old one stays on screen until it arrives. */
 function useAtlasData(sel: Selection) {
@@ -47,9 +47,8 @@ function useAtlasData(sel: Selection) {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    loadNodesManifest().catch(() => null).then((raw) => {
+    loadAtlasFiles().then((list) => {
       if (!live) return;
-      const list = atlasFiles(raw);
       setFiles(list);
       setCur(pickFile(list, { year: sel.year, durationH: sel.duration }));
     });
@@ -60,7 +59,7 @@ function useAtlasData(sel: Selection) {
   useEffect(() => {
     if (!cur) return;
     let live = true;
-    loadNodesFile(cur.file).then((nodes) => live && setLoaded({ file: cur, nodes })).catch((e) => live && setError(String(e)));
+    loadAtlasFile(cur).then((nodes) => live && setLoaded({ file: cur, nodes })).catch((e) => live && setError(String(e)));
     return () => { live = false; };
   }, [cur]);
   return { files: files ?? [], cur, setCur, loaded, geo, error };
@@ -79,24 +78,26 @@ function AtlasWithSources({ nodes, geo, sel, files, onPick, busy }: {
   nodes: NodesFile; geo: TexasGeo; sel: Selection; files: AtlasFile[]; onPick: (f: AtlasFile) => void; busy: boolean;
 }) {
   const { set } = useStackSet(nodes.meta.duration_h, [nodes.meta.year], V4);
-  const stats = useStats(nodes.meta.year);
   const batteries = useBatteries();
   const context = useGeoContext(batteries);
   const priceYears = usePriceYears();
+  const computed = useNodeSummaries(files, nodes);
   return (
     <AtlasView
       nodes={nodes} geo={geo} sel={sel} stack={set} files={files} onPickFile={onPick} busy={busy}
-      stats={stats} batteries={batteries} context={context} priceYears={priceYears}
+      batteries={batteries} context={context} priceYears={priceYears} computed={computed}
     />
   );
 }
 
-export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onPickFile, busy = false, stats = null, batteries = null, context = NO_CONTEXT, priceYears = null }: {
+export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onPickFile, busy = false, batteries = null, context = NO_CONTEXT, priceYears = null, computed = NO_COMPUTED }: {
   nodes: NodesFile; geo: TexasGeo; sel: Selection; stack?: StackSet | null;
   /** v6: every all-node file (year and duration pills), and what a pill does. */
   files?: AtlasFile[]; onPickFile?: (f: AtlasFile) => void; busy?: boolean;
-  /** v6: statistics for this year (adds Volatility and Negative-price share), battery units, county and city data, and the years each node has price files for. */
-  stats?: NodeStats | null; batteries?: BatteriesFile | null; context?: Context; priceYears?: Map<string, number[]> | null;
+  /** Battery units, county and city data, and the years each node has price files for. */
+  batteries?: BatteriesFile | null; context?: Context; priceYears?: Map<string, number[]> | null;
+  /** V7: premium, years in the top quarter and plan range of every node, worked out from every year on file (see v7/nodes). */
+  computed?: NodeSummaries;
 }) {
   const { year, duration_h: durH } = file.meta;
   const all = file.nodes;
@@ -106,8 +107,8 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
   const outline = useMemo(() => outlinePath(geo), [geo]);
   const where = useMemo(() => placement(file), [file]);
 
-  // One metric menu. Volatility and Negative-price share are offered only when the year has a stats file.
-  const menu = useMemo(() => availableMetrics(!!stats), [stats]);
+  // One metric menu. Premium and Years in the top 25% need every year on file; the P50 range needs a second or two more (see `computed`).
+  const menu = useMemo(() => availableMetrics(), []);
   const [metricPick, setMetric] = useState<AtlasMetric>('rev');
   const metric: AtlasMetric = menu.some((m) => m.id === metricPick) ? metricPick : 'rev';
   const mDef = metricDef(metric);
@@ -140,7 +141,8 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
   const stackOn = !!stackFile && basis === 'stack' && metric === 'rev' && month == null;
   const shown = useMemo(() => (stackOn ? withStackRevenue(all, stackFile!) : { nodes: all, missing: 0 }), [stackOn, stackFile, all]);
 
-  const ctx = useMemo(() => ({ hubs, stats }), [hubs, stats]);
+  const ctx = useMemo(() => ({ summary: computed.summary, ranges: computed.ranges }), [computed.summary, computed.ranges]);
+  const waiting = mDef.needs === 'summary' ? computed.summary == null : mDef.needs === 'ranges' ? computed.ranges == null : false;
   const valueNow = useMemo(
     () => (n: NodeRec) => (month != null && mDef.monthly ? monthValue(n, metric, month) : valueOf(n, metric, ctx)),
     [month, metric, mDef.monthly, ctx],
@@ -189,12 +191,13 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
           {where.nCounty > 0 && <li><span className={classes.ringSwatch} aria-hidden="true" />County-level placement ({where.nCounty})</li>}
           {batteries && layers.operating && totals && <li data-testid="legend-operating"><span className={v6.sqSwatch} data-status="operating" aria-hidden="true" />Operating batteries ({num(totals.operating.count)}, {num(totals.operating.mw)} MW)</li>}
           {batteries && layers.planned && totals && <li data-testid="legend-planned"><span className={v6.sqSwatch} data-status="planned" aria-hidden="true" />Planned batteries ({num(totals.planned.count)}, {num(totals.planned.mw)} MW)</li>}
+          {batteries && layers.queue && totals && <li data-testid="legend-queue"><span className={v6.sqSwatch} data-status="queue" aria-hidden="true" />ERCOT queue ({num(totals.queue.count)}, {num(totals.queue.mw)} MW, most without a signed agreement)</li>}
         </ul>
         <p className={classes.small}>{num(where.nUnplaced)} nodes are not on the map yet. Click a dot, pick from the list, or search.</p>
       </div>
-      {batteries && (layers.operating || layers.planned) && (
+      {batteries && (layers.operating || layers.planned || layers.queue) && (
         <p className={classes.small} data-testid="legend-source">
-          Squares are batteries sized by MW. Source: {layerSource(batteries)}.
+          Squares are batteries sized by MW. {layers.queue && 'Queue projects without coordinates sit at their county centre. '}Source: {layerSource(batteries)}.
         </p>
       )}
       {stackOn && (
@@ -205,7 +208,7 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
         </p>
       )}
       <p className={classes.small} data-testid="atlas-look">
-        What to look for: bigger, darker dots mean higher {label}. Neighbouring dots can differ a lot{strayStory(file).tailCount > 0 ? `; ${num(strayStory(file).tailCount)} nodes earn ${TAIL_RATIO}× their hub or more` : ''}.
+        What to look for: bigger, darker dots mean higher {label}. Neighbouring dots can differ a lot.
       </p>
     </>
   );
@@ -250,6 +253,13 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
             </div>
           </div>
           <p className={classes.meta} data-testid="atlas-metric-long">{mLong}, {year}{zone ? ` · ${zoneShort(zone)} load zone` : ''}</p>
+          {waiting && (
+            <p className={classes.small} role="status" data-testid="atlas-waiting">
+              {mDef.needs === 'ranges'
+                ? `Working out the range of every node from the years on file: ${Math.round(computed.progress * 100)}% done.`
+                : 'Reading every year on file to work this out.'}
+            </p>
+          )}
           {stackOn && <FixtureBanner files={[stackFile]} />}
           {V4 ? (
             <Suspense fallback={<><AtlasMap {...mapProps} />{legend}</>}>
@@ -268,42 +278,47 @@ export function AtlasView({ nodes: file, geo, sel, stack = null, files = [], onP
           {node && (
             <NodeCard
               node={node} file={file} hubs={hubs} sel={sel} stackOn={stackOn} stackFile={stackFile} upperFile={upperFile} metric={metric}
+              computed={computed} extra={extras.get(node.code) ?? null}
               bigValue={fmtNow(valueNow(node))} unit={unitNow} hash={hash} priceYears={priceYears}
               pinned={pins.some((p) => p.location === node.code)} full={pins.length >= 3}
               onAdd={(entry) => updatePins(addPin(pins, entry))}
             />
           )}
-          <TopList nodes={top} label={label} zone={zone} hubs={hubs} selected={code} onSelect={(c) => choose(c)} stackFile={stackOn ? stackFile : null} value={valueNow} fmt={fmtNow} />
+          <TopList nodes={top} label={label} zone={zone} summary={computed.summary} selected={code} onSelect={(c) => choose(c)} stackFile={stackOn ? stackFile : null} value={valueNow} fmt={fmtNow} />
         </div>
       </div>
 
-      <Stray file={file} />
       <Unplaced file={file} where={where} />
-      <Screener file={file} hubs={hubs} zone={zone} minRev={minRev} extras={extras} selected={code} onSelect={(c) => choose(c, true)} />
+      <Screener file={file} zone={zone} minRev={minRev} extras={extras} computed={computed} selected={code} onSelect={(c) => choose(c, true)} />
     </div>
   );
 }
 
 // ------------------------------------------------------------ selected node
 
-function NodeCard({ node, file, hubs, metric, bigValue, unit, hash, priceYears, pinned, full, onAdd, stackOn = false, stackFile = null, upperFile = null }: {
+function NodeCard({ node, file, hubs, metric, bigValue, unit, hash, priceYears, pinned, full, onAdd, computed, extra, stackOn = false, stackFile = null, upperFile = null }: {
   node: NodeRec; file: NodesFile; hubs: Map<string, number>; sel: Selection; metric: AtlasMetric; bigValue: string; unit: string; hash: string;
+  computed: NodeSummaries; extra: Extra | null;
   priceYears: Map<string, number[]> | null; pinned: boolean; full: boolean; onAdd: (e: CompareEntry) => void;
   stackOn?: boolean; stackFile?: StackFile | null; upperFile?: StackFile | null;
 }) {
   const row = stackOn ? stackFile?.nodes[node.code] ?? null : null;
   const upper = stackOn ? upperFile?.nodes[node.code] ?? null : null;
-  const ratio = ratioOf(node, hubs);
   const max = Math.max(...node.monthly, 0);
   const { year, duration_h: durH } = file.meta;
   const tone = metricDef(metric).tone;
+  const sum = computed.summary?.get(node.code);
+  const rng = computed.ranges?.get(node.code);
+  const wait = (ready: boolean) => (ready ? '–' : '…'); // a dash is a real "no value", an ellipsis is "still working"
+  const coming = extra ? comingMw(extra) : null;
   const stats: { id: string; label: string; value: string; term?: string }[] = [
     { id: 'rev', label: 'Revenue', value: usd(node.rev, 1), term: 'usd_per_kw_yr' },
-    { id: 'ratio', label: node.hub ? `vs ${node.hub}` : 'vs own hub', value: fmtRatio(ratio) },
-    { id: 'da', label: TERMS.dayAheadPlan.label, value: usd(node.da_rev, 1), term: 'da' },
+    { id: 'premium', label: 'Premium over hub', value: sum?.premium != null ? `${fmtSigned(sum.premium)}/mo` : wait(!!computed.summary) },
+    { id: 'p50', label: 'P50 range (plan)', value: rng ? usd(rng.p50, 1) : wait(!!computed.ranges) },
+    { id: 'pct', label: 'Rank this year', value: sum ? topLabel(sum.percentile) : wait(false) },
+    { id: 'years', label: 'Years in top 25%', value: sum ? `${sum.topYears} of ${sum.yearsOn}` : wait(false) },
     { id: 'capture', label: TERMS.captureRate.label, value: pct(node.capture), term: 'capture_rate' },
-    { id: 'top10', label: TERMS.top10DayShare.label, value: pct(node.top10), term: 'top10_day_share' },
-    { id: 'cycles', label: 'Cycles a year', value: num(node.cycles), term: 'cycles' },
+    { id: 'near', label: `Within ${STORAGE_MILES} mi`, value: extra && extra.operatingMw != null ? `${num(extra.operatingMw)} MW in, ${num(coming ?? 0)} coming` : '–' },
   ];
 
   // Studio, Day replay and Prices open at this node when it has a price file; otherwise at its hub, which always has one.
@@ -348,16 +363,19 @@ function NodeCard({ node, file, hubs, metric, bigValue, unit, hash, priceYears, 
       </ol>
       <p className={classes.small} data-testid="geo-note">{geoNote(node)}</p>
       <p className={classes.small}>
-        The ratio divides by {node.hub ?? 'the hub'} in the same all-node run ({usd(node.hub ? hubs.get(node.hub) : null, 1)}), so node and hub are on identical prices.
+        Premium is the node minus {node.hub ?? 'its hub'} ({usd(node.hub ? hubs.get(node.hub) : null, 1)} this year) in the same all-node run, so node and hub are on identical prices.
+        {sum && sum.premiumMonths < 12 && <> Only {sum.premiumMonths} complete months are on file.</>}
+        {' '}Coming is planned plus ERCOT-queue batteries, most of which will not be built.
       </p>
       <p className={classes.small} data-testid="node-battery">
         These figures are for a {durH}-hour battery, {num(file.meta.rte * 100, 0)}% round trip, {usd(file.meta.deg_cost_per_mwh, 0)}/MWh degradation.
         The buttons below keep the battery in the address, so Battery shows the same figures only with those settings.
       </p>
       <div className={v6.actions} data-testid="node-actions">
+        <a className={v6.act} data-primary href={reportHash(node.code, { durationH: durH })} data-testid="act-report">Open report</a>
         {target && (
           <>
-            <a className={v6.act} data-primary href={nodeLink('studio', hash, target.code, target.y, durH)} data-testid="act-studio">Run in Battery</a>
+            <a className={v6.act} href={nodeLink('studio', hash, target.code, target.y, durH)} data-testid="act-studio">Run in Battery</a>
             <a className={v6.act} href={nodeLink('day', hash, target.code, target.y, durH)} data-testid="act-day">Replay its best day</a>
             <a className={v6.act} href={nodeLink('prices', hash, target.code, target.y, durH)} data-testid="act-prices">Prices</a>
           </>
@@ -379,8 +397,8 @@ function NodeCard({ node, file, hubs, metric, bigValue, unit, hash, priceYears, 
   );
 }
 
-function TopList({ nodes, label, zone, hubs, selected, onSelect, stackFile = null, value, fmt }: {
-  nodes: NodeRec[]; label: string; zone: string | null; hubs: Map<string, number>; selected: string | null; onSelect: (code: string) => void; stackFile?: StackFile | null;
+function TopList({ nodes, label, zone, summary, selected, onSelect, stackFile = null, value, fmt }: {
+  nodes: NodeRec[]; label: string; zone: string | null; summary: NodeSummaries['summary']; selected: string | null; onSelect: (code: string) => void; stackFile?: StackFile | null;
   value: (n: NodeRec) => number | null; fmt: (v: number | null) => string;
 }) {
   return (
@@ -397,68 +415,12 @@ function TopList({ nodes, label, zone, hubs, selected, onSelect, stackFile = nul
               </span>
               <span className={classes.topVal}>
                 <span className={classes.mono}>{fmt(value(n))}</span>
-                <span className={classes.topSub}>{stackFile ? `Energy ${usd(stackFile.nodes[n.code]?.energy, 1)}` : `${fmtRatio(ratioOf(n, hubs))} hub`}</span>
+                <span className={classes.topSub}>{stackFile ? `Energy ${usd(stackFile.nodes[n.code]?.energy, 1)}` : summary?.get(n.code) ? topLabel(summary.get(n.code)!.percentile) : `rank ${n.rank}`}</span>
               </span>
             </button>
           </li>
         ))}
       </ol>
-    </section>
-  );
-}
-
-// ------------------------------------------------------------ node vs hub distribution
-
-function Stray({ file }: { file: NodesFile }) {
-  const { buckets, total, noHub } = ratioBuckets(file);
-  const rows = percentileRows(file);
-  const story = strayStory(file);
-  const band = Math.round((BUCKETS[1].hi - 1) * 100);
-  const maxN = Math.max(...buckets.map((b) => b.n), 1);
-  return (
-    <section className={classes.section} aria-labelledby="stray-title">
-      <p className={classes.eyebrow}>How far nodes stray from their hub</p>
-      <h2 id="stray-title" className={classes.h2} data-testid="stray-title">
-        {story.withinShare != null && <>{pct(story.withinShare)} of nodes earn within {band}% of their hub. </>}
-        {strayStory(file).tailCount > 0 && story.maxRatio != null && <>{strayStory(file).tailCount} earn {TAIL_RATIO} to {story.maxRatio.toFixed(1)} times as much.</>}
-      </h2>
-      <div className={classes.pair}>
-        <article className={classes.card}>
-          <h3 className={classes.cardTitle}>Nodes by revenue relative to own hub</h3>
-          <p className={classes.meta}>{total} nodes · {file.meta.year} · {file.meta.duration_h}-hour battery{noHub ? ` · ${noHub} without a load zone left out` : ''}</p>
-          <ul className={classes.buckets} data-testid="buckets">
-            {buckets.map((b) => (
-              <li key={b.label}>
-                <span className={classes.bucketLabel}>{b.label}</span>
-                <span className={classes.bucketTrack} aria-hidden="true"><span className={classes.bucketFill} data-tone={b.tone} style={{ width: `${(b.n / maxN) * 100}%` }} /></span>
-                <span className={classes.bucketCount}>{b.n} · {pct(b.share)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className={classes.small}>Each class includes its lower edge. Green is a premium over the hub; orange is the tail at {BUCKETS[3].lo} times and above.</p>
-        </article>
-        <article className={classes.card}>
-          <h3 className={classes.cardTitle}>Revenue percentiles</h3>
-          <p className={classes.meta}>{TERMS.revenueUnit.label}, and as a multiple of own hub</p>
-          <div className={classes.tableBox} tabIndex={0} role="region" aria-label="Revenue percentiles table, scrolls sideways when it does not fit">
-            <table className={classes.table} data-testid="percentiles">
-              <thead><tr><th scope="col">Percentile</th><th scope="col" className={classes.num}>{TERMS.revenueUnit.label}</th><th scope="col" className={classes.num}>vs hub</th></tr></thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.label}>
-                    <th scope="row" className={classes.mono}>{r.label}</th>
-                    <td className={classes.num}>{usd(r.rev, 1)}</td>
-                    <td className={classes.num} data-tail={r.ratio >= TAIL_RATIO || undefined}>{fmtRatio(r.ratio)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className={classes.small}>
-            Each column is its own percentile, so a row is not one node. Ratios divide by hub revenue from the same bulk price files, so node and hub are on identical data.
-          </p>
-        </article>
-      </div>
     </section>
   );
 }

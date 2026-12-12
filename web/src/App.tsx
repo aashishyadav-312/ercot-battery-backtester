@@ -13,6 +13,7 @@ import { useScheme } from './components/shell/SchemeProvider';
 import { tabsFor, type RoutedPage } from './shell/route';
 import { GlobalSearch } from './v6/search/GlobalSearch';
 import { DataThrough } from './v7/ui/DataThrough';
+import { NearestNote } from './v7/nodes/NearestNote';
 import Guide from './pages/Guide';
 import { Glossary } from './pages/Learn';
 import Home from './pages/Home';
@@ -22,7 +23,7 @@ const Atlas = lazy(() => import('./pages/Atlas'));
 const Economics = lazy(() => import('./pages/Economics')); // v6 Step 9: it runs the solver pool, so it loads only when opened
 const Studio = lazy(() => import('./pages/Studio')); // the solver and worker load only when someone opens this page
 import Method from './pages/Method';
-const SiteReport = lazy(() => import('./v5/site/SiteReport')); // V5 site report: its geo and result loaders come with the chunk
+const SiteRedirect = lazy(() => import('./v7/nodes/SiteRedirect')); // `#/site?lat=&lon=` opens the report of the nearest node
 const DayPage = lazy(() => import('./v6/day/DayPage')); // Step 5 fills it
 const PricesPage = lazy(() => import('./v6/markets/PricesPage')); // Step 6 fills it
 const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fills it
@@ -39,7 +40,7 @@ const FLAT_HEADINGS: RoutedPage[] = [];
 const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'economics', 'prices', 'trends'];
 
 const VIEWS: Record<RoutedPage, React.ComponentType> = {
-  site: SiteReport, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, studio: Studio, day: DayPage, economics: Economics,
+  site: SiteRedirect, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, studio: Studio, day: DayPage, economics: Economics,
   prices: PricesPage, trends: TrendsPage,
   learn: Guide, method: Method, glossary: Glossary,
 };
@@ -83,6 +84,7 @@ export default function App() {
           </ViewBar>
         )}
         {(page === 'home' || page === 'site') && <div className={classes.through}><DataThrough /></div>}
+        {page === 'report' && <NearestNote />}
         {selectors && <Group hiddenFrom="md" mb="md"><div style={{ width: '100%' }}><Selectors fullWidth /></div></Group>}
         {selectors && <SelectorNotes />}
         {/* Keyed by page so each page arrives with a short rise-and-fade (fade only under reduced motion). */}

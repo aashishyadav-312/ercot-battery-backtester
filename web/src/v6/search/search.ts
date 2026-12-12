@@ -2,6 +2,7 @@
 // Finds locations (nodes, hubs, load zones) by code, counties and cities (the Atlas place search), "lat, lon", and pages by name.
 import { buildSearchIndex, inTexas, parseLatLon, searchSites, type SearchIndex } from '../../v4/geo/search';
 import { siteHash } from '../../v5/siteTarget';
+import { reportHash } from '../../v7/nodes/links';
 import { TABS, pathOf, type RoutedPage } from '../../shell/route';
 import { describeLocation, type CatalogLocation } from '../scenario/catalog';
 import { scenarioQuery } from '../scenario/scenario';
@@ -47,15 +48,17 @@ export function withLocation(query: string, code: string): string {
 
 export function locationActions(code: string, query: string): SearchAction[] {
   return [
+    { label: 'Open report', href: reportHash(code, { durationH: Number(new URLSearchParams(query).get('dur')) || null }) },
     { label: 'Run a battery', href: `#/battery?${withLocation(query, code)}` },
     { label: 'Show on map', href: `#/nodes?${new URLSearchParams({ loc: code })}` },
     { label: 'Prices', href: `#/market?${withLocation(query, code)}` },
   ];
 }
 
-export function placeActions(lat: number, lon: number): SearchAction[] {
+/** A county, city or point opens the report of the nearest node that has one (`#/site` finds it), naming the place on top. */
+export function placeActions(lat: number, lon: number, place?: string): SearchAction[] {
   return [
-    { label: 'Open site report', href: siteHash(lat, lon) },
+    { label: 'Open report', href: siteHash(lat, lon, place) },
     { label: 'Show on map', href: `#/nodes?${new URLSearchParams({ lat: lat.toFixed(4), lon: lon.toFixed(4) })}` },
   ];
 }
@@ -63,7 +66,7 @@ export function placeActions(lat: number, lon: number): SearchAction[] {
 interface PageEntry { page: RoutedPage; label: string; names: string[] }
 /** Other names for a page that a visitor might still type. */
 const ALIASES: Partial<Record<RoutedPage, string[]>> = {
-  studio: ['studio', 'revenue', 'custom'], atlas: ['atlas', 'map'], prices: ['markets', 'live', 'today'], trends: ['research', 'findings'],
+  studio: ['studio', 'revenue', 'custom'], atlas: ['atlas', 'map', 'screener'], report: ['node report', 'site report'], prices: ['markets', 'live', 'today'], trends: ['research', 'findings'],
   learn: ['basics', 'site guide', 'about', 'author', 'contact'], method: ['limits'],
 };
 /** Every page a visitor can open, with the names they might type: its own label, its tab's, and a few old names. */
@@ -110,7 +113,7 @@ export function runSearch(raw: string, data: SearchData, scenario = ''): SearchR
 
   if (data.places) {
     for (const h of searchSites(data.places, text, GROUP_LIMIT.Places)) {
-      out.push({ id: `place:${h.kind}:${h.label}`, group: 'Places', label: h.label, sub: h.sub, actions: placeActions(h.lat, h.lon) });
+      out.push({ id: `place:${h.kind}:${h.label}`, group: 'Places', label: h.label, sub: h.sub, actions: placeActions(h.lat, h.lon, h.label) });
     }
   }
   out.push(...pageResults(q).slice(0, GROUP_LIMIT.Pages));
