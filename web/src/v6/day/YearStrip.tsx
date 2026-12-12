@@ -19,6 +19,9 @@ interface Props {
   hrefFor: (date: string) => string;
   powerMw: number;
   strategyLabel: string;
+  /** Heading and subtitle, when the strip is not the year of a scenario (V8: a battery's actual days). */
+  title?: string;
+  subtitle?: string;
 }
 
 /** Month names under the strip, each as wide as its run of days. */
@@ -37,7 +40,7 @@ export function monthSpans(dates: string[]): { label: string; count: number }[] 
  * One thin cell per day of the scenario, coloured by the day's revenue; a click opens that day. It fills in as the year run
  * finishes chunks, so it is useful while the run is still partial. Below it, ten chips jump to the ten best days.
  */
-export function YearStrip({ days, selected, onOpen, best, hrefFor, powerMw, strategyLabel }: Props) {
+export function YearStrip({ days, selected, onOpen, best, hrefFor, powerMw, strategyLabel, title = 'The year, day by day', subtitle }: Props) {
   const max = useMemo(() => days.reduce((m, d) => (d.revenue != null && d.revenue > m ? d.revenue : m), 0), [days]);
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -49,8 +52,8 @@ export function YearStrip({ days, selected, onOpen, best, hrefFor, powerMw, stra
 
   return (
     <Card
-      title="The year, day by day"
-      subtitle={`One cell per day, darker for a higher revenue (${strategyLabel}). Click a day to replay it.`}
+      title={title}
+      subtitle={subtitle ?? `One cell per day, darker for a higher revenue (${strategyLabel}). Click a day to replay it.`}
       csv={() => ({ filename: 'revenue-by-day.csv', headers: ['date', 'revenue'], rows: days.map((d) => [d.date, d.revenue]) })}
       footer={
         best.length > 0 ? (
