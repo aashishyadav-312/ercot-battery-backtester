@@ -1,5 +1,6 @@
-// Where the Monday email sign-up goes (v9 Step 3 replaces this file's body with the subscribe box). Step 2 leaves the slot empty,
-// so the page has nothing half-built on it.
-export function SubscribeSlot(): null {
-  return null;
+// Where the Monday email sign-up sits on the watchlist page (v9 Step 3 fills the slot Step 2 left).
+import { SubscribeBox } from '../brief/SubscribeBox';
+
+export function SubscribeSlot() {
+  return <SubscribeBox where="watch" />;
 }

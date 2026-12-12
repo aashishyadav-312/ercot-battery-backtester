@@ -156,8 +156,8 @@ The weekly prompt (replaces the monthly one; the V8 monthly steps are kept as st
 
 > Weekly data refresh for repository aashishyadav-312/ercot-battery-backtester (the Chargeline site). Follow
 > docs/data-refresh.md on the newest vN branch (highest N, 9 or later). Do not ask for permission; pushing data-live and
-> dispatching the deploy are pre-approved. Never send or schedule an email; the Monday email is a separate step that the
-> repository's docs/email.md describes (draft only until the user has said yes).
+> dispatching the deploy are pre-approved. Never send an email except through step 9, which sends only when
+> the repository's docs/email.md records the user's yes (draft only until then).
 >
 > 1. git fetch origin; check out the newest vN branch; git fetch origin data-live; git worktree add .data-live data-live;
 >    pip install -e ".[dev]". ERCOT_API_USERNAME, ERCOT_API_PASSWORD and ERCOT_API_SUBSCRIPTION_KEY are in the environment.
@@ -179,6 +179,11 @@ The weekly prompt (replaces the monthly one; the V8 monthly steps are kept as st
 >    `gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows/deploy.yml/dispatches -f ref=main`.
 >    Wait about 5 minutes, then confirm https://aashishyadav-312.github.io/ercot-battery-backtester/data/meta.json shows the
 >    new through.prices and through.digest (and through.fleet when a month was added), and that .../data/digest/latest.json loads.
+>
+> 9. The Monday email (V9 Step 3), after the deploy is confirmed: `python -m scripts.send_brief` makes (or refreshes) the week's
+>    DRAFT in Buttondown. Read docs/email.md "Send approval": only when it says `Send approved: yes` run
+>    `python -m scripts.send_brief --send --approved` instead. Report the draft or sent line it prints. If it exits 3 (no
+>    Buttondown key) say so; do not retry.
 >
 > Notes: gh pr and GraphQL are blocked, use gh api. If ERCOT answers 403 or a secret is missing, stop and report; do not retry
 > in a loop. Never push to main (the deploy dispatch is the only main action) and never force-push. Finish with a short
