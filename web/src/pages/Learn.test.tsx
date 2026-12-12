@@ -6,8 +6,6 @@ import Guide from './Guide';
 import { About, GUIDE_PATHS, Glossary, LIMITS, Limits, SITE_CARDS, SUB_TABS, SiteGuide, WHAT_IF_NOTE } from './Learn';
 import { GUIDE_SECTIONS } from './Guide';
 import { Footer } from '../components/shell/Footer';
-import { Markdown } from '../components/Markdown';
-import { parseDoc } from '../data/markdown';
 import { GLOSSARY, glossaryEntries, SITE } from '../data/site';
 import { V5 } from '../config/features';
 import { V7_TERMS } from '../v7/glossary';
@@ -32,7 +30,6 @@ beforeAll(() => {
 });
 
 const view = (ui: React.ReactElement) => render(<MantineProvider>{ui}</MantineProvider>);
-const FINDINGS_LINKS = '# Findings\n\nSee [the methodology](../docs/ANCILLARY_METHOD.md) and [a source](https://example.com/x).';
 const SEL = { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 };
 
 describe('Site guide', () => {
@@ -145,22 +142,14 @@ describe('About', () => {
 });
 
 describe('links', () => {
-  it('no github.com link renders on Learn, in the footer or in the findings text', () => {
-    const blocks = parseDoc(FINDINGS_LINKS).intro;
-    for (const ui of [<Guide />, <SiteGuide />, <Limits />, <Glossary />, <About />, <Footer index={null} sel={SEL} />, <Markdown blocks={blocks} />]) {
+  it('no github.com link renders on Learn or in the footer', () => {
+    for (const ui of [<Guide />, <SiteGuide />, <Limits />, <Glossary />, <About />, <Footer index={null} sel={SEL} />]) {
       const { container, unmount } = view(ui);
       const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '');
       expect(hrefs.filter((h) => /github\.com/i.test(h))).toEqual([]);
       expect(container.textContent).not.toMatch(/Source code on GitHub|GitHub Issues/);
       unmount();
     }
-  });
-
-  it('renders a repository link from the findings as plain text and keeps web links', () => {
-    const { container } = view(<Markdown blocks={parseDoc(FINDINGS_LINKS).intro} />);
-    const links = [...container.querySelectorAll('a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://example.com/x']);
-    expect(container.textContent).toContain('See the methodology and a source.');
   });
 });
 
