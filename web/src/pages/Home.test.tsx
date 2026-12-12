@@ -77,8 +77,7 @@ describe('Home shows the loaded numbers', () => {
     expect(screen.getByTestId('chip-1').textContent).toContain(pct(run('HB_WEST').capture_rate));
     const top = NODES.nodes.find((n) => n.rank === 1)!;
     expect(screen.getByTestId('chip-3').textContent).toContain(pct(top.capture));
-    fireEvent.click(screen.getByRole('button', { name: 'Top-10-day share' }));
-    expect(screen.getByTestId('chip-2').textContent).toContain(pct(run('HB_HOUSTON').top10_day_share));
+    expect(screen.queryByRole('button', { name: 'Top-10-day share' })).toBeNull(); // V7 dropped it from the maps
   });
 
   it('labels the rank-1 node "location under review" when its geocode is manual_review', () => {

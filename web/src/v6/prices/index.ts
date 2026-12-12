@@ -6,6 +6,9 @@ import { liveUrl, loadMeta, resetLiveForTests } from '../../v7/data/live';
 import { loadPriceIndex, type PriceIndex } from '../../data/loader';
 import { parsePriceFile, type PriceFile } from '../../custom/prices';
 import { isOwnCode, ownFile } from './own';
+import { liveReachesFurther } from './reach';
+
+export { liveReachesFurther };
 
 export type { PriceFile };
 export type LocationKind = 'hub' | 'node' | 'zone';
@@ -93,10 +96,12 @@ export async function listLocations(): Promise<PriceLocation[]> {
 export async function priceFileUrl(code: string, year: number): Promise<string | null> {
   const builtIn = await loadPriceIndex();
   const own = builtIn.files.find((f) => f.location === code && f.year === year);
-  if (own) return `${PRICES}${own.file}?v=${V}`;
+  // A built-in year to date stops where the built-in files were last cut; the shared files are refreshed every month. Use them when they
+  // reach further, so a hub's year to date ends on the same day as every node's (the rule is the same one buildCoverage uses).
+  if (own && !(own.rt_last_day < `${year}-12-31`)) return `${PRICES}${own.file}?v=${V}`; // a whole year (or no date given): built-in
   const nodes = await loadNodesIndex();
-  if (nodes?.years[String(year)]?.locations.some((l) => l.code === code)) return liveUrl(`prices/nodes/${year}/${code}.ebp`);
-  return null;
+  if (liveReachesFurther(nodes, code, year, own?.rt_last_day)) return liveUrl(`prices/nodes/${year}/${code}.ebp`);
+  return own ? `${PRICES}${own.file}?v=${V}` : null;
 }
 
 /** Most recently used last. */

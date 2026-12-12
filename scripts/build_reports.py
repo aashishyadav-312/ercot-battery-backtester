@@ -33,6 +33,9 @@ COMPLETE_SHARE = 0.9
 TOP_COUNT = 25
 PCT_DECIMALS = 3
 _RUN = re.compile(r"^nodes_(\d{4})_(\d+)h\.json$")
+#: County of each placed node (results/v4/geo/node_index.json, built from EIA-860 plant records). The run files carry a county
+#: only for county-level placements, so without this most reports and the Home list would show no county.
+NODE_INDEX = Path(__file__).resolve().parent.parent / "results" / "v4" / "geo" / "node_index.json"
 SOURCE = "runs/ (ERCOT public API archive: NP6-905-CD real-time, NP4-190-CD day-ahead; daily battery LP, 100 MW, RTE 0.85, $10/MWh degradation)"
 
 
@@ -76,8 +79,30 @@ def percentiles(nodes: list[dict]) -> dict[str, float]:
 
 # ---------------------------------------------------------------- building
 
+def _counties() -> dict[str, str]:
+    try:
+        raw = json.loads(NODE_INDEX.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {code: e["county"] for code, e in raw.items() if isinstance(e, dict) and isinstance(e.get("county"), str) and e["county"]}
+
+
+_COUNTY: dict[str, str] | None = None
+
+
+def county_of(code: str, row: dict) -> str | None:
+    """The run file's county, else the county of the node's plant in the geo index."""
+    global _COUNTY
+    if row.get("county"):
+        return row["county"]
+    if _COUNTY is None:
+        _COUNTY = _counties()
+    return _COUNTY.get(code)
+
+
 def _info(row: dict, kind: str) -> dict:
-    return {"kind": kind, "hub": row.get("hub"), "lz": row.get("lz"), "county": row.get("county"), "lat": row.get("lat"), "lon": row.get("lon")}
+    county = county_of(row["code"], row) if kind == "node" else row.get("county")
+    return {"kind": kind, "hub": row.get("hub"), "lz": row.get("lz"), "county": county, "lat": row.get("lat"), "lon": row.get("lon")}
 
 
 def build(runs: dict[tuple[int, int], dict]) -> tuple[dict[str, dict], list[dict]]:

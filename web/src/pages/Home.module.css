@@ -171,7 +171,7 @@
 .keyFoot p { margin: 0; max-width: 46em; font-size: 14px; line-height: 1.55; color: var(--muted); }
 
 /* ------------------------------------------------ sections */
-.section { padding: 64px 0 0; }
+.section { padding: 64px 0 0; min-width: 0; } /* a flex child: without min-width the wide Top nodes table widens the page on a phone */
 .h2, .h3 {
   margin: 0;
   font-family: var(--mantine-font-family-headings);

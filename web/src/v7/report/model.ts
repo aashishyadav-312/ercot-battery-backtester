@@ -111,10 +111,8 @@ export function tierOf(pct: number): TierLabel {
   return TIERS.find((t) => pct >= t.min)?.label ?? BOTTOM_TIER;
 }
 
-/** "Top X%" as a whole number: 100 minus the percentile, rounded up, never below 1. */
-export function topPercent(pct: number): number {
-  return Math.max(1, Math.ceil(100 - pct));
-}
+/** "Top X%" as a whole number: 100 minus the percentile, rounded up, never below 1. One rule for the report, the map and the screener. */
+export { topPercent } from '../nodes/rank';
 
 // ---------------------------------------------------------------- premium
 

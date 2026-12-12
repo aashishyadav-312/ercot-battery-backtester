@@ -38,6 +38,14 @@ describe('coverage', () => {
     ]);
     expect(yearsOf('KEECHI_U1', c)).toEqual([2025, 2026]);
   });
+
+  it('takes the node files\' days for a built-in year to date that they carry further (V7 monthly refresh)', () => {
+    const builtIn = BUILTIN.files.find((f) => f.location === 'HB_WEST' && f.year === 2026)!;
+    const later: NodesIndex = { ...NODES, years: { ...NODES.years, '2026': { through: '2026-12-10', count: 1, bytes: 1, locations: [{ code: 'HB_WEST', kind: 'hub', zone: null, bytes: 1 }] } } };
+    expect(buildCoverage(BUILTIN, later).find((x) => x.location === 'HB_WEST' && x.year === 2026)).toEqual({ location: 'HB_WEST', year: 2026, first: '2026-01-01', last: '2026-12-10' });
+    const same: NodesIndex = { ...later, years: { ...later.years, '2026': { ...later.years['2026'], through: builtIn.rt_last_day } } };
+    expect(buildCoverage(BUILTIN, same).find((x) => x.location === 'HB_WEST' && x.year === 2026)!.last).toBe(builtIn.rt_last_day);
+  });
 });
 
 describe('year to date', () => {

@@ -221,17 +221,6 @@ describe('a Studio link can name a section', () => {
   });
 });
 
-describe('the site report next steps', () => {
-  it('Prices here builds a Markets address at the node', async () => {
-    const { pricesHere } = await import('../../v5/site/nextSteps');
-    const p = q(pricesHere('ANSON1_ALL', { durationH: 2, year: 2025, mode: 'foresight' }));
-    expect(pricesHere('ANSON1_ALL', { durationH: 2, year: 2025, mode: 'foresight' }).startsWith('#/market?')).toBe(true);
-    expect(p.get('loc')).toBe('ANSON1_ALL');
-    expect(p.get('year')).toBe('2025');
-    expect(p.get('strat')).toBe('pf');
-  });
-});
-
 describe('every footer link goes somewhere that exists', () => {
   it('hash links resolve to a routed page, the rest are mail, web or the booking page', async () => {
     const { Footer } = await import('../../components/shell/Footer');

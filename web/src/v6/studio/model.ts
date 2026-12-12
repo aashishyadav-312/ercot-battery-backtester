@@ -7,6 +7,7 @@ import { locName } from '../../data/site';
 import type { IndexRun, NodesFile, Run } from '../../data/types';
 import { PRECOMPUTED, formQuery, type Coverage, type CustomForm } from '../../custom/params';
 import type { NodesIndex } from '../prices';
+import { liveReachesFurther } from '../prices/reach';
 import { compareQuery, scenarioQuery, type CompareEntry } from '../scenario/scenario';
 import { whatIfQuery, type WhatIf } from '../solve/whatif';
 
@@ -15,11 +16,15 @@ import { whatIfQuery, type WhatIf } from '../solve/whatif';
 
 /**
  * First and last day with prices for every location-year: the built-in files as listed in data/prices/index.json, then each node
- * year from nodes/index.json (a node year runs from January 1 to that year's `through`). The built-in entry wins when both exist.
+ * year from nodes/index.json (a node year runs from January 1 to that year's `through`). The built-in entry wins when both exist,
+ * unless the node files reach a later day (the year to date: the built-in files are not refreshed, the node files are).
  * Without a nodes index only the built-in ten are covered.
  */
 export function buildCoverage(builtIn: PriceIndex, nodes: NodesIndex | null): Coverage[] {
-  const out: Coverage[] = builtIn.files.map((f) => ({ location: f.location, year: f.year, first: f.rt_first_day, last: f.rt_last_day }));
+  // A built-in year that the shared files carry further (the year to date, refreshed monthly) takes the shared files' days.
+  const out: Coverage[] = builtIn.files.map((f) => (liveReachesFurther(nodes, f.location, f.year, f.rt_last_day)
+    ? { location: f.location, year: f.year, first: `${f.year}-01-01`, last: nodes!.years[String(f.year)].through }
+    : { location: f.location, year: f.year, first: f.rt_first_day, last: f.rt_last_day }));
   const have = new Set(out.map((c) => `${c.location}:${c.year}`));
   for (const [year, y] of Object.entries(nodes?.years ?? {})) {
     for (const l of y.locations) {

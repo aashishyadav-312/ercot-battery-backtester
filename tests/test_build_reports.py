@@ -2,6 +2,7 @@
 
 import json
 
+import scripts.build_reports as br
 from scripts.build_reports import build, load_runs, percentiles, write_all
 
 FULL = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -130,3 +131,10 @@ def test_a_location_that_left_the_runs_loses_its_report(tmp_path):
     stale.write_text("{}")
     write_all(data)
     assert not stale.exists()
+
+
+def test_county_comes_from_the_geo_index_when_the_run_file_has_none(monkeypatch):
+    monkeypatch.setattr(br, "_COUNTY", {"NODE_X": "Maverick"})
+    assert br.county_of("NODE_X", {"county": None}) == "Maverick"
+    assert br.county_of("NODE_X", {"county": "Ector"}) == "Ector"  # the run file wins
+    assert br.county_of("NODE_Y", {}) is None
