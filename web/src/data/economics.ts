@@ -117,12 +117,15 @@ export function capacityFactor(a: Assumptions, t: number): number {
 /** Installed cost before the tax credit, $/kW: energy cost x duration, plus the power cost. */
 export const installedPerKw = (a: Assumptions, durationH: number) => a.costPerKwh * durationH + (a.powerCostPerKw ?? 0);
 
+/** One-time augmentation outlay paid at the end of year t, $/kW (0 in every other year). v11 Deal reuses this rule. */
+export const augmentationInYear = (a: Assumptions, durationH: number, t: number) => (t === a.augYear ? a.augCostPerKwh * durationH : 0);
+
 /** Cash flows for one kW; index 0 is the (negative) year-0 outlay after the tax credit. */
 export function cashFlows(a: Assumptions, r: Resource): number[] {
   const flows = [-installedPerKw(a, r.durationH) * (1 - a.itc)];
   for (let t = 1; t <= a.lifeYears; t++) {
     let cf = revenueInYear(a, r.revenuePerKwYr, t) * capacityFactor(a, t) - a.omPerKwYr;
-    if (t === a.augYear) cf -= a.augCostPerKwh * r.durationH;
+    cf -= augmentationInYear(a, r.durationH, t);
     flows.push(cf);
   }
   return flows;

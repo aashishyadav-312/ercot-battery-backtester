@@ -13,6 +13,7 @@ export const FIN_DEBT = raw.debt;
 export const FIN_TAX = raw.tax;
 export const FIN_TOLL = raw.toll;
 export const FIN_RETURNS = raw.returns;
+export const FIN_MODEL = raw.model;
 export const FIN_FIELDS = raw.inputs.fields;
 
 /** Every entry that has a source, as `[path, entry]`, for the "where these numbers come from" box and the tests. */
