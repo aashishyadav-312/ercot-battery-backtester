@@ -31,7 +31,7 @@ const REBUILT = [
 // files below have decimals that are styling only (line heights, stroke widths, an input step, an example coordinate in a hint).
 const V6_STYLE_ONLY = new Set([
   'v6/ui/ChartCard.tsx', 'v6/search/GlobalSearch.tsx', 'v6/search/SearchButton.tsx', 'v6/scenario/ScenarioBar.tsx',
-  'v13/track/TrackPage.tsx', 'v13/track/PastYears.tsx', 'v6/markets/PricesPage.tsx', 'v6/contact/BookCall.tsx',
+  'v13/track/PastYears.tsx', 'v6/markets/PricesPage.tsx', 'v6/contact/BookCall.tsx',
 ]);
 const V6_SCREENS = (readdirSync(new URL('../v6', import.meta.url), { recursive: true }) as string[])
   .map((f) => `v6/${f.split('\\').join('/')}`)
@@ -74,7 +74,15 @@ const V12_CONSTRAINTS = (readdirSync(new URL('../v12/constraints', import.meta.u
   .map((f) => `v12/constraints/${f}`)
   .sort();
 
+// v13 (Step 2): every screen file of Market > Track record. PastYears.tsx stays in V6_STYLE_ONLY (it is the moved Trends chart, with its own
+// styling decimals), so it is skipped here; every new screen (page, next month, hit tiles, past months) must have none.
+const V13_TRACK = (readdirSync(new URL('../v13/track', import.meta.url)) as string[])
+  .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx') && f !== 'PastYears.tsx')
+  .map((f) => `v13/track/${f}`)
+  .sort();
+
 describe('no hardcoded decimal numbers in rebuilt screens', () => {
+  it('checks the v13 track record screens too', () => expect(V13_TRACK.length).toBeGreaterThan(3));
   it('checks the v12 constraints screens too', () => expect(V12_CONSTRAINTS.length).toBeGreaterThan(5));
   it('checks the v11 deal screens too', () => expect(V11_DEAL.length).toBeGreaterThan(5));
   it('checks the v10 large load screens too', () => expect(V10_LARGELOAD.length).toBeGreaterThan(4));
@@ -82,7 +90,7 @@ describe('no hardcoded decimal numbers in rebuilt screens', () => {
   it('checks the v8 fleet screens too', () => expect(V8_FLEET.length).toBeGreaterThan(3));
   it('checks the v7 report screens too', () => expect(V7_REPORT.length).toBeGreaterThan(2));
   it('checks the v6 screens too', () => expect(V6_SCREENS.length).toBeGreaterThan(10));
-  it.each([...REBUILT, ...V6_SCREENS, ...V7_REPORT, ...V8_FLEET, ...V9_BRIEF, ...V10_LARGELOAD, ...V11_DEAL, ...V12_CONSTRAINTS, 'v12/constraints/ConstraintsPage.tsx'])('%s', (file) => {
+  it.each([...REBUILT, ...V6_SCREENS, ...V7_REPORT, ...V8_FLEET, ...V9_BRIEF, ...V10_LARGELOAD, ...V11_DEAL, ...V12_CONSTRAINTS, 'v12/constraints/ConstraintsPage.tsx', ...V13_TRACK])('%s', (file) => {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const hits = src.split('\n').map((line, i) => ({ line: i + 1, text: line.trim() })).filter((l) => /\$?[0-9]+\.[0-9]/.test(l.text));
     expect(hits).toEqual([]);
