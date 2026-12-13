@@ -165,6 +165,13 @@
       "checked": "2026-12-13"
     }
   },
+  "model": {
+    "assumption": true,
+    "text": "Modelling choices made for Deal, not market rules. (1) Merchant cases use the range for the node and duration, with revenue decline and capacity fade applied each year, and no haircut. The lender haircut applies only to the P50 case used to size debt. (2) A toll pays the same every year of its term and does not fade. After the term, the tolled case earns the merchant P50 for equity returns and the merchant P90 for sizing debt. (3) Augmentation is paid by equity and is left out of the cash that services debt. (4) Debt is level payments at year end, and is never more than the cost after the tax credit. (5) Equity IRR and NPV are before income tax. Change any of this by reading it, then replace the number you disagree with.",
+    "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+    "asOf": "2026-06-24",
+    "checked": "2026-12-13"
+  },
   "inputs": {
     "assumption": true,
     "text": "Bounds and defaults for the Deal form. Costs, life, revenue decline and capacity fade come from Economics and its config (data/economics.ts, v6/sizing/config.ts); they are not repeated here. A number is a placeholder until you replace it.",
