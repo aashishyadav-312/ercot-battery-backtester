@@ -217,12 +217,6 @@ function fadedAnnuity(a: Assumptions) {
   return v;
 }
 
-/**
- * Toll equivalent (v6): year-one revenue spread evenly over twelve months, $ per kW-month. It is the flat monthly payment that
- * would match the first year's revenue, not a quote for a tolling agreement (those price in risk, terms and operating limits).
- */
-export const tollPerKwMonth = (yearOneRevenuePerKwYr: number) => yearOneRevenuePerKwYr / 12;
-
 // ------------------------------------------------------------------ sensitivity (tornado)
 
 export interface TornadoRow {

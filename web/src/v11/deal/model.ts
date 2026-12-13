@@ -7,7 +7,7 @@ import { evaluateDeal, defaultTerms, type DealRange, type DealResult, type DealT
 import type { DealParams } from './address';
 import { BPS, MONTHS, PERCENT } from './config';
 
-const CASE_PHRASE = { tolled: 'tolled', p50: 'merchant P50 (after the haircut)', p90: 'merchant P90 (downside)' } as const;
+const CASE_PHRASE = { tolled: 'tolled', p50: 'P50 after the haircut', p90: 'P90 (downside)' } as const;
 
 export type { DebtKey, EquityKey } from './deal';
 import type { DebtKey } from './deal';
@@ -86,9 +86,9 @@ export function tollLine(v: DealView): string {
 }
 
 export function breakEvenText(x: number | null, max: number): string {
-  if (x === null) return `No toll up to ${usd(max, 0)}/kW-month gives tolled equity the same value as merchant P50 equity.`;
-  if (x === 0) return 'Even a free toll matches merchant P50 equity at these inputs.';
-  return `Tolled equity is worth the same as merchant P50 equity at ${usd(x, 2)}/kW-month. A higher toll is worth more to the owner, a lower one less.`;
+  if (x === null) return `No toll up to ${usd(max, 0)}/kW-month brings tolled equity NPV up to merchant P50 equity NPV.`;
+  if (x === 0) return 'Tolled equity NPV is at or above merchant P50 equity NPV even with no toll payment, at these inputs.';
+  return `Tolled equity NPV equals merchant P50 equity NPV at ${usd(x, 2)}/kW-month, both discounted at the equity rate in the form.`;
 }
 
 /** The note a visitor needs when a higher toll does not raise tolled debt (Step 1 `tolledTailBinds`). */
@@ -101,7 +101,11 @@ export function tailText(v: DealView): string | null {
 export function debtText(v: DealView): string {
   const d = v.result.debt;
   const k = v.result.bindingCase;
-  return `The ${CASE_PHRASE[k]} case carries the least debt, ${usd(d[k].debt, 0)}/kW, ${share(v.result.debtShare[k])} of the cost after the tax credit. It is the case that binds if the lender sizes on all three.`;
+  const s = v.result.debtShare;
+  const how = v.terms.merchantSized === 'min'
+    ? `Of the two merchant tests, ${CASE_PHRASE[k]} gives the smaller loan, so it sets the merchant loan`
+    : `The merchant loan uses the ${CASE_PHRASE[k]} test alone`;
+  return `${how}: ${usd(d[k].debt, 0)}/kW, ${share(s[k])} of the cost after the tax credit. The tolled case supports ${usd(d.tolled.debt, 0)}/kW, ${share(s.tolled)}.`;
 }
 
 export function returnsText(v: DealView): string {

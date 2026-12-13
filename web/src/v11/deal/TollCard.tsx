@@ -31,7 +31,7 @@ export function TollCard({ p, set, view, resampledYears, locLabel }: Props) {
       <div className={classes.sectionHead}>
         <h2 className={classes.h2}>Toll against merchant</h2>
         <p className={classes.sub}>
-          Is this toll better than running the battery on the market? Merchant revenue is drawn as a band from P90 (downside) to P10 (upside) with the P50 line, after the yearly decline and fade. The toll is the flat orange line.
+          How the toll compares with merchant revenue, year by year. Merchant revenue is drawn as a band from P90 (downside) to P10 (upside) with the P50 line, after the yearly decline and fade. The toll is the flat orange line.
         </p>
       </div>
 

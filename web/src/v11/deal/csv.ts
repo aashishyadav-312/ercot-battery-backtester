@@ -50,7 +50,7 @@ export function dealCsvRows(p: DealParams, view: DealView | null): CsvRow[] {
   put({ section: 'cost', item: 'cost after the tax credit', value: r2(r.netCapex), unit: '$/kW' });
   DEBT_ORDER.forEach((k) => {
     const d = r.debt[k];
-    put({ section: 'debt', item: `${DEBT_SHORT[k]} debt`, value: r2(d.debt), unit: '$/kW', note: k === r.bindingCase ? 'binding case' : null });
+    put({ section: 'debt', item: `${DEBT_SHORT[k]} debt`, value: r2(d.debt), unit: '$/kW', note: k === r.bindingCase ? 'sets the merchant loan' : null });
     put({ section: 'debt', item: `${DEBT_SHORT[k]} level payment`, value: r2(d.payment), unit: '$/kW-yr' });
     put({ section: 'debt', item: `${DEBT_SHORT[k]} share of cost after the tax credit`, value: r2(r.debtShare[k]), unit: 'share' });
   });

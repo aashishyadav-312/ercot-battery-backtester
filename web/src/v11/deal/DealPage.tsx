@@ -1,5 +1,5 @@
 // Battery > Deal (`#/battery/deal`). For developers negotiating a toll, offtakers pricing one, and lenders and advisers triaging a deal:
-// is this toll better than running the battery on the market, how much debt does each case carry, and how often would merchant have
+// how does this toll compare with running the battery on the market, how much debt does each case carry, and how often would merchant have
 // won in past years? The revenue is the node's range from resampled past years (v7); the finance conventions are config/finance.json,
 // each with its source or the word "assumption". Replaces Economics. Plan: docs/PLAN_V11.md.
 import { useEffect, useMemo, useState } from 'react';
@@ -85,7 +85,7 @@ export default function DealPage() {
         <p className={classes.eyebrow}>Battery · Deal</p>
         <h1 className={classes.title} data-testid="deal-title">Deal check</h1>
         <p className={classes.lede}>
-          For developers negotiating a toll, offtakers pricing one, and lenders and advisers triaging a deal. Is this toll better than running the battery on the market, how much debt could each case carry, and how often would merchant have won in past years?
+          For developers negotiating a toll, offtakers pricing one, and lenders and advisers triaging a deal. How does this toll compare with running the battery on the market, how much debt does each case support at the coverage ratios you set, and how often did merchant revenue beat the toll in resampled past years?
         </p>
         <p className={classes.frame} data-testid="deal-caveat">{FIN_CAVEAT.text}</p>
         <div className={`${classes.actions} ${classes.noPrint}`}>

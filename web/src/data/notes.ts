@@ -1,8 +1,7 @@
 // Plain-language helper lines, built from result metadata and computed outputs (never typed figures).
 
 import type { IndexRun } from './types';
-import type { Outputs } from './economics';
-import { fmtDate, usd } from './format';
+import { fmtDate } from './format';
 
 /** "2026 = Jan 1, 2026 to Mar 14, 2026, scaled to a full year. Updated monthly." for a partial year; null for a full one. */
 export function yearNote(index: IndexRun[] | null, year: number): string | null {
@@ -20,10 +19,3 @@ export function degNote(degs: readonly number[]): string {
   return `Precomputed at ${costs}/MWh. Any other cost: set it in Battery.`;
 }
 
-/** One sentence under the Economics KPI row, from the computed result. */
-export function economicsVerdict(out: Outputs): string {
-  const what = 'energy arbitrage alone';
-  const npv = `NPV ${usd(out.npv, 0)}/kW`;
-  if (out.npv < 0) return `At these inputs, ${what} does not pay back the battery (${npv}). Try a lower installed cost or add a tax credit.`;
-  return `At these inputs, ${what} pays back the battery (${npv}). Raise the installed cost or the haircut to see where that stops.`;
-}

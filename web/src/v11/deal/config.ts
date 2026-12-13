@@ -42,6 +42,10 @@ export const DEBT_ORDER = ['tolled', 'p50', 'p90'] as const;
 export const DEBT_LABEL = { tolled: 'Tolled', p50: 'Merchant P50, after haircut', p90: 'Merchant P90 (downside)' } as const;
 export const DEBT_SHORT = { tolled: 'Tolled', p50: 'P50 after haircut', p90: 'P90' } as const;
 
+/** How the merchant loan is sized: both lender tests (the lesser), or one alone. */
+export const SIZING = ['min', 'p50', 'p90'] as const;
+export const SIZING_LABEL = { min: 'Both tests', p50: 'P50 after haircut only', p90: 'P90 only' } as const;
+
 /** Largest toll the break-even search looks at, $ per kW-month. Matches the maths (returns.ts `solveToll`). */
 export const BREAK_EVEN_MAX = 100;
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readParams } from './address';
 import { beatShare, startingToll } from './cases';
 import { evaluateDeal } from './deal';
-import { assumptionsOf, beatText, breakEvenText, myStart, rangeFor, termsOf, tollLine, tailText, viewDeal } from './model';
+import { assumptionsOf, beatText, breakEvenText, debtText, myStart, rangeFor, termsOf, tollLine, tailText, viewDeal } from './model';
 
 // docs/PLAN_V7.md test vector: P90 44.20, P50 52.30, P10 62.40 ($/kW-yr).
 const RANGE = { p90: 44.2, p50: 52.3, p10: 62.4, totals: Float64Array.from([40, 44.2, 48, 52.3, 56, 62.4, 70, 80]) };
@@ -63,9 +63,17 @@ describe('words', () => {
     for (const w of ['should', 'recommend', 'advise', 'forecast', 'predict']) expect(below.toLowerCase()).not.toContain(w);
   });
 
+  it('names the merchant test that sets the merchant loan, and gives the tolled loan on its own', () => {
+    const v = viewDeal(P('&tp=3'), RANGE)!;
+    const t = debtText(v);
+    expect(t).toMatch(/Of the two merchant tests, .* gives the smaller loan, so it sets the merchant loan/);
+    expect(t).toContain('The tolled case supports');
+    expect(debtText(viewDeal(P('&tp=3&sz=p90'), RANGE)!)).toMatch(/uses the P90 \(downside\) test alone/);
+  });
+
   it('names the break-even toll, a free toll and the search limit', () => {
     expect(breakEvenText(7.25, 100)).toContain('$7.25/kW-month');
-    expect(breakEvenText(0, 100)).toMatch(/free toll/);
+    expect(breakEvenText(0, 100)).toMatch(/no toll payment/);
     expect(breakEvenText(null, 100)).toContain('$100/kW-month');
   });
 

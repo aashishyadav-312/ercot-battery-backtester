@@ -59,8 +59,3 @@ export function bestLength(rows: LengthRow[]): LengthRow | null {
   return best;
 }
 
-/** Running sum of cash flows (undiscounted), index 0 = year 0. */
-export function cumulative(flows: number[]): number[] {
-  let s = 0;
-  return flows.map((f) => (s += f));
-}

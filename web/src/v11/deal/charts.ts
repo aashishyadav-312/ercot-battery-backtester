@@ -59,7 +59,7 @@ export interface DebtInput {
   share: Record<DebtKey, number>;
 }
 
-/** Three bars of debt capacity in $/kW, with the case that binds picked out and each bar's share of the cost after the tax credit. */
+/** Three bars of debt capacity in $/kW, with the merchant test that sets the merchant loan picked out and each bar's share of the cost after the tax credit. */
 export function debtOption({ debt, binding, share }: DebtInput) {
   return (t: ChartTheme) => {
     const order = [...DEBT_ORDER].reverse(); // a category axis draws bottom-up
@@ -70,7 +70,7 @@ export function debtOption({ debt, binding, share }: DebtInput) {
         ...tooltipBase(t), trigger: 'item',
         formatter: (p: { dataIndex: number }) => {
           const k = order[p.dataIndex];
-          return `<b>${DEBT_SHORT[k]}</b><br/>Debt ${usd(debt[k], 0)}/kW · ${pctOf(k)} of cost after the tax credit${k === binding ? '<br/>This case binds' : ''}`;
+          return `<b>${DEBT_SHORT[k]}</b><br/>Debt ${usd(debt[k], 0)}/kW · ${pctOf(k)} of cost after the tax credit${k === binding ? '<br/>Sets the merchant loan' : ''}`;
         },
       },
       xAxis: { type: 'value', ...axisBase(t), name: 'Debt capacity, $/kW', nameLocation: 'middle', nameGap: 24, min: 0, max: Math.max(...order.map((k) => debt[k]), 1) * 1.3 },

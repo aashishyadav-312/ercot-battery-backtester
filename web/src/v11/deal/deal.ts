@@ -1,13 +1,14 @@
 // Deal maths, part 4: everything the Deal view shows, in one call. Inputs are the node's range (from the v7 report), the battery
 // assumptions (data/economics.ts) and the finance terms (finance.json). No React, no data loading. Plan: docs/PLAN_V11.md.
 import { sanitize, type Assumptions } from '../../data/economics';
-import { FIN_FIELDS } from '../config/finance';
+import { FIN_DEBT, FIN_FIELDS } from '../config/finance';
 import { beatShare, haircutSeries, merchantSeries, tolledSeries, type MerchantKey } from './cases';
 import { sizeDebt, type DebtSize } from './debt';
 import { equityReturns, netCapexPerKw, solveToll, type EquityResult } from './returns';
 
 export type DebtKey = 'tolled' | 'p50' | 'p90';
 export type EquityKey = 'tolled' | MerchantKey;
+export type MerchantSizing = 'min' | 'p50' | 'p90';
 
 /** The finance terms of a deal. Fractions, not percents; spreads in fractions too (0.0425 = 425 bps). */
 export interface DealTerms {
@@ -28,8 +29,11 @@ export interface DealTerms {
   /** Tax credit and equity discount rate, fractions. */
   itc: number;
   discountRate: number;
-  /** Which merchant case sizes the debt in the merchant equity cases. */
-  merchantSized: 'p50' | 'p90';
+  /**
+   * Which merchant test sizes the merchant loan. 'min' (default) takes the lesser of the two, the way a lender applies both a P50
+   * coverage test and a P90 cap; 'p50' or 'p90' uses that test alone.
+   */
+  merchantSized: MerchantSizing;
 }
 
 /** What the v7 range supplies. `totals` (sorted resampled years, $/kW-yr) is only needed for the beat share. */
@@ -53,8 +57,11 @@ export interface DealResult {
   series: { p90: number[]; p50: number[]; p10: number[]; p50Lender: number[]; toll: number[] };
   netCapex: number;
   debt: Record<DebtKey, DebtSize>;
-  /** The case with the least debt: the one that would bind if the lender sized on all three. */
-  bindingCase: DebtKey;
+  /**
+   * The merchant test that sets the merchant loan: the lesser of P50 after the haircut and P90 when sizing on both, else the one picked.
+   * The tolled case is a different deal with its own loan, so it is never the binding case.
+   */
+  bindingCase: 'p50' | 'p90';
   /** True when the tolled debt is set by a year after the toll ends, so a higher toll would not raise it. */
   tolledTailBinds: boolean;
   /** Debt shown beside cost: capacity over the cost after the tax credit, per case. */
@@ -82,11 +89,9 @@ export function defaultTerms(tollPerKwMonth: number): DealTerms {
     spreadMerchant: f.spreadMerchantBps.default / 10_000,
     itc: f.itcPct.default / 100,
     discountRate: f.discountPct.default / 100,
-    merchantSized: 'p90',
+    merchantSized: FIN_DEBT.sizedCase.default as MerchantSizing,
   };
 }
-
-const KEYS: DebtKey[] = ['tolled', 'p50', 'p90'];
 
 export function evaluateDeal({ range, durationH, assumptions, terms }: DealInput): DealResult {
   // The Economics haircut is replaced: merchant equity cases take the range as it is; only the lender case is cut.
@@ -107,12 +112,12 @@ export function evaluateDeal({ range, durationH, assumptions, terms }: DealInput
     p50: sizeDebt(cash(p50Lender), terms.dscrP50, rateM, terms.tenorYears),
     p90: sizeDebt(cash(merchant.p90), terms.dscrP90, rateM, terms.tenorYears),
   };
-  const bindingCase = KEYS.reduce((best, k) => (debt[k].debt < debt[best].debt ? k : best), 'tolled' as DebtKey);
+  const bindingCase: 'p50' | 'p90' = terms.merchantSized === 'min' ? (debt.p50.debt < debt.p90.debt ? 'p50' : 'p90') : terms.merchantSized;
   const netCapex = netCapexPerKw(a, durationH);
   const debtShare = { tolled: debt.tolled.debt / netCapex, p50: debt.p50.debt / netCapex, p90: debt.p90.debt / netCapex } as Record<DebtKey, number>;
 
   const ctx = { durationH, assumptions: a, discountRate: terms.discountRate, tenor: terms.tenorYears };
-  const mDebt = debt[terms.merchantSized];
+  const mDebt = debt[bindingCase];
   const merchantEq = (rev: number[]) => equityReturns({ ...ctx, revenue: rev, debt: mDebt.debt, rate: rateM });
   const equity: Record<EquityKey, EquityResult> = {
     tolled: equityReturns({ ...ctx, revenue: tollEquity, debt: debt.tolled.debt, rate: rateT }),

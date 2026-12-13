@@ -150,7 +150,7 @@ export default function V4Method() {
             less firm grid and the backup share of load; its energy covers the event length that spans your chosen share of events, or the
             backup hours if that is more. Earnings come from the Battery solver with the load served first in curtailed intervals and a
             reserve floor held the rest of the time. The verdict puts the battery, on-site generators and waiting on one yearly scale per MW:
-            capital and the one-off value lost while waiting are both spread with the same capital recovery factor (the Deal page defaults).
+            capital and the one-off value lost while waiting are both spread with the same capital recovery factor, from the battery's default life and discount rate (Deal's equity discount rate is a separate input).
           </Text>
         </Sub>
         <Sub title="4CP">

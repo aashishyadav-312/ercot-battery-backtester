@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, capacityFactor, cashFlows, compute, tollPerKwMonth, tornado, type Assumptions, type Resource } from '../../data/economics';
-import { bestLength, cumulative, lengthRows, runRevenue, type LengthRow, type RunRevenue } from './sizing';
+import { DEFAULTS, capacityFactor, cashFlows, compute, tornado, type Assumptions, type Resource } from '../../data/economics';
+import { bestLength, lengthRows, runRevenue, type LengthRow, type RunRevenue } from './sizing';
 import { whatIfNote } from './text';
 import type { Run } from '../../data/types';
 
@@ -58,12 +58,6 @@ describe('capacity fade', () => {
   });
 });
 
-describe('toll equivalent', () => {
-  it('is year-one revenue over 12', () => {
-    expect(tollPerKwMonth(120)).toBe(10);
-  });
-});
-
 describe('best length', () => {
   const results = [0.5, 1, 2, 4, 8].map((d, i) => ({ durationH: d, revenue: rev([40, 70, 110, 150, 170][i]) }));
   it('picks the duration with the highest NPV', () => {
@@ -83,12 +77,6 @@ describe('best length', () => {
     expect(bestLength(rows)!.durationH).toBe(1);
     expect(bestLength([])).toBeNull();
     expect(lengthRows([{ durationH: 1 }, { durationH: 2, revenue: rev(100) }], DEFAULTS).map((r) => r.durationH)).toEqual([2]);
-  });
-});
-
-describe('cumulative', () => {
-  it('sums the flows', () => {
-    expect(cumulative([-100, 30, 40, 50])).toEqual([-100, -70, -30, 20]);
   });
 });
 
