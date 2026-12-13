@@ -7,7 +7,7 @@ import { evaluateDeal, defaultTerms, type DealRange, type DealResult, type DealT
 import type { DealParams } from './address';
 import { BPS, MONTHS, PERCENT } from './config';
 
-const CASE_PHRASE = { tolled: 'tolled', p50: 'merchant P50 after the haircut', p90: 'merchant P90 (downside)' } as const;
+const CASE_PHRASE = { tolled: 'tolled', p50: 'P50 after the haircut', p90: 'P90 (downside)' } as const;
 
 export type { DebtKey, EquityKey } from './deal';
 import type { DebtKey } from './deal';
@@ -103,9 +103,9 @@ export function debtText(v: DealView): string {
   const k = v.result.bindingCase;
   const s = v.result.debtShare;
   const how = v.terms.merchantSized === 'min'
-    ? `The ${CASE_PHRASE[k]} test is the lower of the two merchant tests, so it sets the merchant loan`
-    : `The merchant loan is sized on the ${CASE_PHRASE[k]} test alone`;
-  return `${how}: ${usd(d[k].debt, 0)}/kW, ${share(s[k])} of the cost after the tax credit. With the toll, the loan is ${usd(d.tolled.debt, 0)}/kW, ${share(s.tolled)}.`;
+    ? `Of the two merchant tests, ${CASE_PHRASE[k]} gives the smaller loan, so it sets the merchant loan`
+    : `The merchant loan uses the ${CASE_PHRASE[k]} test alone`;
+  return `${how}: ${usd(d[k].debt, 0)}/kW, ${share(s[k])} of the cost after the tax credit. The tolled case supports ${usd(d.tolled.debt, 0)}/kW, ${share(s.tolled)}.`;
 }
 
 export function returnsText(v: DealView): string {

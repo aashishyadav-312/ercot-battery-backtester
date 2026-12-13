@@ -66,9 +66,9 @@ describe('words', () => {
   it('names the merchant test that sets the merchant loan, and gives the tolled loan on its own', () => {
     const v = viewDeal(P('&tp=3'), RANGE)!;
     const t = debtText(v);
-    expect(t).toMatch(/lower of the two merchant tests, so it sets the merchant loan/);
-    expect(t).toContain('With the toll, the loan is');
-    expect(debtText(viewDeal(P('&tp=3&sz=p90'), RANGE)!)).toMatch(/sized on the merchant P90 \(downside\) test alone/);
+    expect(t).toMatch(/Of the two merchant tests, .* gives the smaller loan, so it sets the merchant loan/);
+    expect(t).toContain('The tolled case supports');
+    expect(debtText(viewDeal(P('&tp=3&sz=p90'), RANGE)!)).toMatch(/uses the P90 \(downside\) test alone/);
   });
 
   it('names the break-even toll, a free toll and the search limit', () => {
