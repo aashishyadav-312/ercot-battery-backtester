@@ -219,6 +219,17 @@ export default function Method() {
             </List>
           </Sub>
 
+          <Sub title="Deal: tolls and debt">
+            <Text size="sm">Deal reads a toll offer and a loan against the node's range from resampled past years. Every finance convention it starts with (haircut, coverage ratios, tenor, base rate and margins, tax credit, discount rate, toll term) is listed on the page with its source and date, or the word “assumption”. They are conventions advisers publish, not a quote from any lender.</Text>
+            <List size="sm" spacing={4}>
+              <List.Item><b>Merchant cases.</b> P90 (downside), P50 and P10 (upside) of year one come from the same resampled years, seed and day-ahead plan strategy as the node report, so the two pages agree. Each later year takes off the yearly revenue decline and capacity fade. “My numbers” replaces all three with one figure.</List.Item>
+              <List.Item><b>Beat share.</b> The share of the resampled years whose total is greater than twelve months of the toll. It is a share of rearranged past years, not a probability.</List.Item>
+              <List.Item><b>Debt.</b> For each case, the largest level yearly payment that every year of the tenor covers at the required coverage, where cash for debt is revenue less fixed O&amp;M, repaid over the tenor at base rate plus margin. Tolled: the toll at the tolled coverage, then merchant P90 at the P90 coverage after the toll ends. Merchant: the smaller of P50 after the lender haircut at the P50 coverage and P90 at the P90 coverage, unless you pick one test.</List.Item>
+              <List.Item><b>Returns.</b> Equity puts in the cost after the tax credit less the debt, then receives revenue less O&amp;M, augmentation and debt payments. IRR and NPV are before income tax; depreciation and tax equity are not modelled. The tolled case earns merchant P50 after its toll ends.</List.Item>
+              <List.Item><b>Break-even toll.</b> The toll at which tolled equity NPV, with its own loan, equals merchant P50 equity NPV, found by bisection to the cent.</List.Item>
+            </List>
+          </Sub>
+
           <Sub title="Energy plus ancillary services">
             <Text size="sm">The energy plus ancillary screen in Market, Trends co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
             <Text size="sm">The new screen uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>

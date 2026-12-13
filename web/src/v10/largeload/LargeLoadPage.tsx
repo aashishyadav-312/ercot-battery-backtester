@@ -160,7 +160,7 @@ export default function LargeLoadPage() {
               <li><b>Curtailment</b> is a proxy from past prices, not an ERCOT record. Runs of curtailed hours within an hour of each other count as one event.</li>
               <li><b>Battery power</b> is the larger of load less firm grid and the backup share of load. <b>Energy</b> is the larger of power times the event length that covers your chosen share of events, and the backup hours.</li>
               <li><b>Earnings</b> come from the same solver as Battery &gt; Run, one year at each floor, with the load served first during curtailed intervals.</li>
-              <li><b>The verdict</b> puts the battery's yearly cost (capital charge less earnings and 4CP avoided) beside generators and waiting, per MW of firm compute. The battery's capital and the one-off cost of waiting are both spread over the Deal default life and rate, so all three are yearly costs.</li>
+              <li><b>The verdict</b> puts the battery's yearly cost (capital charge less earnings and 4CP avoided) beside generators and waiting, per MW of firm compute. The battery's capital and the one-off cost of waiting are both spread over the battery's default life and discount rate (not Deal's equity rate), so all three are yearly costs.</li>
               <li><b>Not modelled:</b> interconnection queues, gas supply, permitting time, or what the grid operator would actually order.</li>
             </ul>
           </section>
