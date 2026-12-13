@@ -21,7 +21,10 @@ assets/...                       V7: batteries operating and queued
 fleet/...                        V8: monthly fleet scorecard
 digest/<DATE>.json, latest.json     V9: weekly digest (DATE = the Monday after the week), index.json, feed.xml (Atom),
                                  assets/<DATE>.json (batteries seen at that build, for the next diff)
-congestion/...                   V12
+congestion/index.json            V12: { years, through, projectsAsOf }
+congestion/constraints_<YEAR>.json   binding constraints (at least 20 h) with hours, shadow prices by month
+congestion/nodes_<YEAR>.json     per node: up to 3 associated constraints (contribution, lift, share, hours)
+congestion/projects.json         planned transmission projects that may relieve a constraint (TPIT), with match kind
 track/...                        V13
 ```
 
