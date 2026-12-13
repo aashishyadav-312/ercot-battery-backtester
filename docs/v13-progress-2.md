@@ -15,7 +15,7 @@ Decisions
 - Honest framing kept: backtest hit rate is shown as is (62% at 2 h perfect foresight in the data, 62.5% overall), every miss below P90, method not tuned. The reading says "too narrow ... too high as well".
 - Learn line and Method page left as they were (Step 4 reviews the Method page). `numbers.test.ts` now also checks every new screen file; `TrackPage.tsx` left the style-only list (line heights use the "md" token).
 
-Tests: `model.test.ts` (10), `charts.test.ts` (7), `TrackPage.test.tsx` (9) new. No tests removed.
+Tests: `model.test.ts`, `charts.test.ts`, `TrackPage.test.tsx` new (17 + 8 tests, plus a numbers check per screen). No tests removed.
 Gates: `tsc` clean, `check-no-fixture` passes, `npm run build` main chunk 1,235.70 kB (Step 3 had 1,235.72 kB), TrackPage is its own lazy chunk.
 Checked in a browser against the live `/data/track/` files at 1280 and 360 px (dark and light), no console errors.
 Unverified: a month published in advance and scored (scores.json is empty until Feb 2027); that branch of the UI is covered by tests with fake rows only.
