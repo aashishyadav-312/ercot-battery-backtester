@@ -57,12 +57,19 @@ const V9_BRIEF = (readdirSync(new URL('../v9/brief', import.meta.url)) as string
   .map((f) => `v9/brief/${f}`)
   .sort();
 
+// v10 (Step 3): every screen file of the Large load page.
+const V10_LARGELOAD = (readdirSync(new URL('../v10/largeload', import.meta.url)) as string[])
+  .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'))
+  .map((f) => `v10/largeload/${f}`)
+  .sort();
+
 describe('no hardcoded decimal numbers in rebuilt screens', () => {
+  it('checks the v10 large load screens too', () => expect(V10_LARGELOAD.length).toBeGreaterThan(4));
   it('checks the v9 sign-up box too', () => expect(V9_BRIEF.length).toBeGreaterThan(0));
   it('checks the v8 fleet screens too', () => expect(V8_FLEET.length).toBeGreaterThan(3));
   it('checks the v7 report screens too', () => expect(V7_REPORT.length).toBeGreaterThan(2));
   it('checks the v6 screens too', () => expect(V6_SCREENS.length).toBeGreaterThan(10));
-  it.each([...REBUILT, ...V6_SCREENS, ...V7_REPORT, ...V8_FLEET, ...V9_BRIEF])('%s', (file) => {
+  it.each([...REBUILT, ...V6_SCREENS, ...V7_REPORT, ...V8_FLEET, ...V9_BRIEF, ...V10_LARGELOAD])('%s', (file) => {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const hits = src.split('\n').map((line, i) => ({ line: i + 1, text: line.trim() })).filter((l) => /\$?[0-9]+\.[0-9]/.test(l.text));
     expect(hits).toEqual([]);
