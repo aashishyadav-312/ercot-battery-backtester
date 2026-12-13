@@ -336,7 +336,7 @@ def write(out: dict, path: Path = OUT_PATH) -> None:
 def record_failure(reason: str, path: Path = OUT_PATH) -> None:
     p = path.with_name("tpit_projects.error.json")
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"reason": reason[:500], "on": date.today().isoformat()  # noqa: DTZ011}, separators=(",", ":")) + "\n")
+    p.write_text(json.dumps({"reason": reason[:500], "on": date.today().isoformat()}, separators=(",", ":")) + "\n")  # noqa: DTZ011
 
 
 def main(argv: list[str] | None = None) -> dict | None:
