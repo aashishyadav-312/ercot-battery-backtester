@@ -1,4 +1,4 @@
-// Markets > Trends (#/market/trends): how prices and battery value moved from year to year. Three charts, each with its own small
+// Markets > Trends (#/market/trends): how prices and battery value moved from year to year. Two charts, each with its own small
 // controls (they start from the scenario's battery) and a one-line caveat. The data helpers are in trends.ts and data/research.ts.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Anchor, NativeSelect, SegmentedControl, Skeleton, Stack, Text } from '@mantine/core';
@@ -10,11 +10,7 @@ import { loadRtcb } from '../../data/loader';
 import { locName } from '../../data/site';
 import type { IndexRun, Rtcb } from '../../data/types';
 import { useApp } from '../../state';
-import { AS_UPPER_BOUND_NOTE, RTCB_GO_LIVE, STACK_DURATIONS } from '../../v4/config';
-import { buildStackOption } from '../../v4/StackByYear';
-import { FixtureBanner } from '../../v4/Parts';
-import { yearStacks, stackCsv, isUpperBoundYear } from '../../v4/stack';
-import { useStackSet } from '../../v4/useStack';
+import { RTCB_GO_LIVE } from '../../v4/config';
 import { ScenarioBar } from '../scenario/ScenarioBar';
 import { useScenario } from '../scenario/useScenario';
 import { ChartCard } from '../ui/ChartCard';
@@ -76,7 +72,6 @@ export function TrendCards({ index, location, durationH, degCost, strategy }: Ca
     <Stack gap="lg">
       <RevenueByYear index={index} durations={durations} degs={degs} baseDur={baseDur} baseDeg={baseDeg} baseBasis={strategy} />
       <RtcbCard index={index} durations={durations} places={places} baseDur={baseDur} baseDeg={baseDeg} baseLocation={location} />
-      <StackCard places={places} baseLocation={location} baseDur={nearest([...STACK_DURATIONS], durationH) ?? STACK_DURATIONS[0]} />
     </Stack>
   );
 }
@@ -159,46 +154,5 @@ function RtcbCard({ durations, places, baseDur, baseDeg, baseLocation }: Common 
       csv={() => rtcbCsv(pair)}
       controls={controls}
     />
-  );
-}
-
-// ------------------------------------------------------------ 3. revenue stack
-
-function StackCard({ places, baseLocation, baseDur }: { places: string[]; baseLocation: string; baseDur: number }) {
-  const [where, setWhere] = useChoice(baseLocation);
-  const [dur, setDur] = useChoice(baseDur);
-  const { set, loading } = useStackSet(dur, undefined, true);
-  const years = useMemo(() => (set ? yearStacks(where, set) : []), [set, where]);
-  const files = set ? [...set.realistic.values(), ...set.foresight.values()] : [];
-  const controls = (
-    <>
-      <Pick label="Place" value={where} onChange={setWhere} options={placeOptions(places)} />
-      <Pick label="Length" value={String(dur)} onChange={(v) => setDur(Number(v))} options={durOptions([...STACK_DURATIONS])} />
-    </>
-  );
-  const subtitle = `Energy plus ancillary services at ${locName(where)}, ${durLabel(dur)}, $/kW-yr. Bars are realistic revenue by product; the diamond is the perfect-foresight total.`;
-  if (loading) return waiting();
-  if (!years.length) return <ChartMissing title="Revenue stack by year" subtitle={subtitle} controls={controls} what={`No revenue stack for ${where} at ${durLabel(dur)}. Missing results are never shown as zero.`} />;
-  return (
-    <Stack gap="xs">
-      <FixtureBanner files={files} />
-      <ChartCard
-        title="Revenue stack by year"
-        subtitle={subtitle}
-        note={
-          <>
-            Backtest, not a forecast. The tint marks years that start after RTC+B went live on {fmtDate(RTCB_GO_LIVE)}. A year to date covers only the months shown.
-            {years.some((y) => isUpperBoundYear(y.year)) && ` ${AS_UPPER_BOUND_NOTE}`}
-          </>
-        }
-        option={(t) => buildStackOption(t, years)}
-        csv={() => {
-          const c = stackCsv(years);
-          return c.rows.map((r) => Object.fromEntries(c.headers.map((h, i) => [h, r[i]])));
-        }}
-        height={360}
-        controls={controls}
-      />
-    </Stack>
   );
 }

@@ -61,6 +61,7 @@ export const SUB_TABS: { group: string; items: { label: string; page: Page; line
     items: [
       { label: 'Prices', page: 'prices', line: 'The prices themselves, by hour and month, and the spread a battery lives on.' },
       { label: 'Trends', page: 'trends', line: 'How prices and battery value moved from year to year.' },
+      { label: 'Constraints', page: 'constraints', line: 'How far a location’s price sat above or below another’s, by hour and month.' },
     ],
   },
   {
@@ -132,7 +133,7 @@ export function SiteGuide() {
 /** The five points of Method's "What it leaves out", for a newcomer. */
 export const LIMITS: { title: string; body: string }[] = [
   { title: 'Forecast error', body: 'Nobody knows tomorrow’s prices. The day-ahead plan uses day-ahead prices as its forecast, and a real forecast misses by more than that.' },
-  { title: 'Ancillary services', body: 'Batteries are also paid to stand ready for the grid, not only to trade. The base results leave that income out. The revenue stack on Market, Trends adds it.' },
+  { title: 'Ancillary services', body: 'Batteries are also paid to stand ready for the grid, not only to trade. The base results leave that income out. The revenue stack on Battery, Run adds it.' },
   { title: 'Grid and interconnection costs', body: 'Connecting to the grid costs money and takes time. Neither is counted, so every figure is revenue, not profit.' },
   { title: 'Battery wear', body: 'Real batteries lose capacity as they cycle. The model charges a flat degradation cost for each MWh discharged and keeps the battery at full capacity.' },
   { title: 'Market impact', body: 'The model assumes the battery does not move prices. A real fleet does, so this overstates what any one battery would see.' },

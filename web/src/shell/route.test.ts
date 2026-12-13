@@ -36,14 +36,14 @@ describe('the table', () => {
       nodes: [['Map', ''], ['Report', 'report']],
       fleet: [['Overview', ''], ['Asset', 'asset']],
       battery: [['Run', ''], ['Day', 'day'], ['Deal', 'deal'], ['Large load', 'large-load']],
-      market: [['Prices', ''], ['Trends', 'trends']],
+      market: [['Prices', ''], ['Trends', 'trends'], ['Constraints', 'constraints']],
       learn: [['Guide', ''], ['Method', 'method'], ['Glossary', 'glossary']],
     });
   });
 
   it('gives each view the address the plan lists', () => {
     expect(PAGES.filter((p) => p !== 'site' && p !== 'watch').map((p) => `#/${pathOf(p)}`)).toEqual([
-      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/deal', '#/battery/large-load', '#/market', '#/market/trends',
+      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/deal', '#/battery/large-load', '#/market', '#/market/trends', '#/market/constraints',
       '#/learn', '#/learn/method', '#/learn/glossary',
     ]);
     expect(tabPath('market')).toBe('market');
@@ -202,10 +202,24 @@ describe('new routes', () => {
 
   it('reads the new scenario parameters without touching them', () => {
     const q = 'loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04&b=HB_NORTH';
-    for (const path of ['battery', 'battery/day', 'market', 'market/trends', 'nodes/report']) {
+    for (const path of ['battery', 'battery/day', 'market/trends', 'market/constraints', 'nodes/report']) {
       const r = resolveHash(`#/${path}?${q}`);
       expect([r.redirected, r.query]).toEqual([false, q]);
     }
+  });
+
+  it('v12: an address that names a second location (b) opens Market > Constraints with the query as written', () => {
+    const q = 'loc=ABC_RN&dur=2&year=2025&b=HB_NORTH';
+    for (const start of ['#/market', '#/markets', '#/live', '#/home/live']) {
+      const r = resolveHash(`${start}?${q}`);
+      expect([r.page, r.tab, r.redirected, r.query, r.canonical]).toEqual(['constraints', 'market', true, q, `#/market/constraints?${q}`]);
+    }
+    // a cleared comparison (`b=`) is still the visitor's choice on that page
+    expect(resolveHash('#/market?loc=HB_WEST&b=').canonical).toBe('#/market/constraints?loc=HB_WEST&b=');
+    // Constraints itself is not redirected, and Prices and Trends without b stay where they are
+    expect(resolveHash(`#/market/constraints?${q}`)).toMatchObject({ page: 'constraints', redirected: false });
+    expect(resolveHash('#/market?loc=HB_WEST&dur=2')).toMatchObject({ page: 'prices', redirected: false });
+    expect(resolveHash('#/market/trends?b=HB_NORTH')).toMatchObject({ page: 'trends', redirected: false });
   });
 
   it('takes the removed wd (best days) out of any address, keeps the rest as written, and says so once', () => {
