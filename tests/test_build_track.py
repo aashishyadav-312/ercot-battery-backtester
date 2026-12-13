@@ -169,12 +169,9 @@ def test_backtest_uses_only_days_before_each_month(tmp_path):
     assert all(c["actual"] != 777 for c in doc["cells"])
 
 
-def test_weekly_step_publishes_only_from_the_22nd_and_is_idempotent(tmp_path):
+def test_weekly_step_publishes_next_month_on_the_first_run_of_a_month_and_is_idempotent(tmp_path):
     out = _live(tmp_path)
-    r = bt.run_auto(out, "2026-12-07", workers=1)
-    assert r["published"] is None and r["due"] is None
-    assert not (out / "track" / "2027-01.json").exists()
-    assert json.loads((out / "track" / "index.json").read_text())["published"] == []
+    assert bt.run_auto(out, "2026-12-03", dry_run=True)["due"] == "2027-01"  # a monthly run on the 3rd is enough
     r = bt.run_auto(out, "2026-12-22", workers=1)
     assert r["published"] == {"month": "2027-01", "status": "published"}
     index = json.loads((out / "track" / "index.json").read_text())

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthLabel, monthSeries, monthShort, nearestDur, parseBacktest, parseIndex, parsePublished, parseScores, rangesFor, reading, rowsFor, stratOf, tally, type ScoreRow } from './model';
+import { caution, monthLabel, monthSeries, monthShort, nearestDur, parseBacktest, parseIndex, parsePublished, parseScores, rangesFor, reading, rowsFor, stratOf, tally, type ScoreRow } from './model';
 
 const row = (month: string, hub: string, over: Partial<ScoreRow> = {}): ScoreRow => ({
   month, hub, dur: 2, strategy: 'pf', range: [10, 20, 40], actual: 25, inside: true, below: false, above: false, ...over,
@@ -44,7 +44,7 @@ describe('summing', () => {
     expect(rowsFor(rows, { hub: 'x' })).toHaveLength(2);
   });
 
-  it('says whether the ranges were too narrow, too wide or about right, and on which side the misses fell', () => {
+  it('says whether the ranges held, were too wide, or sat too high, too low or too narrow', () => {
     const t = (inside: number, below: number, above: number) => tally([
       ...Array.from({ length: inside }, () => row('a', 'x')),
       ...Array.from({ length: below }, () => row('a', 'x', { inside: false, below: true })),
@@ -52,9 +52,9 @@ describe('summing', () => {
     ])!;
     expect(reading(t(80, 10, 10))).toMatch(/^About right/);
     expect(reading(t(95, 3, 2))).toMatch(/^Too wide/);
-    expect(reading(t(60, 40, 0))).toMatch(/^Too narrow so far.*Most misses fell below P90.*too high/);
-    expect(reading(t(60, 0, 40))).toMatch(/Most misses rose above P10/);
-    expect(reading(t(60, 20, 20))).toMatch(/split evenly/);
+    expect(reading(t(60, 40, 0))).toMatch(/^Held less often than it should.*below the downside case.*too high.*not as a floor/);
+    expect(reading(t(60, 0, 40))).toMatch(/above the upside case.*too low/);
+    expect(reading(t(60, 20, 20))).toMatch(/both sides.*too narrow/);
   });
 });
 
@@ -82,5 +82,20 @@ describe('choices', () => {
     expect(s.map((p) => p.row.month)).toEqual(['2025-01', '2025-02']);
     expect(s.map((p) => p.live)).toEqual([false, true]);
     expect(s[1].row.actual).toBe(99);
+  });
+
+  it('warns only when the record missed, and names the side', () => {
+    const t = (inside: number, below: number, above: number) => tally([
+      ...Array.from({ length: inside }, () => ({ inside: true, below: false, above: false })),
+      ...Array.from({ length: below }, () => ({ inside: false, below: true, above: false })),
+      ...Array.from({ length: above }, () => ({ inside: false, below: false, above: true })),
+    ] as ScoreRow[]);
+    expect(caution(null, 'in the backtest')).toBeNull();
+    expect(caution(t(80, 10, 10), 'in the backtest')).toBeNull();
+    expect(caution(t(95, 3, 2), 'in the backtest')).toBeNull();
+    expect(caution(t(62, 38, 0), 'in the backtest')?.title).toBe('This method has run high');
+    expect(caution(t(62, 38, 0), 'in the backtest')?.body).toMatch(/^In the backtest .* below P90 in 38% .* above P10 in 0%; each should happen about 10% .* not as a floor/);
+    expect(caution(t(62, 0, 38), 'in months published in advance')?.title).toBe('This method has run low');
+    expect(caution(t(60, 20, 20), 'in the backtest')?.title).toBe('These ranges have been too narrow');
   });
 });

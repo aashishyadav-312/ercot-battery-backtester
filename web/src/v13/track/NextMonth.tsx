@@ -1,7 +1,7 @@
 // "Next month's range": for each hub, the range published before the month began (P90 downside to P10 upside, P50 marked), the date it was
 // published with a link to that file's history on the data branch, and the method in three lines. It is the one place the site looks ahead,
 // so it says what it is: a range from past years, scored after the month ends (see the tiles and the past months below).
-import { Anchor, List, Text } from '@mantine/core';
+import { Alert, Anchor, List, Text } from '@mantine/core';
 import { fmtDate, durLabel } from '../../data/format';
 import { ChartCard } from '../../v6/ui/ChartCard';
 import { nextMonthCsv, nextMonthOption } from './charts';
@@ -12,9 +12,11 @@ interface Props {
   next: { ref: PublishedRef; month: PublishedMonth };
   dur: number;
   strategy: Strat;
+  /** What the record says about this method at this length and strategy (model.caution), printed beside the range. */
+  warn?: { title: string; body: string } | null;
 }
 
-export function NextMonth({ hubs, next, dur, strategy }: Props) {
+export function NextMonth({ hubs, next, dur, strategy, warn }: Props) {
   const { ref, month } = next;
   const rows = rangesFor(month, hubs, dur, strategy);
   const strategyName = strategy === 'pf' ? 'perfect foresight' : 'day-ahead plan';
@@ -34,6 +36,7 @@ export function NextMonth({ hubs, next, dur, strategy }: Props) {
         height={Math.max(220, 64 + rows.length * 44)}
         label={`Range for ${monthLabel(month.month)} at ${rows.length} hubs, P90 downside to P10 upside`}
       />
+      {warn && <Alert color="yellow" variant="light" title={warn.title} role="note" data-testid="track-caution">{warn.body}</Alert>}
       {month.methodLines.length > 0 && (
         <section aria-label="How the range is made">
           <Text fw={600} size="sm" mb={6}>How the range is made</Text>

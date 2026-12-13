@@ -176,11 +176,11 @@ The weekly prompt (replaces the monthly one; the V8 monthly steps are kept as st
 > 7. Congestion (V12), every Monday: `python -m scripts.refresh_live --congestion-only` (about 1 minute warm, 5 cold). If it fails,
 >    carry on and say so.
 > 8. Track record (V13), every Monday: `python -m scripts.refresh_live --track-only` (about 20 seconds when only the current
->    year moved). It solves the hub days that are new, publishes next month's range once, from the 22nd of a month and
->    before that month begins (never rewritten), and scores every published month whose prices are complete. Check its
->    printout: "published:" names the month on the Monday it is due and "nothing due" otherwise; `through.track` in
->    meta.json equals through.prices. If the Monday on or after the 22nd was missed, a month is simply not published
->    (publishing after the month began is refused); say so in the report.
+>    year moved). It solves the hub days that are new, publishes next month's range once, on the first run in a month
+>    (so before that month begins; never rewritten), and scores every published month whose prices are complete. Check its
+>    printout: "published:" names the month on the first run of a month and "nothing due" otherwise; `through.track` in
+>    meta.json equals through.prices. If no run happened in a month, next month is simply not published (publishing after
+>    the month began is refused); say so in the report.
 > 9. Commit .data-live with message "Refresh live data through YYYY-MM-DD". If the push is rejected, fetch and merge
 >    origin/data-live (keep all `through` keys in meta.json), then push to origin data-live. Never force-push.
 > 10. Pushing data-live does not redeploy. Dispatch the deploy:
@@ -241,9 +241,13 @@ python -m scripts.build_track --rebuild-check 2027-01  # rebuild a published mon
   published cell once its month is over and at least 90% of its days solved; scored once), `backtest.json` (the method run for
   every month of 2025 and 2026 from data before each month, labelled as not published in advance), `index.json` (published
   months with a link to the commit history of each file, which is the "published before" proof).
-- Publication rule: from the 22nd of a month (the plan says the 25th; the 22nd guarantees a Monday run inside the window even in
-  February, and the history cannot change between the 22nd and the 25th), if next month has no file. The range does not depend on
-  the publication day.
+- Publication rule: the first run in a month publishes next month if it has no file (the plan said the 25th, Step 1 the 22nd; the
+  V13 review moved it to the first run, because the range reads only windows that end ten months or more before the month, so the
+  bytes do not depend on the day, and one run a month is then enough, weekly task or monthly). A method that reads recent days,
+  such as the proposal in `docs/v13-method-proposal.md`, would need a later day.
+- **The track step only runs if the scheduled task runs it.** The stored "Monthly data refresh" prompt (Dec 12) lists steps 1 to 7
+  of the old monthly run and has no track step: until the user pastes the weekly prompt above, or adds
+  `python -m scripts.refresh_live --track-only` before its commit step, no month is published or scored.
 - A published month is checked in Step 4 of the plan by rebuilding it: `--rebuild-check` must say "byte-identical".
 - Never edit `track/` by hand. If the method has to change, publish the new method under a new file name for a later month; do
   not rewrite old ones.

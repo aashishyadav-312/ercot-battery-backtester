@@ -318,7 +318,7 @@ def congestion_report(r: dict) -> str:
 def refresh_track(out: Path = DEFAULT_OUT, dry_run: bool = False, today_: str | None = None, workers: int = 4,
                   run: Callable[..., dict] | None = None) -> dict:
     """V13: after the price refresh, solve the hub days that are new, rebuild the backtest when a month completed, publish next
-    month's range (from the 22nd, once, before the month begins) and score every published month that is complete.
+    month's range (on the first run of the month, once, before the month begins) and score every published month that is complete.
     All of it is `scripts.build_track.run_auto`; a published file is never rewritten."""
     from scripts import build_track
 

@@ -41,6 +41,8 @@ describe('revenue by year', () => {
   });
   it('marks a year to date as partial', () => {
     expect(pf.partial).toEqual([2026]);
+    expect(pf.through[2026]).toMatch(/^2026-\d\d-\d\d$/); // the chart says where the year to date stops
+    expect(Object.keys(pf.through)).toEqual(['2026']);
     expect(revenueByYear(INDEX, { durationH: 2, deg: 10, basis: 'pf', codes: ['HB_HOUSTON'] }).partial).toEqual([]);
   });
   it('the day-ahead plan reads its own field and leaves a missing figure empty', () => {

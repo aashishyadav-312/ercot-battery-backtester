@@ -18,6 +18,7 @@ import { TERMS } from '../copy/terms';
 import { V4, V5 } from '../config/features';
 import { hashParam } from '../shell/route';
 import { Limits } from './Learn';
+import { TARGET_HIT_RATE, TRACK_DRAWS } from '../v13/track/config';
 import { FEW_HOURS, FEW_HOURS_CUT, MIN_BINDING_HOURS as CONGESTION_MIN_HOURS, REPORT_ROWS as CONGESTION_ROWS } from '../v12/constraints/config';
 
 const V4Method = lazy(() => import('../v4/method/V4Method'));
@@ -311,6 +312,20 @@ export default function Method() {
               data, so no project is matched to them. In-service dates are the owners’ and they move; a date that has passed without ERCOT confirming the
               project is marked. ERCOT’s archive lacks some hourly constraint files, mostly in 2022 and 2023; those hours count as not binding.
             </Text>
+          </Sub>
+
+          <Sub title="Track record: next month’s range">
+            <Text size="sm">
+              Market, Track record is the one place the site looks ahead. Before each month begins it publishes, for each of the five hubs, a range of
+              what a 1, 2 or 4-hour battery could earn in that month, with perfect foresight and with the day-ahead plan. It is built from past years
+              only: there is no price model and no fleet growth.
+            </Text>
+            <List size="sm" spacing={4}>
+              <List.Item><b>Range.</b> The hub’s daily revenue in the same month, plus 15 days either side, in every earlier year on file (2022 on). {num(TRACK_DRAWS)} synthetic months are built from random 7-day blocks of those days (the last block cut to fit), seeded by the month. P90 (downside) is the 10th percentile, P50 the median, P10 (upside) the 90th percentile. Each day is solved on its own, starting empty, so no later price can enter.</List.Item>
+              <List.Item><b>Publication.</b> The month’s file goes onto the public data branch before the month begins and is never changed; its commit history, linked on the page, is the proof. Rebuilt from the same files it comes out byte for byte the same.</List.Item>
+              <List.Item><b>Score.</b> Once the month is over and at least 90% of its days have solved: what the battery earned, whether that landed inside P90 to P10, below P90 or above P10, and the pinball loss of each value. P90 to P10 should hold about {pct(TARGET_HIT_RATE)} of results.</List.Item>
+              <List.Item><b>Backtest.</b> The same method rebuilt for each month of 2025 and 2026 from days before that month only, and labelled as not published in advance. Hub revenue in 2026 was about a fifth of its 2023 level, and ranges drawn from all past years sat too high: in the backtest the misses fell below P90 and none rose above P10. The page shows the figure and prints a warning beside next month’s range while the record says so. The method was not tuned to the backtest; a changed method would publish under a new file name for a later month, and published months stay as they are.</List.Item>
+            </List>
           </Sub>
 
           <Sub title="Locations and data">

@@ -53,6 +53,17 @@ describe('Method', () => {
     expect(words).toBeLessThan(650);
   });
 
+  it('explains the track record in the technical notes, including that the backtest ran high', async () => {
+    const { container } = view();
+    await waitFor(() => expect(container.querySelector('details table')).toBeTruthy());
+    const details = container.querySelector('details')!;
+    expect(details.textContent).toContain('Track record: next month’s range');
+    expect(details.textContent).toMatch(/10,000 synthetic months/);
+    expect(details.textContent).toMatch(/P90 \(downside\) is the 10th percentile/);
+    expect(details.textContent).toMatch(/sat too high/);
+    expect(details.textContent).toMatch(/not tuned to the backtest/);
+  });
+
   it('has no link to GitHub and keeps the three Modo sources', async () => {
     const { container } = view();
     await waitFor(() => expect(container.querySelector('details table')).toBeTruthy());

@@ -94,7 +94,23 @@ describe('Track record page', () => {
     const tiles = screen.getByTestId('hit-tiles');
     // 4 months x 2 hubs at 2 h, one bad month: 6 of 8 inside.
     expect(within(tiles).getByText('75%')).toBeTruthy();
-    expect(tiles.textContent).toContain('Too narrow so far');
+    expect(tiles.textContent).toContain('Held less often than it should');
+  });
+
+  it('warns beside next month\'s range when its record ran high, and reads the published months once there are any', () => {
+    state = READY();
+    mount();
+    expect(screen.queryByTestId('track-caution')).toBeNull(); // 75% inside is within 5 points of the 80% target: no warning
+    cleanup();
+    state = { ...READY(), backtest: BACKTEST.map((r) => (r.month === '2026-01' ? cell(r.month, r.hub, r.dur, 'pf', 5) : r)) } as TrackState;
+    mount();
+    const warn = screen.getByTestId('track-caution');
+    expect(warn.textContent).toContain('This method has run high');
+    expect(warn.textContent).toContain('In the backtest at this length and strategy, the month came in below P90 in 50%');
+    cleanup();
+    state = READY(['2027-01', '2027-02'].flatMap((m) => ['HB_WEST', 'HB_NORTH'].map((h) => cell(m, h, 2, 'pf', 25))));
+    mount();
+    expect(screen.queryByTestId('track-caution')).toBeNull(); // the published months all held, so the backtest no longer speaks
   });
 
   it('draws every month at once with reduced motion and one at a time otherwise', () => {

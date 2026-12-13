@@ -47,7 +47,11 @@ POWER_MW = 100.0
 RTE = 0.85
 DEG_COST = 10.0
 BACKTEST_FROM, BACKTEST_TO = "2025-01", "2026-12"
-PUBLISH_FROM_DAY = 22  # --auto publishes next month from this day of the month (the history cannot change in between)
+# --auto publishes next month on the first run in this month or later. The current method only reads windows that end at least ten
+# months before the month it ranges, so the bytes are the same whatever day it runs; publishing early gives more lead time and means one
+# run in the month is enough, whether the scheduled task is weekly or monthly (V13 review). A method that reads recent days would need
+# a later day here.
+PUBLISH_FROM_DAY = 1
 LATE_AFTER_DAYS = 14  # a month scored more than this many days after it ended is marked late
 LABEL = "Next month's range from history, scored after the fact"
 BACKTEST_LABEL = "Backtest of the method, not published in advance"
