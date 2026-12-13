@@ -21,8 +21,8 @@ import Home from './pages/Home';
 import HomeV5 from './pages/HomeV5';
 import { V5 } from './config/features';
 const Atlas = lazy(() => import('./pages/Atlas'));
-// v11 Step 3: Battery > Deal. Until Step 2 builds the Deal view it opens the old Economics page, which runs the solver pool, so it loads only when opened.
-const Deal = lazy(() => import('./pages/Economics'));
+// v11 Step 2: Battery > Deal (replaces Economics). It loads the report's range and the solver pool only when opened.
+const Deal = lazy(() => import('./v11/deal/DealPage'));
 const Studio = lazy(() => import('./pages/Studio')); // the solver and worker load only when someone opens this page
 import Method from './pages/Method';
 const SiteRedirect = lazy(() => import('./v7/nodes/SiteRedirect')); // `#/site?lat=&lon=` opens the report of the nearest node

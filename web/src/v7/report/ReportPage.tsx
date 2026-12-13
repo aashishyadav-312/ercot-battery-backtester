@@ -21,6 +21,7 @@ import { RangeCard } from '../range/RangeCard';
 import { BatteryTable, SOURCE_SHORT } from './BatteryTable';
 import { useFleetLinks } from '../../v8/links/fleetLinks';
 import { WatchButton } from '../../v9/watch/WatchButton';
+import { dealHash } from '../../v11/deal/address';
 import { SubscribeBox } from '../../v9/brief/SubscribeBox';
 import { NearbyMap } from './NearbyMap';
 import { premiumOption, rankOption } from './charts';
@@ -195,6 +196,7 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
           <Button variant="default" size="md" radius="xl" onClick={print} data-testid="report-print">Print</Button>
           <Button component="a" variant="default" size="md" radius="xl" href={buildHash('studio', scenario)} data-testid="report-run">Run in Battery</Button>
           <Button component="a" variant="default" size="md" radius="xl" href={buildHash('day', scenario)} data-testid="report-day">Replay its best day</Button>
+          <Button component="a" variant="default" size="md" radius="xl" href={dealHash(report.code, dur)} data-testid="report-deal">Check a deal</Button>
           <Button component="a" variant="default" size="md" radius="xl" href={`#/battery/large-load?loc=${encodeURIComponent(report.code)}`} data-testid="report-largeload">Size a large load</Button>
           <Button component="a" size="md" radius="xl" href={bookCallHref()} target="_blank" rel="noopener" onClick={() => { countBookCall(); count(EVENTS.call); }} data-testid="report-call">Book a call</Button>
         </div>
