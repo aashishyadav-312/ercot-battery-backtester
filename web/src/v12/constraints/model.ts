@@ -93,6 +93,10 @@ export interface Assoc {
   lift: number | null;
   share: number | null;
   hours: number | null;
+  /** The same contribution without the node's most extreme 0.5% of intervals (null in files built before the check). */
+  steady: number | null;
+  /** Most of the contribution comes from a few extreme hours: `steady` keeps less than half of it, or flips sign. */
+  fewHours: boolean;
 }
 export interface NodesFile { year: number; nodes: Record<string, Assoc[]> }
 
@@ -108,7 +112,7 @@ export function parseNodes(raw: unknown): NodesFile | null {
       if (!isObj(r)) continue;
       const c = str(r.c);
       const contribution = numOrNull(r.contribution);
-      if (c && contribution !== null) rows.push({ c, contribution, lift: numOrNull(r.lift), share: numOrNull(r.share), hours: numOrNull(r.hours) });
+      if (c && contribution !== null) rows.push({ c, contribution, lift: numOrNull(r.lift), share: numOrNull(r.share), hours: numOrNull(r.hours), steady: numOrNull(r.steady), fewHours: r.fewHours === true });
     }
     if (rows.length) nodes[code] = rows.sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
   }
@@ -242,16 +246,24 @@ export function peakMonth(c: Constraint): number {
   return peak > 0 ? c.hours.indexOf(peak) : -1;
 }
 
-/** Hours and shadow price of the year's busiest constraint over all months that bound, for the page tiles. */
-export function yearStats(file: ConstraintsFile): { count: number; top: Constraint | null; highestMean: { c: Constraint; month: number; value: number } | null } {
+/**
+ * Tiles for the page: the year's busiest constraint, and the one worth most to relieve. "Worth" is the shadow price summed over the
+ * hours it bound (mean of each month's binding runs x that month's hours), in $ per MW of extra room over the year. A summed value
+ * keeps a constraint that hit the price cap for a few minutes from topping the tile, which a highest monthly mean did.
+ */
+export function yearStats(file: ConstraintsFile): { count: number; top: Constraint | null; mostValue: { c: Constraint; value: number } | null } {
   const top = file.constraints[0] ?? null;
-  let highest: { c: Constraint; month: number; value: number } | null = null;
+  let best: { c: Constraint; value: number } | null = null;
   for (const c of file.constraints) {
-    c.meanShadow.forEach((v, month) => {
-      if (v !== null && c.hours[month] > 0 && (!highest || v > highest.value)) highest = { c, month, value: v };
-    });
+    const value = reliefValue(c);
+    if (value > 0 && (!best || value > best.value || (value === best.value && c.id < best.c.id))) best = { c, value };
   }
-  return { count: file.constraints.length, top, highestMean: highest };
+  return { count: file.constraints.length, top, mostValue: best };
+}
+
+/** $ per MW: what one more megawatt of room on a constraint was worth over the hours it bound in the year. */
+export function reliefValue(c: Pick<Constraint, 'hours' | 'meanShadow'>): number {
+  return c.hours.reduce((s, h, i) => s + (c.meanShadow[i] ?? 0) * h, 0);
 }
 
 /** Sign text for a $/MWh figure: "+$2.40" or "-$0.80". */
