@@ -30,6 +30,7 @@ const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fill
 const ReportPage = lazy(() => import('./v7/report/ReportPage')); // v7 Step 5 fills it
 const FleetPage = lazy(() => import('./v8/fleet/FleetPage')); // v8 Step 3 fills it
 const AssetPage = lazy(() => import('./v8/fleet/AssetPage')); // v8 Step 4 fills it
+const LargeLoadPage = lazy(() => import('./v10/largeload/LargeLoadPage')); // v10 Step 3 builds it; Step 4 wires the route
 const WatchPage = lazy(() => import('./v9/watch/WatchPage')); // v9 Step 2: the watchlist, opened from the header star
 import classes from './App.module.css';
 
@@ -40,10 +41,10 @@ const SELECTOR_PAGES: RoutedPage[] = []; // v6 Step 9: Economics reads the share
 const FLAT_HEADINGS: RoutedPage[] = [];
 
 /** Pages that show market data and so say how far it reaches (Learn is reference text). */
-const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'economics', 'prices', 'trends'];
+const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'economics', 'largeLoad', 'prices', 'trends'];
 
 const VIEWS: Record<RoutedPage, React.ComponentType> = {
-  site: SiteRedirect, watch: WatchPage, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, economics: Economics,
+  site: SiteRedirect, watch: WatchPage, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, economics: Economics, largeLoad: LargeLoadPage,
   prices: PricesPage, trends: TrendsPage,
   learn: Guide, method: Method, glossary: Glossary,
 };

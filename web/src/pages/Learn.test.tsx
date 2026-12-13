@@ -114,7 +114,7 @@ describe('Glossary', () => {
     view(<Glossary />);
     const terms = [...document.querySelectorAll('dt')].map((t) => t.textContent!);
     // With V5 on (the web-v5 CI job) the page also lists the four V5 terms (src/v5/glossary.ts).
-    expect(terms).toHaveLength(Object.keys(GLOSSARY).filter((id) => !id.endsWith('_v4')).length + (V5 ? 4 : 0) + Object.keys(V7_TERMS).length);
+    expect(terms).toHaveLength(Object.keys(GLOSSARY).filter((id) => !id.endsWith('_v4')).length + (V5 ? 3 : 0) + Object.keys(V7_TERMS).length);
     expect(terms).toEqual([...terms].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
     const def = (label: string) => [...document.querySelectorAll('dt')].find((t) => t.textContent === label)!.nextElementSibling!.textContent;
     expect(def(TERMS.captureRate.label)).toBe(TERMS.captureRate.definition);

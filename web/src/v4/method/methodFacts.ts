@@ -1,4 +1,4 @@
-// Method page, revenue stack and Data Center (v4 Step 8). Pure functions that turn the config files and the stack metadata into
+// Method page, revenue stack (v4 Step 8; the Data Center assumptions went in V10 Step 4). Pure functions that turn the config files and the stack metadata into
 // the lines the page shows, so the page repeats the files and types no rule, rate or result of its own.
 import { fmtDate } from '../../data/format';
 
@@ -6,7 +6,7 @@ import { fmtDate } from '../../data/format';
 
 export interface Assumption {
   /** Which config the item is in. */
-  file: 'model/config/as_rules.json' | 'web/src/custom/config/datacenter_rules.json';
+  file: 'model/config/as_rules.json';
   /** Dotted path of the item inside the file. */
   path: string;
   title: string;
@@ -49,26 +49,6 @@ export function asRulesAssumptions(rules: unknown): Assumption[] {
       out.push({
         file: 'model/config/as_rules.json', path: dotted, title,
         text: `${str(o.note) ?? ''}${value}`.trim(), source: str(o.source), asOf: isObj(rules) ? str(rules.as_of) : null,
-      });
-    }
-    for (const [k, v] of Object.entries(o)) walk(v, [...path, k]);
-  };
-  walk(rules, []);
-  return out;
-}
-
-/** Every item the data center config marks `"assumption": true`, in file order. */
-export function dataCenterAssumptions(rules: unknown): Assumption[] {
-  const out: Assumption[] = [];
-  const walk = (o: unknown, path: string[]) => {
-    if (!isObj(o)) return;
-    if (o.assumption === true) {
-      const key = path[path.length - 1];
-      const unit = str(o.unit);
-      const value = o.value !== undefined ? ` Value used: ${o.value}${unit ? ` ${unit}` : ''}.` : '';
-      out.push({
-        file: 'web/src/custom/config/datacenter_rules.json', path: path.join('.'),
-        title: TITLES[key] ?? path.join('.'), text: `${str(o.text) ?? ''}${value}`.trim(), source: str(o.source), asOf: str(o.asOf),
       });
     }
     for (const [k, v] of Object.entries(o)) walk(v, [...path, k]);

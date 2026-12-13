@@ -166,10 +166,10 @@ describe('ViewBar', () => {
     expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('href')).toMatch(/^#\/market\/trends\?loc=HB_WEST&mw=100&dur=4&/);
   });
 
-  it('lists Battery as Run, Day and Economics, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {
+  it('lists Battery as Run, Day, Economics and Large load, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {
     const { unmount } = render(<ViewBar tab="battery" page="studio" />);
     const nav = screen.getByRole('navigation', { name: 'Battery pages' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Economics']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Economics', 'Large load']);
     expect(within(nav).getByRole('link', { name: 'Day' }).getAttribute('href')).toMatch(/^#\/battery\/day\?/);
     unmount();
     const nodes = render(<ViewBar tab="nodes" page="atlas" />);
@@ -191,10 +191,10 @@ describe('ViewBar', () => {
 });
 
 describe('tour', () => {
-  it('has three steps: the search box, the report range and the Watch star', () => {
+  it('has four steps: the search box, the report range, the Watch star and Large load', () => {
     const steps = tourSteps();
-    expect(steps.map((s) => s.anchor)).toEqual(['hero-search', 'home-range', 'header-watch']);
-    expect(steps.map((s) => s.title)).toEqual(['Search', 'Range', 'Watch']);
+    expect(steps.map((s) => s.anchor)).toEqual(['hero-search', 'home-range', 'header-watch', 'tab-battery']);
+    expect(steps.map((s) => s.title)).toEqual(['Search', 'Range', 'Watch', 'Large load']);
     for (const tab of ['nodes', 'fleet', 'battery', 'market', 'learn']) expect(TABS.map((t) => t.tab)).toContain(tab);
   });
 

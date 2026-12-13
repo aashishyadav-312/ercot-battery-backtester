@@ -3,7 +3,6 @@ import { AS_UPPER_BOUND_NOTE, AS_UPPER_BOUND_YEARS } from './config';
 import { fixtureFile } from './fixture';
 import { isUpperBoundYear, yearTag } from './stack';
 import { upperBoundCaveat, yearLabel as siteYearLabel } from './site/siteValue';
-import { yearLabel as dcYearLabel } from './dc/dcForm';
 
 const YEAR = AS_UPPER_BOUND_YEARS[0];
 
@@ -24,11 +23,6 @@ describe('upper-bound years are labelled wherever a full-stack value appears', (
     expect(siteYearLabel(YEAR, false, true)).toBe(`${YEAR} (upper bound)`);
     expect(siteYearLabel(YEAR, false)).toBe(String(YEAR));
     expect(siteYearLabel(2026, true, false)).toBe('2026 YTD, annualized');
-  });
-
-  it('Data Center headline and CSV label, only when the stack was used', () => {
-    expect(dcYearLabel(undefined, YEAR, true)).toBe(`${YEAR} (upper bound)`);
-    expect(dcYearLabel(undefined, YEAR, false)).toBe(String(YEAR));
   });
 });
 

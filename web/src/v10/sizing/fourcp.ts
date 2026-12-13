@@ -1,9 +1,8 @@
-// 4CP charges avoided (V10 Step 2). The one place the sizer imports the Data Center engine: Step 4 deletes Data Center mode and
-// must keep `countedSpan` and the `FourCpYear` types (or move them into this folder and change the import below).
+// 4CP charges avoided (V10 Step 2). The interval types and `countedSpan` live in ./fourcpTypes (moved from the removed Data Center engine in Step 4).
 //
-// Same rule as `runDataCenterCase`: for each 4CP interval the cut held is the smallest, over the intervals the engine counts,
+// Same rule as the removed Data Center engine: for each 4CP interval the cut held is the smallest, over the intervals the engine counts,
 // of min(site load, battery discharge - battery charge), floored at 0. Value = rate x cut in kW.
-import { countedSpan, type FourCpInterval, type FourCpYear } from '../../custom/datacenter';
+import { countedSpan, type FourCpInterval, type FourCpYear } from './fourcpTypes';
 import { LL_FOURCP } from '../config/largeload';
 
 export type { FourCpInterval, FourCpYear };

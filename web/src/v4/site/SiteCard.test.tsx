@@ -186,16 +186,12 @@ describe('Site Value card', () => {
     const studio = screen.getByTestId('site-studio') as HTMLAnchorElement;
     expect(studio.getAttribute('href')).toMatch(/^#\/battery\?loc=(HB_NORTH|HB_HOUSTON|ANSON1_ALL)&dur=2&year=2025&strat=da$/);
 
-    // Data Center mode (Step 7): the same price location, the site and its nearest node, the card's duration and year.
-    const dc = new URLSearchParams((screen.getByTestId('site-dc') as HTMLAnchorElement).getAttribute('href')!.split('?')[1]);
+    // Large load (V10 Step 4): the same price location and year as Battery.
+    const ll = new URLSearchParams((screen.getByTestId('site-large-load') as HTMLAnchorElement).getAttribute('href')!.split('?')[1]);
     const studioQ = new URLSearchParams(studio.getAttribute('href')!.split('?')[1]);
-    expect(dc.get('mode')).toBe('dc');
-    expect(dc.get('loc')).toBe(studioQ.get('loc'));
-    expect(dc.get('year')).toBe('2025');
-    expect(dc.get('mwh')).toBe('100');
-    expect(dc.get('site')).toContain('Jack');
-    expect(dc.get('lat')).toBeTruthy();
-    expect(screen.getByTestId('near-list').textContent).toContain(dc.get('node')!);
+    expect((screen.getByTestId('site-large-load') as HTMLAnchorElement).getAttribute('href')).toMatch(/^#\/battery\/large-load\?/);
+    expect(ll.get('loc')).toBe(studioQ.get('loc'));
+    expect(ll.get('year')).toBe('2025');
   });
 
   it('Studio opens at the nearest node itself when that node has a price file, with no note about the nearest of ten', async () => {
