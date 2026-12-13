@@ -56,31 +56,3 @@ export function breakevenOption(rows: LengthRow[], costPerKwh: number) {
     }],
   });
 }
-
-/** Cumulative cash flow by year: a band from the low year to the high year, and the middle as a line. */
-export function bandOption(low: number[], mid: number[], high: number[], labels: { low: string; mid: string; high: string }) {
-  const years = mid.map((_, i) => i);
-  const lo = years.map((i) => Math.min(low[i], high[i]));
-  const span = years.map((i) => Math.abs(high[i] - low[i]));
-  return (t: ChartTheme) => ({
-    grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
-    legend: { ...legendBase(t), data: ['Low to high', 'Middle'] },
-    tooltip: {
-      ...tooltipBase(t), trigger: 'axis',
-      formatter: (ps: { dataIndex: number }[]) => {
-        const i = ps[0].dataIndex;
-        return `<b>Year ${i}</b><br/>High (${labels.high}): ${usd(high[i], 0)}/kW<br/>Middle (${labels.mid}): ${usd(mid[i], 0)}/kW<br/>Low (${labels.low}): ${usd(low[i], 0)}/kW`;
-      },
-    },
-    xAxis: { type: 'category', data: years.map(String), boundaryGap: false, ...axisBase(t), name: 'Year', nameLocation: 'middle', nameGap: 28 },
-    yAxis: { type: 'value', ...axisBase(t), name: '$/kW', nameGap: 10, axisLabel: { ...axisBase(t).axisLabel, formatter: '${value}' } },
-    series: [
-      { name: 'band-base', type: 'line', stack: 'band', data: lo, symbol: 'none', lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
-      { name: 'Low to high', type: 'line', stack: 'band', data: span, symbol: 'none', lineStyle: { opacity: 0 }, areaStyle: { color: t.foresight, opacity: 0.22 }, itemStyle: { color: t.foresight }, silent: true },
-      {
-        name: 'Middle', type: 'line', data: mid, symbol: 'none', lineStyle: { color: t.text, width: 2 }, itemStyle: { color: t.text },
-        markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: t.grey[1], type: 'solid', width: 1 }, data: [{ yAxis: 0 }] },
-      },
-    ],
-  });
-}

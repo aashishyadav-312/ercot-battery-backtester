@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { degNote, economicsVerdict, yearNote } from './notes';
+import { degNote, yearNote } from './notes';
 import { heroFor } from './hero';
 import { fmtDate } from './format';
-import { compute, DEFAULTS } from './economics';
 import type { IndexRun } from './types';
 
 // Tests run from web/, so results/ is one level up.
@@ -31,16 +30,6 @@ describe('degradation note', () => {
   it('lists the precomputed costs', () => {
     expect(degNote([0, 10])).toBe('Precomputed at $0 and $10/MWh. Any other cost: set it in Battery.');
     expect(degNote([5])).toBe('Precomputed at $5/MWh. Any other cost: set it in Battery.');
-  });
-});
-
-describe('economics verdict', () => {
-  it('flips with the sign of NPV', () => {
-    const res = { revenuePerKwYr: 50, durationH: 2, cyclesPerYear: 300 };
-    const bad = compute({ ...DEFAULTS, costPerKwh: 1000 }, res);
-    const good = compute({ ...DEFAULTS, costPerKwh: 1 }, res);
-    expect(economicsVerdict(bad)).toContain('does not pay back');
-    expect(economicsVerdict(good)).toContain('pays back');
   });
 });
 

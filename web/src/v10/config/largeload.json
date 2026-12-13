@@ -90,7 +90,7 @@
       "variableOmLowUsdPerMwh": 3.5,
       "variableOmHighUsdPerMwh": 5,
       "assumption": true,
-      "text": "On-site gas generator stand-in: simple-cycle gas turbine turnkey cost, heat rate and O&M from a university guide that cites Lazard LCOE+ June 2025. Reciprocating engines (30-45% efficient) are common for data centers but the guide gives no cost for them, and the chapter itself is undated, so this is a labelled stand-in. The chapter's own table gives a higher heat rate (10,900 to 12,550 Btu/kWh) than its text; the page uses the text range. Generator life and discount rate are the battery's (Economics defaults, 20 years at 8%), also assumptions.",
+      "text": "On-site gas generator stand-in: simple-cycle gas turbine turnkey cost, heat rate and O&M from a university guide that cites Lazard LCOE+ June 2025. Reciprocating engines (30-45% efficient) are common for data centers but the guide gives no cost for them, and the chapter itself is undated, so this is a labelled stand-in. The chapter's own table gives a higher heat rate (10,900 to 12,550 Btu/kWh) than its text; the page uses the text range. Generator life and discount rate are the battery's (the battery defaults, 20 years at 8%), also assumptions.",
       "source": "https://uta.pressbooks.pub/poweringlargeloads/chapter/5-natural-gas-generators/",
       "asOf": "2025-06",
       "checked": "2026-12-13",
