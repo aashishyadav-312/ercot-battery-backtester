@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
-import { Alert, Group, Skeleton, Text } from '@mantine/core';
+import { Group, Skeleton, Text } from '@mantine/core';
 import { useApp } from './state';
 import { Selectors } from './components/Selectors';
 import { SelectorNotes } from './components/SelectorNotes';
@@ -11,6 +11,7 @@ import { Footer } from './components/shell/Footer';
 import { Tour } from './components/tour/Tour';
 import { useScheme } from './components/shell/SchemeProvider';
 import { tabsFor, type RoutedPage } from './shell/route';
+import { RemovedNotice } from './shell/RemovedNotice';
 import { GlobalSearch } from './v6/search/GlobalSearch';
 import { DataThrough } from './v7/ui/DataThrough';
 import { NearestNote } from './v7/nodes/NearestNote';
@@ -51,7 +52,7 @@ const VIEWS: Record<RoutedPage, React.ComponentType> = {
 };
 
 export default function App() {
-  const { tab, sel, error, index, notices, dismissNotices } = useApp();
+  const { tab, sel, error, index } = useApp();
   const page = useApp().page as RoutedPage; // a route never names a retired page
   const { scheme, toggle } = useScheme();
   const main = useRef<HTMLElement>(null);
@@ -90,11 +91,7 @@ export default function App() {
         )}
         {(page === 'home' || page === 'site') && <div className={classes.through}><DataThrough /></div>}
         {page === 'report' && <NearestNote />}
-        {notices.length > 0 && (
-          <Alert color="yellow" variant="light" mb="md" withCloseButton onClose={dismissNotices} closeButtonLabel="Dismiss" role="status" data-testid="removed-note">
-            {notices.map((n) => <Text key={n} size="sm">{n}</Text>)}
-          </Alert>
-        )}
+        <RemovedNotice />
         {selectors && <Group hiddenFrom="md" mb="md"><div style={{ width: '100%' }}><Selectors fullWidth /></div></Group>}
         {selectors && <SelectorNotes />}
         {/* Keyed by page so each page arrives with a short rise-and-fade (fade only under reduced motion). */}
