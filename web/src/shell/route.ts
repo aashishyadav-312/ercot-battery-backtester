@@ -168,7 +168,7 @@ export function tabPath(tab: Tab): string {
 export const REMOVED_PARAMS: { key: string; page?: RoutedPage; values?: string[]; note: string }[] = [
   {
     key: 'wd',
-    note: 'This link removed the best days from the run. That option is gone, so the page shows the run without it. For a downside case, open a node report: the range shows P90, the case that 9 in 10 resampled years beat.',
+    note: 'This link removed the best days from the run. That option is gone, so the page shows the run without it. For a downside case, open a node report: the range shows P90, the case that 9 in 10 resampled years earned at least.',
   },
   {
     key: 'rev', page: 'deal', values: ['stack', 'range'],
