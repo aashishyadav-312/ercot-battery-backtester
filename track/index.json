@@ -1,0 +1,72 @@
+{
+  "generated": "2026-12-13",
+  "source": "prices/nodes (ERCOT public API archive: NP6-905-CD real-time 15 min, NP4-190-CD day-ahead hourly), solved as track/daily_<year>.json",
+  "asOf": "2026-12-10",
+  "label": "Next month's range from history, scored after the fact",
+  "hubs": [
+    "HB_HOUSTON",
+    "HB_NORTH",
+    "HB_PAN",
+    "HB_SOUTH",
+    "HB_WEST"
+  ],
+  "durations": [
+    1,
+    2,
+    4
+  ],
+  "strategies": [
+    "pf",
+    "plan"
+  ],
+  "published": [
+    {
+      "month": "2027-01",
+      "file": "2027-01.json",
+      "published": "2026-12-13",
+      "url": "https://github.com/aashishyadav-312/ercot-battery-backtester/commits/data-live/track/2027-01.json"
+    }
+  ],
+  "scores": {
+    "file": "scores.json",
+    "months": []
+  },
+  "backtest": {
+    "file": "backtest.json",
+    "months": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "label": "Backtest of the method, not published in advance"
+  },
+  "daily": {
+    "years": [
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ]
+  }
+}
