@@ -156,7 +156,7 @@ The weekly prompt (replaces the monthly one; the V8 monthly steps are kept as st
 
 > Weekly data refresh for repository aashishyadav-312/ercot-battery-backtester (the Chargeline site). Follow
 > docs/data-refresh.md on the newest vN branch (highest N, 9 or later). Do not ask for permission; pushing data-live and
-> dispatching the deploy are pre-approved. Never send an email except through step 9, which sends only when
+> dispatching the deploy are pre-approved. Never send an email except through step 11, which sends only when
 > the repository's docs/email.md records the user's yes (draft only until then).
 >
 > 1. git fetch origin; check out the newest vN branch; git fetch origin data-live; git worktree add .data-live data-live;
@@ -173,22 +173,31 @@ The weekly prompt (replaces the monthly one; the V8 monthly steps are kept as st
 > 6. Digest, every Monday: `rm -rf /tmp/digest-cache; python -m scripts.build_digest --data .data-live --cache-dir /tmp/digest-cache`
 >    (about 2 minutes; if a chunk is cut off, run the same command again). Check it printed about 788 locations and that
 >    meta.json through.digest is the Sunday that ended last week.
-> 7. Commit .data-live with message "Refresh live data through YYYY-MM-DD". If the push is rejected, fetch and merge
+> 7. Congestion (V12), every Monday: `python -m scripts.refresh_live --congestion-only` (about 1 minute warm, 5 cold). If it fails,
+>    carry on and say so.
+> 8. Track record (V13), every Monday: `python -m scripts.refresh_live --track-only` (about 20 seconds when only the current
+>    year moved). It solves the hub days that are new, publishes next month's range once, from the 22nd of a month and
+>    before that month begins (never rewritten), and scores every published month whose prices are complete. Check its
+>    printout: "published:" names the month on the Monday it is due and "nothing due" otherwise; `through.track` in
+>    meta.json equals through.prices. If the Monday on or after the 22nd was missed, a month is simply not published
+>    (publishing after the month began is refused); say so in the report.
+> 9. Commit .data-live with message "Refresh live data through YYYY-MM-DD". If the push is rejected, fetch and merge
 >    origin/data-live (keep all `through` keys in meta.json), then push to origin data-live. Never force-push.
-> 8. Pushing data-live does not redeploy. Dispatch the deploy:
+> 10. Pushing data-live does not redeploy. Dispatch the deploy:
 >    `gh api -X POST repos/aashishyadav-312/ercot-battery-backtester/actions/workflows/deploy.yml/dispatches -f ref=main`.
 >    Wait about 5 minutes, then confirm https://aashishyadav-312.github.io/ercot-battery-backtester/data/meta.json shows the
->    new through.prices and through.digest (and through.fleet when a month was added), and that .../data/digest/latest.json loads.
+>    new through.prices, through.digest and through.track (and through.fleet when a month was added), and that
+>    .../data/digest/latest.json and .../data/track/index.json load.
 >
-> 9. The Monday email (V9 Step 3), after the deploy is confirmed: `python -m scripts.send_brief` makes (or refreshes) the week's
+> 11. The Monday email (V9 Step 3), after the deploy is confirmed: `python -m scripts.send_brief` makes (or refreshes) the week's
 >    DRAFT in Buttondown. Read docs/email.md "Send approval": only when it says `Send approved: yes` run
 >    `python -m scripts.send_brief --send --approved` instead. Report the draft or sent line it prints. If it exits 3 (no
 >    Buttondown key) say so; do not retry.
 >
 > Notes: gh pr and GraphQL are blocked, use gh api. If ERCOT answers 403 or a secret is missing, stop and report; do not retry
 > in a loop. Never push to main (the deploy dispatch is the only main action) and never force-push. Finish with a short
-> report: the new "Data through" date, the digest week, the fleet months added, how many nodes and reports changed, and
-> anything that failed.
+> report: the new "Data through" date, the digest week, the fleet months added, the track record line (month published,
+> score rows added), how many nodes and reports changed, and anything that failed.
 
 Later versions append their own commands to this file (V9 Step 3 email, V12 congestion, V13 scoring) and the task prompt is
 updated to match.
@@ -212,3 +221,29 @@ The TPIT step rewrites `results/v12/congestion/tpit_projects.json` in the checko
 `congestion/projects.json` is fresh even if nobody commits the results file. If TPIT cannot be fetched the old list is used and the
 printout says "TPIT projects were NOT refreshed". Check the printout: `through` equals the last full day, most nodes have an
 association (2026: all 775), and `projects` is about a thousand with a few hundred matched by element.
+
+## The track record (V13)
+
+`track/` on `data-live` is the one place the site looks forward, and it says so: for each hub, duration (1, 2, 4 h) and strategy
+(`pf` perfect foresight, `plan` day-ahead plan settled in real time) it publishes next month's P90 (downside), P50 and P10 (upside)
+revenue range *before the month begins*, built from past years only, and scores it after the month. Method and tests:
+`model/track.py`, `scripts/build_track.py`, `docs/v13-progress-1.md`.
+
+```bash
+python -m scripts.refresh_live --track-only            # the weekly step: daily revenue, publish when due, score, index, meta
+python -m scripts.refresh_live --track-only --dry-run  # prints which month is due, writes nothing
+python -m scripts.build_track --daily                  # only the hub daily revenue (about 75 s for five years on 4 cores)
+python -m scripts.build_track --publish 2027-02        # by hand; refuses a month that has begun or a file that would change
+python -m scripts.build_track --rebuild-check 2027-01  # rebuild a published month from the daily files and compare the bytes
+```
+
+- Files: `daily_<year>.json` (hub revenue per day), `<YYYY-MM>.json` (a published range, never changed), `scores.json` (one row per
+  published cell once its month is over and at least 90% of its days solved; scored once), `backtest.json` (the method run for
+  every month of 2025 and 2026 from data before each month, labelled as not published in advance), `index.json` (published
+  months with a link to the commit history of each file, which is the "published before" proof).
+- Publication rule: from the 22nd of a month (the plan says the 25th; the 22nd guarantees a Monday run inside the window even in
+  February, and the history cannot change between the 22nd and the 25th), if next month has no file. The range does not depend on
+  the publication day.
+- A published month is checked in Step 4 of the plan by rebuilding it: `--rebuild-check` must say "byte-identical".
+- Never edit `track/` by hand. If the method has to change, publish the new method under a new file name for a later month; do
+  not rewrite old ones.
