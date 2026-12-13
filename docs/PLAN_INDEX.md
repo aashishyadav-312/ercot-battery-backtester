@@ -15,7 +15,7 @@ them: `PLAN_RULES.md`.
 | [V10](PLAN_V10.md) | Large-load battery sizer: curtailed hours, battery size and cost, earnings by reserve floor, 4CP, verdict battery vs generators vs waiting | Data center developers and their battery suppliers | Data Center mode and 12CP | 6 | live at /v10/, Dec 13, 2026 ([release notes](v10-release-notes.md)) |
 | [V11](PLAN_V11.md) | Deal check: toll vs merchant range, beat share, debt sizing at coverage ratios, break-even toll | Developers negotiating tolls, offtakers, lenders | Economics view (becomes Deal), "remove best days" what-if, toll tile, extra revenue sources | 5 | live at /v11/, Dec 13, 2026 ([release notes](v11-release-notes.md)) |
 | [V12](PLAN_V12.md) | Congestion watch: constraints associated with each node's premium, planned projects that may relieve them, constraint map | Developers judging whether a premium lasts | Basis section on Prices (moved), Trends revenue stack chart | 7 | live at /v12/, Dec 13, 2026 ([release notes](v12-release-notes.md)) |
-| [V13](PLAN_V13.md) | Next month's range at each hub, published in advance and scored in public | Everyone (trust), lenders asking about calibration | RTC+B before/after chart, Trends as a view | 5 | planned |
+| [V13](PLAN_V13.md) | Next month's range at each hub, published in advance and scored in public | Everyone (trust), lenders asking about calibration | RTC+B before/after chart, Trends as a view | 5 | in progress |
 
 **Why this order.** V7 is the product the discovery says people would forward, and every later version links into it.
 V8 gives the second-strongest audience (asset managers) a monthly reason to visit. V9 only works once V7 and V8 give it
