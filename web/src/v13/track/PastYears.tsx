@@ -2,9 +2,8 @@
 // chart that stayed from Market > Trends (v13 removed the Trends view and its "Before and after RTC+B" chart). The chart has its own small
 // controls, which start from the scenario's battery, and a one-line caveat. Data helpers: years.ts; chart options: yearCharts.ts.
 import { useMemo, useState } from 'react';
-import { Anchor, NativeSelect, SegmentedControl } from '@mantine/core';
-import { FINDINGS } from '../../data/research';
-import { degLabel, durLabel, usd } from '../../data/format';
+import { NativeSelect, SegmentedControl } from '@mantine/core';
+import { degLabel, durLabel, fmtDate, usd } from '../../data/format';
 import type { IndexRun } from '../../data/types';
 import { ChartCard } from '../../v6/ui/ChartCard';
 import { yearBarsOption, yearCsv } from './yearCharts';
@@ -39,7 +38,6 @@ function RevenueByYear({ index, durations, degs, baseDur, baseDeg, baseBasis }: 
   const [deg, setDeg] = useChoice(baseDeg);
   const [basis, setBasis] = useChoice<Basis>(baseBasis);
   const data = useMemo(() => revenueByYear(index, { durationH: dur, deg, basis }), [index, dur, deg, basis]);
-  const decline = FINDINGS.find((f) => f.key === 'decline')!.n;
   return (
     <ChartCard
       title="Revenue by year at the five hubs"
@@ -47,8 +45,8 @@ function RevenueByYear({ index, durations, degs, baseDur, baseDeg, baseBasis }: 
       note={
         <>
           {basis === 'da' ? 'The day-ahead plan schedules on day-ahead prices and settles at real-time prices. ' : 'Perfect foresight is an upper bound. '}
-          {data.partial.length ? `${data.partial.join(', ')} is year to date, scaled to 365 days. ` : ''}
-          <Anchor href={`#/learn/findings?f=${decline}`} size="xs">Finding {decline}</Anchor> compares the same calendar window each year.
+          {data.partial.map((y) => `${y} is year to date${data.through[y] ? ` (runs through ${fmtDate(data.through[y])})` : ''}, scaled to 365 days. `).join('')}
+          These yearly hub runs are refreshed less often than the rest of the site, so the last year can stop before the Data through date.
         </>
       }
       option={(t) => yearBarsOption(t, data, { unit: '$/kW-yr', format: (v) => usd(v, 1), axis: (v) => usd(v, 0) })}

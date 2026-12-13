@@ -98,17 +98,46 @@ export function tally(rows: ScoreRow[]): Tally | null {
 
 export const monthsIn = (rows: ScoreRow[]): string[] => [...new Set(rows.map((r) => r.month))].sort();
 
-/** One line on whether the ranges have been too narrow or too wide, from the share of results that landed inside. */
+/**
+ * One line on how the ranges have held, from the share of results inside P90 to P10. When the misses fall mostly on one side the
+ * ranges sat too high (or too low) rather than too narrow, and the line says so: widening would not fix that.
+ */
 export function reading(t: Tally): string {
   const diff = t.hitRate - TARGET_HIT_RATE;
   if (Math.abs(diff) <= HIT_TOLERANCE) return `About right: ${pct(t.hitRate)} of results landed inside the range, against a target of ${pct(TARGET_HIT_RATE)}.`;
   if (diff > 0) return `Too wide so far: ${pct(t.hitRate)} landed inside, more than the ${pct(TARGET_HIT_RATE)} the range is built to hold.`;
-  const side = t.belowRate > t.aboveRate
-    ? `Most misses fell below P90 (${pct(t.belowRate)} below, ${pct(t.aboveRate)} above P10), so the range has been too high as well as too narrow.`
-    : t.aboveRate > t.belowRate
-      ? `Most misses rose above P10 (${pct(t.aboveRate)} above, ${pct(t.belowRate)} below P90), so the range has been too low as well as too narrow.`
-      : 'Misses split evenly between the two sides.';
-  return `Too narrow so far: ${pct(t.hitRate)} landed inside, short of the ${pct(TARGET_HIT_RATE)} target. ${side}`;
+  const sides = `${pct(t.belowRate)} below P90, ${pct(t.aboveRate)} above P10`;
+  const side = t.belowRate >= 2 * t.aboveRate
+    ? `Most misses fell below the downside case (${sides}): the ranges have sat too high, so read P90 as optimistic, not as a floor.`
+    : t.aboveRate >= 2 * t.belowRate
+      ? `Most misses rose above the upside case (${sides}): the ranges have sat too low, so P10 has not been a ceiling.`
+      : `Misses fell on both sides (${sides}): the ranges have been too narrow.`;
+  return `Held less often than it should: ${pct(t.hitRate)} landed inside, short of the ${pct(TARGET_HIT_RATE)} target. ${side}`;
+}
+
+/**
+ * A warning to print beside next month's range when its record says the ranges have sat on one side: null when the record is about
+ * right, too wide, or has no rows. `where` names the record ("in the backtest", "in months published in advance").
+ */
+export function caution(t: Tally | null, where: string): { title: string; body: string } | null {
+  if (!t || t.hitRate >= TARGET_HIT_RATE - HIT_TOLERANCE) return null;
+  const expect = pct((1 - TARGET_HIT_RATE) / 2);
+  if (t.belowRate >= 2 * t.aboveRate) {
+    return {
+      title: 'This method has run high',
+      body: `${where[0].toUpperCase()}${where.slice(1)} at this length and strategy, the month came in below P90 in ${pct(t.belowRate)} of hub-months and above P10 in ${pct(t.aboveRate)}; each should happen about ${expect} of the time. Read P90 as optimistic, not as a floor. The record is below.`,
+    };
+  }
+  if (t.aboveRate >= 2 * t.belowRate) {
+    return {
+      title: 'This method has run low',
+      body: `${where[0].toUpperCase()}${where.slice(1)} at this length and strategy, the month came in above P10 in ${pct(t.aboveRate)} of hub-months and below P90 in ${pct(t.belowRate)}; each should happen about ${expect} of the time. The record is below.`,
+    };
+  }
+  return {
+    title: 'These ranges have been too narrow',
+    body: `${where[0].toUpperCase()}${where.slice(1)} at this length and strategy, only ${pct(t.hitRate)} of hub-months landed inside P90 to P10, against about ${pct(TARGET_HIT_RATE)}. The record is below.`,
+  };
 }
 
 /** The scenario's strategy ('pf' or 'da') in track file terms. */

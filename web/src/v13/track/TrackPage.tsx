@@ -14,7 +14,7 @@ import { NextMonth } from './NextMonth';
 import { PastMonths } from './PastMonths';
 import { PastYears } from './PastYears';
 import { useTrack } from './hooks';
-import { nearestDur, stratOf, type Strat } from './model';
+import { caution, nearestDur, rowsFor, stratOf, tally, type Strat } from './model';
 
 export default function TrackPage() {
   const { index: runs, error } = useApp();
@@ -28,6 +28,11 @@ export default function TrackPage() {
   const dur = pickDur ?? nearestDur(durs, form.durationH);
   const strategy = pickStrat ?? stratOf(form.strategy);
   const hub = pickHub && ready?.index.hubs.includes(pickHub) ? pickHub : ready?.index.hubs[0] ?? '';
+  // The warning beside next month's range reads the months published in advance once there are any, the backtest until then.
+  const liveRows = ready ? rowsFor(ready.scores, { dur, strategy }) : [];
+  const warn = ready
+    ? liveRows.length ? caution(tally(liveRows), 'in months published in advance') : caution(tally(rowsFor(ready.backtest, { dur, strategy })), 'in the backtest')
+    : null;
   return (
     <CardHeadingLevel.Provider value={2}>
       <Stack gap="lg">
@@ -54,7 +59,7 @@ export default function TrackPage() {
               </div>
             </Group>
             {ready.next
-              ? <NextMonth hubs={ready.index.hubs} next={ready.next} dur={dur} strategy={strategy} />
+              ? <NextMonth hubs={ready.index.hubs} next={ready.next} dur={dur} strategy={strategy} warn={warn} />
               : <Alert color="gray" title="No range is published yet" role="status">The next month&rsquo;s range appears here once it is built, before that month begins.</Alert>}
             <HitTiles backtest={ready.backtest} live={ready.scores} dur={dur} strategy={strategy} firstPublished={ready.index.published.map((p) => p.month).sort()[0] ?? null} />
             <PastMonths hubs={ready.index.hubs} hub={hub} onHub={setPickHub} backtest={ready.backtest} live={ready.scores} dur={dur} strategy={strategy} />

@@ -22,6 +22,8 @@ export interface YearSeries {
   series: { code: string; values: (number | null)[] }[];
   /** Years whose figures are year to date, scaled to a full year. */
   partial: number[];
+  /** For each partial year, the last day its runs reach (the latest across the series), so the chart can say where the year stops. */
+  through: Record<number, string>;
 }
 
 type Pick = (r: IndexRun) => number | null | undefined;
@@ -29,6 +31,7 @@ type Pick = (r: IndexRun) => number | null | undefined;
 function byYear(index: IndexRun[], codes: string[], durationH: number, deg: number, pick: Pick): YearSeries {
   const years = yearsOf(index);
   const partial = new Set<number>();
+  const through: Record<number, string> = {};
   const series = codes.map((code) => ({
     code,
     values: years.map((y) => {
@@ -36,11 +39,14 @@ function byYear(index: IndexRun[], codes: string[], durationH: number, deg: numb
       if (!row) return null;
       const v = pick(row);
       if (v == null) return null;
-      if (row.annualized) partial.add(y);
+      if (row.annualized) {
+        partial.add(y);
+        if (row.last_day && !(through[y] >= row.last_day)) through[y] = row.last_day;
+      }
       return v;
     }),
   }));
-  return { years, series, partial: [...partial].sort((a, b) => a - b) };
+  return { years, series, partial: [...partial].sort((a, b) => a - b), through };
 }
 
 /** Revenue by year for each hub, $/kW-yr, for perfect foresight or the day-ahead plan settled in real time. */
