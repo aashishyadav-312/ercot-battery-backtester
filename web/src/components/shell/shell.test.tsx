@@ -161,7 +161,7 @@ describe('ViewBar', () => {
     const nav = screen.getByRole('navigation', { name: 'Market pages' });
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual(TABS.find((t) => t.tab === 'market')!.views.map((v) => v.label));
-    expect(links.map((l) => l.textContent)).toEqual(['Prices', 'Trends']);
+    expect(links.map((l) => l.textContent)).toEqual(['Prices', 'Trends', 'Constraints']);
     expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('href')).toMatch(/^#\/market\/trends\?loc=HB_WEST&mw=100&dur=4&/);
   });
