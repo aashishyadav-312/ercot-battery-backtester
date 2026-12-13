@@ -16,22 +16,6 @@ const INDEX: IndexRun[] = [
   row('HB_HOUSTON', 2025, 2, 10, { revenue_per_kw_year: 45, da_rt_revenue_per_kw_year: 25, top10_day_share: 0.1 }),
 ];
 
-const RTCB = {
-  meta: { before: { start: '2024-12-05', end: '2025-10-24' }, after: { start: '2025-12-05', end: '2026-10-24' }, caveat: '' },
-  locations: { HB_WEST: { location_type: 'hub', matched_days: 3, prices: {}, runs: [{
-    duration_h: 2, deg_cost_per_mwh: 10, days: 300,
-    before: { pf_revenue_per_kw: 30, da_rt_revenue_per_kw: 20, value_of_perfect_foresight_per_kw: 10, capture_rate: 0.66, da_losing_days: 1 },
-    after: { pf_revenue_per_kw: 24, da_rt_revenue_per_kw: 12, value_of_perfect_foresight_per_kw: 12, capture_rate: 0.5, da_losing_days: 2 },
-    change: { pf_revenue: -0.2, da_rt_revenue: -0.4, capture_rate_pts: -16 }, monthly: {},
-  }] } },
-};
-vi.mock('../../data/loader', async () => {
-  const actual = await vi.importActual<typeof import('../../data/loader')>('../../data/loader');
-  return {
-    ...actual,
-    loadRtcb: async () => RTCB,
-  };
-});
 vi.mock('../../components/Chart', async () => {
   const actual = await vi.importActual<typeof import('../../components/Chart')>('../../components/Chart');
   const theme = {
@@ -42,7 +26,7 @@ vi.mock('../../components/Chart', async () => {
   return { ...actual, Chart: ({ build, label }: { build: (t: unknown) => unknown; label: string }) => <div role="img" aria-label={label} data-option={JSON.stringify(build(theme))} /> };
 });
 
-import { TrendCards } from './TrendsPage';
+import { PastYears } from './PastYears';
 
 beforeAll(() => {
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
@@ -51,13 +35,13 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-const mount = (over: Partial<Parameters<typeof TrendCards>[0]> = {}) =>
-  render(<MantineProvider env="test"><TrendCards index={INDEX} location="HB_WEST" durationH={2} degCost={10} strategy="pf" {...over} /></MantineProvider>);
+const mount = (over: Partial<Parameters<typeof PastYears>[0]> = {}) =>
+  render(<MantineProvider env="test"><PastYears index={INDEX} durationH={2} degCost={10} strategy="pf" {...over} /></MantineProvider>);
 const chart = (name: RegExp) => JSON.parse(screen.getByRole('img', { name }).getAttribute('data-option')!);
 const card = (title: string) => screen.getByRole('region', { name: title });
 const series = (o: { series: { name: string; data: (number | null)[] }[] }, name: string) => o.series.find((s) => s.name === name)!.data;
 
-describe('Trends', () => {
+describe('How past years compare', () => {
   it('revenue by year starts from the scenario battery, with one bar per hub and year', async () => {
     mount();
     await waitFor(() => screen.getByRole('img', { name: /Revenue by year/ }));
@@ -82,15 +66,11 @@ describe('Trends', () => {
     expect(series(chart(/Revenue by year/), 'West')).toEqual([null, 60, null]);
   });
 
-  it('before and after RTC+B reads the matched-day run, and says so when a place has none', async () => {
+  it('has no before and after RTC+B chart any more (v13 removed it; the RTC+B date is marked on the report, Fleet and Track record charts)', async () => {
     mount();
-    await waitFor(() => screen.getByRole('img', { name: /Before and after RTC\+B/ }));
-    const o = chart(/Before and after RTC\+B/);
-    expect(series(o, 'Before RTC+B')).toEqual([30, 20]);
-    expect(series(o, 'After RTC+B')).toEqual([24, 12]);
-    expect(card('Before and after RTC+B').textContent).toContain('from 66% to 50%');
-    fireEvent.change(within(card('Before and after RTC+B')).getByLabelText('Place'), { target: { value: 'HB_NORTH' } });
-    expect(card('Before and after RTC+B').textContent).toContain('has no 2h run for HB_NORTH');
+    await waitFor(() => screen.getByRole('img', { name: /Revenue by year at the five hubs/ }));
+    expect(screen.queryByRole('img', { name: /Before and after RTC\+B/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Before and after RTC+B' })).toBeNull();
   });
 
   it('has no revenue stack by year any more (v12 removed it; Fleet asset pages split energy and ancillary services)', async () => {
@@ -104,12 +84,5 @@ describe('Trends', () => {
     mount();
     await waitFor(() => screen.getByRole('img', { name: /Revenue by year at the five hubs/ }));
     expect(screen.queryByRole('img', { name: /Share of the year earned/ })).toBeNull();
-  });
-
-  it('a node scenario adds its own place to the pickers', async () => {
-    mount({ location: 'KEECHI_U1' });
-    await waitFor(() => screen.getByRole('img', { name: /Before and after RTC\+B/ }));
-    const options = [...within(card('Before and after RTC+B')).getByLabelText('Place').querySelectorAll('option')].map((o) => o.getAttribute('value'));
-    expect(options).toEqual(['HB_HOUSTON', 'HB_NORTH', 'HB_SOUTH', 'HB_WEST', 'HB_PAN', 'KEECHI_U1']);
   });
 });

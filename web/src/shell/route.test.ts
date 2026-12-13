@@ -36,14 +36,14 @@ describe('the table', () => {
       nodes: [['Map', ''], ['Report', 'report']],
       fleet: [['Overview', ''], ['Asset', 'asset']],
       battery: [['Run', ''], ['Day', 'day'], ['Deal', 'deal'], ['Large load', 'large-load']],
-      market: [['Prices', ''], ['Trends', 'trends'], ['Constraints', 'constraints']],
+      market: [['Prices', ''], ['Track record', 'track'], ['Constraints', 'constraints']],
       learn: [['Guide', ''], ['Method', 'method'], ['Glossary', 'glossary']],
     });
   });
 
   it('gives each view the address the plan lists', () => {
     expect(PAGES.filter((p) => p !== 'site' && p !== 'watch').map((p) => `#/${pathOf(p)}`)).toEqual([
-      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/deal', '#/battery/large-load', '#/market', '#/market/trends', '#/market/constraints',
+      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/deal', '#/battery/large-load', '#/market', '#/market/track', '#/market/constraints',
       '#/learn', '#/learn/method', '#/learn/glossary',
     ]);
     expect(tabPath('market')).toBe('market');
@@ -105,7 +105,8 @@ describe('old addresses land on their new home with the query kept', () => {
     ['#/studio/custom', '#/battery', 'studio'],
     ['#/studio/compare', '#/battery', 'studio'],
     ['#/markets', '#/market', 'prices'],
-    ['#/markets/trends', '#/market/trends', 'trends'],
+    ['#/markets/trends', '#/market/track', 'track'],
+    ['#/market/trends', '#/market/track', 'track'],
     ['#/markets/today', '#/market', 'prices'],
     ['#/home/live', '#/market', 'prices'],
     ['#/live', '#/market', 'prices'],
@@ -113,11 +114,11 @@ describe('old addresses land on their new home with the query kept', () => {
     ['#/learn/site-guide', '#/learn?s=site-guide', 'learn'],
     ['#/learn/about', '#/learn?s=about', 'learn'],
     ['#/learn/limits', '#/learn/method?s=limits', 'method'],
-    ['#/learn/findings', '#/market/trends', 'trends'],
-    ['#/learn/research', '#/market/trends', 'trends'],
+    ['#/learn/findings', '#/market/track', 'track'],
+    ['#/learn/research', '#/market/track', 'track'],
     ['#/guide/about', '#/learn?s=about', 'learn'],
     // the Research tab (v5 and earlier)
-    ['#/research', '#/market/trends', 'trends'],
+    ['#/research', '#/market/track', 'track'],
     ['#/research/method', '#/learn/method', 'method'],
     ['#/research/revenue', '#/battery', 'studio'],
     ['#/research/charging', '#/battery', 'studio'],
@@ -126,7 +127,7 @@ describe('old addresses land on their new home with the query kept', () => {
     ['#/research/realism', '#/battery', 'studio'],
     ['#/research/overview', '#/battery', 'studio'],
     ['#/research/economics', '#/battery/deal', 'deal'],
-    ['#/research/nonsense', '#/market/trends', 'trends'],
+    ['#/research/nonsense', '#/market/track', 'track'],
   ] as const)('%s opens %s, query kept', (old, now, page) => {
     const bare = resolveHash(old);
     expect([bare.canonical, bare.page, bare.redirected]).toEqual([now, page, true]);
@@ -202,7 +203,7 @@ describe('new routes', () => {
 
   it('reads the new scenario parameters without touching them', () => {
     const q = 'loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04&b=HB_NORTH';
-    for (const path of ['battery', 'battery/day', 'market/trends', 'market/constraints', 'nodes/report']) {
+    for (const path of ['battery', 'battery/day', 'market/track', 'market/constraints', 'nodes/report']) {
       const r = resolveHash(`#/${path}?${q}`);
       expect([r.redirected, r.query]).toEqual([false, q]);
     }
@@ -216,10 +217,10 @@ describe('new routes', () => {
     }
     // a cleared comparison (`b=`) is still the visitor's choice on that page
     expect(resolveHash('#/market?loc=HB_WEST&b=').canonical).toBe('#/market/constraints?loc=HB_WEST&b=');
-    // Constraints itself is not redirected, and Prices and Trends without b stay where they are
+    // Constraints itself is not redirected, and Prices and Track record without b stay where they are
     expect(resolveHash(`#/market/constraints?${q}`)).toMatchObject({ page: 'constraints', redirected: false });
     expect(resolveHash('#/market?loc=HB_WEST&dur=2')).toMatchObject({ page: 'prices', redirected: false });
-    expect(resolveHash('#/market/trends?b=HB_NORTH')).toMatchObject({ page: 'trends', redirected: false });
+    expect(resolveHash('#/market/track?b=HB_NORTH')).toMatchObject({ page: 'track', redirected: false });
   });
 
   it('takes the removed wd (best days) out of any address, keeps the rest as written, and says so once', () => {

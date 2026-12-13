@@ -66,7 +66,7 @@ export function placeActions(lat: number, lon: number, place?: string): SearchAc
 interface PageEntry { page: RoutedPage; label: string; names: string[] }
 /** Other names for a page that a visitor might still type. */
 const ALIASES: Partial<Record<RoutedPage, string[]>> = {
-  studio: ['studio', 'revenue', 'custom'], atlas: ['atlas', 'map', 'screener'], report: ['node report', 'site report'], prices: ['markets', 'live', 'today'], trends: ['research', 'findings'],
+  studio: ['studio', 'revenue', 'custom'], atlas: ['atlas', 'map', 'screener'], report: ['node report', 'site report'], prices: ['markets', 'live', 'today'], track: ['research', 'findings', 'trends', 'accuracy', 'hit rate'],
   learn: ['basics', 'site guide', 'about', 'author', 'contact', 'learn'], method: ['limits'], fleet: ['fleet scorecard', 'scorecard', 'batteries', 'operators'],
   largeLoad: ['large load', 'data center', 'data centre', 'sizer', '4cp', 'curtailment', 'backup power'],
 };

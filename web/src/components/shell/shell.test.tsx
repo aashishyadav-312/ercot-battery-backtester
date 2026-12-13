@@ -157,13 +157,13 @@ describe('ViewBar', () => {
 
   it('lists the views of a multi-view tab, marks the current one and carries the scenario', () => {
     window.location.hash = '#/market?loc=HB_WEST&dur=4';
-    render(<ViewBar tab="market" page="trends" />);
+    render(<ViewBar tab="market" page="track" />);
     const nav = screen.getByRole('navigation', { name: 'Market pages' });
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual(TABS.find((t) => t.tab === 'market')!.views.map((v) => v.label));
-    expect(links.map((l) => l.textContent)).toEqual(['Prices', 'Trends', 'Constraints']);
-    expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('aria-current')).toBe('page');
-    expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('href')).toMatch(/^#\/market\/trends\?loc=HB_WEST&mw=100&dur=4&/);
+    expect(links.map((l) => l.textContent)).toEqual(['Prices', 'Track record', 'Constraints']);
+    expect(within(nav).getByRole('link', { name: 'Track record' }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('link', { name: 'Track record' }).getAttribute('href')).toMatch(/^#\/market\/track\?loc=HB_WEST&mw=100&dur=4&/);
   });
 
   it('lists Battery as Run, Day, Deal and Large load, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {

@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
 import { HUBS } from '../../data/loader';
-import type { IndexRun, Rtcb } from '../../data/types';
-import { degsIn, durationsIn, nearest, revenueByYear, rtcbPair, trendPlaces } from './trends';
+import type { IndexRun } from '../../data/types';
+import { degsIn, durationsIn, nearest, revenueByYear } from './years';
 
 const row = (location: string, year: number, h: number, deg: number, extra: Partial<IndexRun> = {}): IndexRun => ({
   location, location_type: 'hub', year, duration_h: h, rte: 0.85, deg_cost_per_mwh: deg, file: `${location}_${year}_${h}h_${deg}.json`, first_day: `${year}-01-01`, last_day: `${year}-12-31`,
@@ -28,10 +28,6 @@ describe('choices', () => {
     expect(nearest([1, 2, 4], 8)).toBe(4);
     expect(nearest([], 2)).toBeUndefined();
   });
-  it('offers the five hubs and the scenario place when it is not one of them', () => {
-    expect(trendPlaces('HB_NORTH')).toEqual(HUBS);
-    expect(trendPlaces('KEECHI_U1')).toEqual([...HUBS, 'KEECHI_U1']);
-  });
 });
 
 describe('revenue by year', () => {
@@ -54,26 +50,5 @@ describe('revenue by year', () => {
   });
   it('another length or wear cost picks other rows', () => {
     expect(revenueByYear(INDEX, { durationH: 1, deg: 0, basis: 'pf' }).series.find((s) => s.code === 'HB_HOUSTON')!.values).toEqual([30, null, null]);
-  });
-});
-
-describe('RTC+B pair', () => {
-  const rtcb = {
-    meta: {}, locations: {
-      HB_WEST: { location_type: 'hub', matched_days: 3, prices: {}, runs: [{
-        duration_h: 2, deg_cost_per_mwh: 10, days: 300,
-        before: { pf_revenue_per_kw: 30, da_rt_revenue_per_kw: 20, value_of_perfect_foresight_per_kw: 10, capture_rate: 0.66, da_losing_days: 1 },
-        after: { pf_revenue_per_kw: 24, da_rt_revenue_per_kw: 12, value_of_perfect_foresight_per_kw: 12, capture_rate: 0.5, da_losing_days: 2 },
-        change: { pf_revenue: -0.2, da_rt_revenue: -0.4, capture_rate_pts: -16 }, monthly: {},
-      }] },
-    },
-  } as unknown as Rtcb;
-  it('reads the matching run', () => {
-    expect(rtcbPair(rtcb, 'HB_WEST', 2, 10)).toEqual({ days: 300, pf: { before: 30, after: 24 }, da: { before: 20, after: 12 }, capture: { before: 0.66, after: 0.5 }, capturePts: -16 });
-  });
-  it('is null for a place, length or wear cost the study does not have', () => {
-    expect(rtcbPair(rtcb, 'HB_WEST', 4, 10)).toBeNull();
-    expect(rtcbPair(rtcb, 'HB_WEST', 2, 0)).toBeNull();
-    expect(rtcbPair(rtcb, 'HB_NORTH', 2, 10)).toBeNull();
   });
 });

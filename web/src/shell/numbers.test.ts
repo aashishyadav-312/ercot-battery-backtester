@@ -31,7 +31,7 @@ const REBUILT = [
 // files below have decimals that are styling only (line heights, stroke widths, an input step, an example coordinate in a hint).
 const V6_STYLE_ONLY = new Set([
   'v6/ui/ChartCard.tsx', 'v6/search/GlobalSearch.tsx', 'v6/search/SearchButton.tsx', 'v6/scenario/ScenarioBar.tsx',
-  'v6/markets/TrendsPage.tsx', 'v6/markets/PricesPage.tsx', 'v6/contact/BookCall.tsx',
+  'v13/track/TrackPage.tsx', 'v13/track/PastYears.tsx', 'v6/markets/PricesPage.tsx', 'v6/contact/BookCall.tsx',
 ]);
 const V6_SCREENS = (readdirSync(new URL('../v6', import.meta.url), { recursive: true }) as string[])
   .map((f) => `v6/${f.split('\\').join('/')}`)
