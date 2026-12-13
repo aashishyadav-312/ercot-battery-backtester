@@ -58,3 +58,6 @@ export const WAIT_NOTE =
 
 /** The verdict's one-at-a-time swing: each input moves this many percent down and up. */
 export const SWING_PCT = 20;
+
+/** Narrowest verdict bar, as a share of the widest, so a tiny cost still shows. */
+export const MIN_BAR = 0.02;

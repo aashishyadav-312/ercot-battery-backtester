@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { num, usd } from '../../data/format';
 import { OPTION_LABEL, swings, verdict, type OptionKey, type VerdictInputs } from '../sizing';
-import { SWING_PCT, WAIT_NOTE } from './config';
+import { MIN_BAR, SWING_PCT, WAIT_NOTE } from './config';
 import classes from './LargeLoad.module.css';
 
 const label = (k: OptionKey) => OPTION_LABEL[k];
@@ -31,7 +31,7 @@ export function Verdict({ inputs, waitMonths, locLabel, rf }: { inputs: VerdictI
         {order.map((k) => (
           <div key={k} className={classes.barRow} role="listitem" data-testid={`bar-${k}`} data-once={k === 'wait' || undefined}>
             <span className={classes.barName}>{k === 'wait' ? 'Wait for the grid' : label(k)}</span>
-            <span className={classes.barTrack}><span className={classes.barFill} style={{ ['--w' as string]: k === 'wait' ? '100%' : `${Math.max(2, Math.round((Math.max(0, v.costs[k]) / max) * 100))}%` }} data-best={k === best || undefined} data-once={k === 'wait' || undefined} /></span>
+            <span className={classes.barTrack}><span className={classes.barFill} style={{ ['--w' as string]: String(k === 'wait' ? 1 : Math.max(MIN_BAR, Math.max(0, v.costs[k]) / max)) }} data-best={k === best || undefined} data-once={k === 'wait' || undefined} /></span>
             <span className={classes.barValue}>{usd(v.costs[k], 0)}<small>{k === 'wait' ? 'one-off total per MW, own scale' : 'per MW a year'}</small></span>
           </div>
         ))}

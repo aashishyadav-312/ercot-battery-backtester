@@ -67,7 +67,7 @@
 .batteryOuter { position: relative; align-self: center; padding-top: 9px; }
 .batteryOuter::before { content: ''; position: absolute; top: 0; left: 50%; width: 26px; height: 9px; margin-left: -13px; background: var(--text); border-radius: 3px 3px 0 0; }
 .battery { position: relative; height: 150px; width: 72px; border: 3px solid var(--text); border-radius: 12px; overflow: hidden; background: var(--track); }
-.fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--chart-blue); height: var(--soc, 100%); transition: height var(--drain, 600ms) linear, background-color 200ms var(--ease); }
+.fill { position: absolute; inset: 0; background: var(--chart-blue); transform-origin: bottom; transform: scaleY(var(--soc)); transition: transform var(--drain) linear, background-color 200ms var(--ease); } /* the drain time is set inline from the player's speed; it is the data, not UI chrome */
 .fill[data-short] { background: var(--down); }
 .fill[data-still] { transition: none; }
 .gaugeRead { text-align: center; font-family: var(--mantine-font-family-headings); font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text); line-height: 1.1; }
@@ -94,7 +94,7 @@
 .table tr[data-picked] td { background: var(--panel-hi); font-weight: 600; }
 .tableWrap { overflow-x: auto; }
 .progress { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.progressBar { height: 100%; background: var(--amber); transition: width 300ms var(--ease); }
+.progressBar { height: 100%; width: 100%; background: var(--amber); transform-origin: left; transform: scaleX(var(--p)); transition: transform 280ms var(--ease); }
 
 /* ---- verdict */
 .verdict { display: flex; flex-direction: column; gap: 10px; }
@@ -105,7 +105,7 @@
 .barRow[data-once] { margin-top: 6px; padding-top: 14px; border-top: 1px dashed var(--line-2); }
 .barName { font-size: 14px; font-weight: 600; color: var(--text); }
 .barTrack { display: block; height: 22px; background: var(--track); border-radius: 6px; overflow: hidden; }
-.barFill { display: block; height: 100%; width: var(--w, 0%); background: var(--chart-grey-2); border-radius: 6px; transition: width 500ms var(--ease); }
+.barFill { display: block; height: 100%; width: 100%; background: var(--chart-grey-2); transform-origin: left; transform: scaleX(var(--w)); transition: transform 280ms var(--ease); }
 .barFill[data-best] { background: var(--amber); }
 .barFill[data-once] { background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bg) 55%, transparent) 5px 8px); }
 .barValue { font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }

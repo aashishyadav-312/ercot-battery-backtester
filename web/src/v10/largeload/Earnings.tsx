@@ -37,7 +37,7 @@ export function Earnings({ state, size, year, picked, withAncillary, locLabel }:
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="earnings">
       {loading && (
         <div role="progressbar" aria-label="Solving each reserve floor" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(state.progress * 100)} className={classes.progress}>
-          <div className={classes.progressBar} style={{ width: `${Math.round(state.progress * 100)}%` }} />
+          <div className={classes.progressBar} style={{ ['--p' as string]: String(state.progress) }} />
         </div>
       )}
       {floors.length === 0 ? <Skeleton h={300} radius="lg" aria-busy="true" /> : (

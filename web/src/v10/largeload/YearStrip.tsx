@@ -138,7 +138,7 @@ export function YearStrip({ view, size, onPlay, through }: YearStripProps) {
             <div className={classes.battery} role="img" aria-label={`Battery charge ${pct(socFrac)}`}>
               <div
                 className={classes.fill}
-                style={{ ['--soc' as string]: `${Math.round(socFrac * 100)}%`, ['--drain' as string]: `${drainMs}ms` }}
+                style={{ ['--soc' as string]: String(socFrac), ['--drain' as string]: `${drainMs}ms` }}
                 data-short={cov && !cov.covered && player.phase === 'end' ? '' : undefined}
                 data-still={reduce || !player.playing ? '' : undefined}
               />
