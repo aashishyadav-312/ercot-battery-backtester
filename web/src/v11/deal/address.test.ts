@@ -12,7 +12,9 @@ describe('Deal address', () => {
     expect(p.tp).toBeNull();
     expect(p.tt).toBe(FIN_FIELDS.tollTerm.default);
     expect(p.hc).toBe(FIN_FIELDS.haircutPct.default);
-    expect(p.sz).toBe('p90');
+    expect(p.sz).toBe('min');
+    expect(readParams('#/battery/deal?sz=p90').sz).toBe('p90');
+    expect(paramsHash(readParams('#/battery/deal?loc=X&rd=2&sz=p90'))).toBe('#/battery/deal?loc=X&rd=2&sz=p90');
     expect(p.dk).toBeNull();
   });
 

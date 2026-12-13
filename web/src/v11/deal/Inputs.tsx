@@ -6,7 +6,7 @@ import { LocationPicker } from '../../v6/scenario/LocationPicker';
 import { Info } from '../../components/Info';
 import { FIN_FIELDS } from '../config/finance';
 import { BOUNDS, clampField, type DealParams } from './address';
-import { DURATIONS, MY_REVENUE, SOURCES, SOURCE_LABEL } from './config';
+import { DURATIONS, MY_REVENUE, SIZING, SIZING_LABEL, SOURCES, SOURCE_LABEL } from './config';
 import classes from './Deal.module.css';
 
 type NumKey = Exclude<{ [K in keyof DealParams]: DealParams[K] extends number ? K : never }[keyof DealParams], 'rd'>;
@@ -104,10 +104,11 @@ export function Inputs({ p, set, reportYears, myStart }: Props) {
             <div className={classes.field}>
               <span className={classes.fieldLabel} id="deal-sz-l">Merchant debt sized on<span className={classes.chip}>assumption</span></span>
               <div className={classes.pills} role="group" aria-labelledby="deal-sz-l">
-                {(['p90', 'p50'] as const).map((s) => (
-                  <button key={s} type="button" className={classes.pill} aria-pressed={p.sz === s} onClick={() => set({ sz: s })} data-testid={`deal-sz-${s}`}>{s === 'p90' ? 'P90' : 'P50 after haircut'}</button>
+                {SIZING.map((s) => (
+                  <button key={s} type="button" className={classes.pill} aria-pressed={p.sz === s} onClick={() => set({ sz: s })} data-testid={`deal-sz-${s}`}>{SIZING_LABEL[s]}</button>
                 ))}
               </div>
+              <p className={classes.fieldNote}>Both tests: the loan is the smaller of the two, P50 after the haircut and the P90 cap.</p>
             </div>
           </div>
         </div>

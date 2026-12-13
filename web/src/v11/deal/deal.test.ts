@@ -28,7 +28,7 @@ describe('defaultTerms', () => {
     expect(t.tollTermYears).toBe(FIN_FIELDS.tollTerm.default);
     expect(t.haircut).toBeCloseTo(FIN_FIELDS.haircutPct.default / 100, 12);
     expect(t.spreadMerchant).toBeCloseTo(FIN_FIELDS.spreadMerchantBps.default / 10_000, 12);
-    expect(t.merchantSized).toBe('p90');
+    expect(t.merchantSized).toBe('min');
   });
 });
 
@@ -45,9 +45,11 @@ describe('evaluateDeal', () => {
     expect(r.equity.p10.npv).toBeGreaterThan(r.equity.p50.npv);
     expect(r.equity.p50.npv).toBeGreaterThan(r.equity.p90.npv);
   });
-  it('names the case with the least debt as binding', () => {
-    const least = (['tolled', 'p50', 'p90'] as const).reduce((a, b) => (r.debt[b].debt < r.debt[a].debt ? b : a));
-    expect(r.bindingCase).toBe(least);
+  it('names the lesser merchant test as binding; the tolled loan is a separate deal', () => {
+    expect(r.bindingCase).toBe(r.debt.p50.debt < r.debt.p90.debt ? 'p50' : 'p90');
+    const big = evaluateDeal(input({ terms: { ...defaultTerms(1), tollTermYears: 20 } }));
+    expect(big.debt.tolled.debt).toBeLessThan(Math.min(big.debt.p50.debt, big.debt.p90.debt)); // a tiny toll carries the least debt...
+    expect(big.bindingCase).not.toBe('tolled'); // ...but it does not size the merchant loan
     for (const k of ['tolled', 'p50', 'p90'] as const) {
       expect(r.debt[k].debt).toBeGreaterThanOrEqual(0);
       expect(r.debtShare[k]).toBeCloseTo(r.debt[k].debt / r.netCapex, 12);
@@ -69,10 +71,15 @@ describe('evaluateDeal', () => {
     expect(short.tolledTailBinds).toBe(short.debt.tolled.bindingYear! > 15);
     expect(r.tolledTailBinds).toBe(r.debt.tolled.bindingYear! > 7);
   });
-  it('merchant equity uses the case chosen to size debt', () => {
+  it('merchant equity carries the lesser of the two merchant tests, or the one picked', () => {
     const p50 = evaluateDeal(input({ terms: { ...defaultTerms(8), merchantSized: 'p50' } }));
+    expect(p50.bindingCase).toBe('p50');
     expect(p50.equity.p50.debt).toBeCloseTo(Math.min(p50.debt.p50.debt, p50.netCapex), 10);
-    expect(r.equity.p50.debt).toBeCloseTo(Math.min(r.debt.p90.debt, r.netCapex), 10);
+    const p90 = evaluateDeal(input({ terms: { ...defaultTerms(8), merchantSized: 'p90' } }));
+    expect(p90.bindingCase).toBe('p90');
+    expect(p90.equity.p10.debt).toBeCloseTo(Math.min(p90.debt.p90.debt, p90.netCapex), 10);
+    const lesser = Math.min(r.debt.p50.debt, r.debt.p90.debt);
+    for (const k of ['p90', 'p50', 'p10'] as const) expect(r.equity[k].debt).toBeCloseTo(Math.min(lesser, r.netCapex), 10);
   });
   it('year-0 equity is cost after the credit less the debt', () => {
     for (const k of ['tolled', 'p90', 'p50', 'p10'] as const) {

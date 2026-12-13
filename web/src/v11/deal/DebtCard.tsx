@@ -1,4 +1,4 @@
-// Debt: three bars of debt capacity (tolled, merchant P50 after the lender haircut, merchant P90) with the binding case picked out,
+// Debt: three bars of debt capacity (tolled, merchant P50 after the lender haircut, merchant P90) with the merchant test that sets the merchant loan picked out,
 // and a table of coverage by year for one of them.
 import { useMemo } from 'react';
 import { usd } from '../../data/format';
@@ -31,17 +31,17 @@ export function DebtCard({ set, view, locLabel }: Props) {
       <div className={classes.sectionHead}>
         <h2 className={classes.h2}>Debt</h2>
         <p className={classes.sub}>
-          How much a lender could advance in each case. Debt is the largest level payment that every year of the tenor can cover at the required coverage, paid back over the tenor.
+          Debt capacity in each case at the coverage ratios in the form. Debt is the largest level payment that every year of the tenor can cover at the required coverage, paid back over the tenor.
         </p>
       </div>
       <p className={classes.sentence} data-testid="deal-debt-line">{debtText(view)}</p>
       {tail && <p className={classes.flag} data-testid="deal-tail">{tail}</p>}
       <ChartCard
         title={`Debt capacity at ${locLabel}`}
-        subtitle="Debt each case could carry, in dollars per kW, and its share of the cost after the tax credit. The binding case is orange."
+        subtitle="Debt each case could carry, in dollars per kW, and its share of the cost after the tax credit. The merchant test that sets the merchant loan is orange."
         note="Lenders set their own terms deal by deal. These are conventions from one published guide; replace them with the numbers you are given."
         option={option} height={STYLE.debtHeight}
-        csv={() => DEBT_ORDER.map((c) => ({ case: DEBT_SHORT[c], debt_usd_per_kw: Math.round(debt[c] * 100) / 100, share_of_cost_after_credit: Math.round(r.debtShare[c] * 1000) / 1000, level_payment_usd_per_kw: Math.round(r.debt[c].payment * 100) / 100, binding_year: r.debt[c].bindingYear, binds: c === r.bindingCase ? 1 : 0 }))}
+        csv={() => DEBT_ORDER.map((c) => ({ case: DEBT_SHORT[c], debt_usd_per_kw: Math.round(debt[c] * 100) / 100, share_of_cost_after_credit: Math.round(r.debtShare[c] * 1000) / 1000, level_payment_usd_per_kw: Math.round(r.debt[c].payment * 100) / 100, binding_year: r.debt[c].bindingYear, sets_merchant_loan: c === r.bindingCase ? 1 : 0 }))}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className={classes.tabs} role="group" aria-label="Case shown in the coverage table">

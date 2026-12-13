@@ -5,9 +5,10 @@
 //   loc node  rd length (1, 2 or 4 h)  src range|my  rv my yearly revenue  tp toll $/kW-month  tt toll years
 //   ck energy cost  pk power cost  om O&M  life  ac augmentation cost  ay augmentation year  fd fade %  dc decline %
 //   hc lender haircut %  dt dscr tolled  d5 dscr P50  d9 dscr P90  tn tenor  br base rate %  st tolled spread bps  sm merchant spread bps
-//   itc tax credit %  dr discount %  sz case that sizes merchant debt (p50|p90)  dk case the DSCR table shows
+//   itc tax credit %  dr discount %  sz merchant test that sizes merchant debt (p50|p90; left out = the lesser of the two)  dk case the DSCR table shows
 import { BATTERY_FIELDS, DEAL_PATH, DEFAULT_DUR, DEFAULT_LOC, DURATIONS, FIELDS, MY_REVENUE, SOURCES, type Dur, type Source } from './config';
 import type { DebtKey } from './model';
+import type { MerchantSizing } from './deal';
 
 export interface DealParams {
   loc: string;
@@ -20,7 +21,8 @@ export interface DealParams {
   tt: number;
   ck: number; pk: number; om: number; life: number; ac: number; ay: number; fd: number; dc: number;
   hc: number; dt: number; d5: number; d9: number; tn: number; br: number; st: number; sm: number; itc: number; dr: number;
-  sz: 'p50' | 'p90';
+  /** Merchant test that sizes the merchant loan: the lesser of the two (default), or one alone. */
+  sz: MerchantSizing;
   /** The debt case the DSCR table shows; null means the binding one. */
   dk: DebtKey | null;
 }
@@ -74,7 +76,7 @@ export function readParams(hash: string): DealParams {
     src: (SOURCES as readonly string[]).includes(q.get('src') ?? '') ? (q.get('src') as Source) : 'range',
     rv: optional(q, 'rv', MY_REVENUE.min, MY_REVENUE.max),
     tp: optional(q, 'tp', F.tollPrice.min, F.tollPrice.max),
-    sz: q.get('sz') === 'p50' ? 'p50' : 'p90',
+    sz: q.get('sz') === 'p50' || q.get('sz') === 'p90' ? (q.get('sz') as MerchantSizing) : 'min',
     dk: dk === 'tolled' || dk === 'p50' || dk === 'p90' ? dk : null,
     ...num,
   };
@@ -89,7 +91,7 @@ export function paramsHash(p: DealParams): string {
   if (p.src === 'my' && p.rv !== null) q.set('rv', text(p.rv));
   if (p.tp !== null) q.set('tp', text(p.tp));
   for (const k of NUMERIC) if (Math.abs(p[k] - BOUNDS[k].def) > 1e-9) q.set(k, text(p[k]));
-  if (p.sz !== 'p90') q.set('sz', p.sz);
+  if (p.sz !== 'min') q.set('sz', p.sz);
   if (p.dk) q.set('dk', p.dk);
   return `#/${DEAL_PATH}?${q}`;
 }

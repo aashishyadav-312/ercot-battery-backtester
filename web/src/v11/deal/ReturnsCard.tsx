@@ -18,7 +18,7 @@ export function ReturnsCard({ view, discountPct }: { view: DealView; discountPct
       <div className={classes.sectionHead}>
         <h2 className={classes.h2}>Returns to equity</h2>
         <p className={classes.sub}>
-          What the owner's equity earns after paying the debt. Every case is discounted at the same {discountPct}%, and none has income tax. Merchant cases share one loan, sized on {view.terms.merchantSized === 'p50' ? 'P50 after the haircut' : 'P90'}.
+          What the owner's equity earns after paying the debt. Every case is discounted at the same {discountPct}%, and none has income tax. Merchant cases share one loan, set by the {view.result.bindingCase === 'p50' ? 'P50 after the haircut' : 'P90'} test.
         </p>
       </div>
       <p className={classes.sentence} data-testid="deal-returns-line">{returnsText(view)}</p>
