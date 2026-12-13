@@ -9,13 +9,10 @@ export function powerCostNote(powerCostPerKw: number): string {
     : 'With no power cost, the whole installed cost is in the energy cost.';
 }
 
-/** "What-if on past prices, not a forecast: daily spreads at 70%, the 10 best days removed." Null with no what-if. */
+/** "What-if on past prices, not a forecast: daily spreads at 70%." Null with no what-if. */
 export function whatIfNote(w: WhatIf): string | null {
   if (isBaseWhatIf(w)) return null;
-  const parts: string[] = [];
-  if (w.spreadScale !== 1) parts.push(`daily spreads at ${Math.round(w.spreadScale * 100)}%`);
-  if (w.dropTopDays > 0) parts.push(`the ${w.dropTopDays} best ${w.dropTopDays === 1 ? 'day' : 'days'} removed`);
-  return `What-if on past prices, not a forecast: ${parts.join(', ')}.`;
+  return `What-if on past prices, not a forecast: daily spreads at ${Math.round(w.spreadScale * 100)}%.`;
 }
 
 /** The toll-equivalent tile's one line. */

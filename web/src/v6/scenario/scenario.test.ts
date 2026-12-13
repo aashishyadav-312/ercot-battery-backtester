@@ -18,14 +18,14 @@ describe('scenarioQuery', () => {
   });
 
   it('is stable: reading its own output changes nothing', () => {
-    const once = scenarioQuery('loc=KEECHI_U1&mw=250&dur=1.5&rte=90&deg=0&soc=20&from=2025-06-01&to=2025-08-31&strat=da&ws=70&wd=5&cmp=HB_WEST:2025:2');
+    const once = scenarioQuery('loc=KEECHI_U1&mw=250&dur=1.5&rte=90&deg=0&soc=20&from=2025-06-01&to=2025-08-31&strat=da&ws=70&cmp=HB_WEST:2025:2');
     expect(scenarioQuery(once)).toBe(once);
     const q = new URLSearchParams(once);
-    expect([q.get('ws'), q.get('wd'), q.get('cmp')]).toEqual(['70', '5', 'HB_WEST:2025:2']);
+    expect([q.get('ws'), q.get('cmp')]).toEqual(['70', 'HB_WEST:2025:2']);
   });
 
-  it('leaves out ws and wd when they are the base case, and drops pages parameters that are not part of the scenario', () => {
-    const q = new URLSearchParams(scenarioQuery('loc=HB_WEST&ws=100&wd=0&date=2025-07-04&b=HB_NORTH&lat=31&lon=-97'));
+  it('leaves out ws when it is the base case, drops wd (removed in v11), and drops pages parameters that are not part of the scenario', () => {
+    const q = new URLSearchParams(scenarioQuery('loc=HB_WEST&ws=100&wd=5&date=2025-07-04&b=HB_NORTH&lat=31&lon=-97'));
     expect([...q.keys()]).not.toContain('ws');
     expect([...q.keys()]).not.toContain('wd');
     expect([...q.keys()]).not.toContain('date');

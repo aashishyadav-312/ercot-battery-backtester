@@ -97,13 +97,13 @@ describe('Toll equivalent and fade', () => {
 });
 
 describe('What-if', () => {
-  it('passes ws and wd to every run and says so beside the revenue source', () => {
-    window.history.replaceState(null, '', `${HASH}&ws=70&wd=5`);
+  it('passes ws to every run and says so beside the revenue source', () => {
+    window.history.replaceState(null, '', `${HASH}&ws=70`);
     wrap();
-    const want = { spreadScale: 0.7, dropTopDays: 5 };
+    const want = { spreadScale: 0.7 };
     expect(scenarioCalls.at(-1)).toEqual(want);
     expect(calls.filter((c) => c.list).every((c) => JSON.stringify(c.whatIf) === JSON.stringify(want))).toBe(true);
-    expect(screen.getByTestId('econ-whatif').textContent).toBe('What-if on past prices, not a forecast: daily spreads at 70%, the 5 best days removed.');
+    expect(screen.getByTestId('econ-whatif').textContent).toBe('What-if on past prices, not a forecast: daily spreads at 70%.');
   });
   it('says nothing without one', () => {
     wrap();

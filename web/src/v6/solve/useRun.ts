@@ -18,7 +18,7 @@ const IDLE: RunState = { status: 'idle', progress: 0 };
 export function useRunWith(source: RunSource, params: CustomParams | null, whatIf: WhatIf = NO_WHATIF, debounceMs = RUN_DEBOUNCE_MS): RunState {
   const lane = `useRun:${useId()}`;
   // Re-run only when a value changes, not when the caller passes a new object with the same values.
-  const key = params ? JSON.stringify([params, whatIf.spreadScale, whatIf.dropTopDays]) : null;
+  const key = params ? JSON.stringify([params, whatIf.spreadScale]) : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const input = useMemo(() => (params ? { params, whatIf } : null), [key]);
   const [state, setState] = useState<RunState>(IDLE);

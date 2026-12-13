@@ -49,7 +49,7 @@ export function useRerun(report: RangeReport | undefined, dur: Dur, cut: number)
     const push = (status: RerunState['status'], error?: string) =>
       live.current === token && setState({ key, s: { status, years: prog.map((p) => ({ ...p })), error, ...(status === 'done' ? { pf: { ...pf }, plan: { ...plan } } : {}) } });
     push('running');
-    const whatIf = { spreadScale: spreadScaleFor(cut), dropTopDays: 0 };
+    const whatIf = { spreadScale: spreadScaleFor(cut) };
     let remaining = years.length;
     years.forEach((year, i) => {
       runYear(yearParams(report.code, year, dur, report.through), {

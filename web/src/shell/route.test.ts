@@ -201,11 +201,33 @@ describe('new routes', () => {
   });
 
   it('reads the new scenario parameters without touching them', () => {
-    const q = 'loc=HB_WEST&ws=70&wd=5&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04&b=HB_NORTH';
+    const q = 'loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04&b=HB_NORTH';
     for (const path of ['battery', 'battery/day', 'market', 'market/trends', 'nodes/report']) {
       const r = resolveHash(`#/${path}?${q}`);
       expect([r.redirected, r.query]).toEqual([false, q]);
     }
+  });
+
+  it('takes the removed wd (best days) out of any address, keeps the rest as written, and says so once', () => {
+    const r = resolveHash('#/battery?loc=HB_WEST&wd=5&ws=70&cmp=HB_WEST:2025:2');
+    expect([r.page, r.redirected, r.canonical, r.query]).toEqual(['studio', true, '#/battery?loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2', 'loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2']);
+    expect(r.dropped).toHaveLength(1);
+    expect(r.dropped[0]).toContain('removed the best days');
+    // every page, and an empty value too
+    expect(resolveHash('#/battery/day?wd=').canonical).toBe('#/battery/day');
+    expect(resolveHash('#/market?wd=3&loc=HB_WEST').canonical).toBe('#/market?loc=HB_WEST');
+    // a link without it is untouched and says nothing
+    expect(resolveHash('#/battery?loc=HB_WEST&ws=70')).toMatchObject({ dropped: [], redirected: false });
+  });
+
+  it('Deal drops the removed revenue sources (full stack, range across years, day-ahead plan) and names them once', () => {
+    const r = resolveHash('#/battery/economics?loc=HB_WEST&dur=4&rev=stack&src=da&wd=2');
+    expect([r.page, r.canonical]).toEqual(['deal', '#/battery/deal?loc=HB_WEST&dur=4']);
+    expect(r.dropped).toHaveLength(3);
+    expect(resolveHash('#/battery/deal?rev=range').dropped).toHaveLength(1);
+    // other values of the same keys, and the same keys on other pages, are not ours to remove
+    expect(resolveHash('#/battery/deal?rev=energy&src=pf')).toMatchObject({ dropped: [], canonical: '#/battery/deal?rev=energy&src=pf' });
+    expect(resolveHash('#/battery?rev=stack')).toMatchObject({ dropped: [], canonical: '#/battery?rev=stack' });
   });
 
   it('sends Data Center mode links to Battery > Large load and maps the names that still mean something', () => {

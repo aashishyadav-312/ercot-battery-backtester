@@ -45,16 +45,16 @@ export function isPartYear(location: string, year: number, coverage: Coverage[])
 /* ------------------------------------------------------------------ address */
 
 /** Parameters the scenario owns; every other parameter in the address (`date`, `b`, `mode`) is left as it is. */
-const SCENARIO_KEYS = new Set(['loc', 'year', 'from', 'to', 'mw', 'dur', 'rte', 'deg', 'soc', 'strat', 'ws', 'wd', 'cmp']);
+const SCENARIO_KEYS = new Set(['loc', 'year', 'from', 'to', 'mw', 'dur', 'rte', 'deg', 'soc', 'strat', 'ws', 'cmp']);
 
 /**
- * The address query for these inputs: every `CustomForm` field, plus `ws`, `wd` and `cmp` carried over from the address now, plus
+ * The address query for these inputs: every `CustomForm` field, plus `ws` and `cmp` carried over from the address now, plus
  * whatever else the address holds. Always the full scenario, so a reload (or a pasted link) reproduces the page.
  */
 export function studioQuery(form: CustomForm, current: string): string {
   const cur = new URLSearchParams(current);
   const base = new URLSearchParams(formQuery(form));
-  for (const k of ['ws', 'wd', 'cmp']) {
+  for (const k of ['ws', 'cmp']) {
     const v = cur.get(k);
     if (v) base.set(k, v);
   }
@@ -63,10 +63,10 @@ export function studioQuery(form: CustomForm, current: string): string {
   return out.toString();
 }
 
-/** The address query with `ws`, `wd` and `cmp` set to what the page holds (a default or empty value leaves the key out). */
+/** The address query with `ws` and `cmp` set to what the page holds (a default or empty value leaves the key out). */
 export function withExtras(current: string, whatIf: WhatIf, cmp: CompareEntry[]): string {
   const q = new URLSearchParams(current);
-  for (const k of ['ws', 'wd', 'cmp']) q.delete(k);
+  for (const k of ['ws', 'cmp']) q.delete(k);
   for (const [k, v] of Object.entries(whatIfQuery(whatIf))) q.set(k, v);
   const list = compareQuery(cmp);
   if (list) q.set('cmp', list);

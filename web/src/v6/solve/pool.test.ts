@@ -8,7 +8,7 @@ import { parsePriceFile, type PriceFile } from '../../custom/prices';
 import { runCustom, summarizeRun, solveDays, type CustomParams, type DayRow, type RunChunk } from '../../custom/runner';
 import { createSolver, monthChunks, poolSize, type RunState, type WorkerLike } from './pool';
 import { runTask, type PoolReply, type PoolRequest, type SolveTask } from './tasks';
-import { dropTopDays, scaleDay } from './whatif';
+import { scaleDay } from './whatif';
 
 /** A fake worker: answers each message after `delay` ms with handler(task), unless terminated first. */
 function fakeFactory(handler: (t: SolveTask) => unknown, delay = 5) {
@@ -128,7 +128,7 @@ describe('pool with fake workers', () => {
     await expect(run).rejects.toMatchObject({ name: 'AbortError' });
   });
 
-  it('serves a repeat from memory, and a change of best days removed without solving again', async () => {
+  it('serves a repeat from memory, and a new spread needs a solve', async () => {
     const { factory, log } = fakeFactory(synthChunk);
     const solver = createSolver({ factory, size: 3, load: async (_c, y) => fakeFile(y), version: 't' });
     const a = await solver.runYear(P);
@@ -138,14 +138,9 @@ describe('pool with fake workers', () => {
     expect(states).toEqual([{ status: 'done', progress: 1, result: a, ms: 0 }]);
     expect(log.posted).toHaveLength(12);
 
-    const dropped = await solver.runYear(P, { whatIf: { spreadScale: 1, dropTopDays: 5 } });
-    expect(log.posted).toHaveLength(12);
-    expect(dropped.days.filter((d) => d.revenue === 0)).toHaveLength(5);
-    expect(dropped.run.metrics.total_revenue).toBeLessThan(a.run.metrics.total_revenue);
-
-    await solver.runYear(P, { whatIf: { spreadScale: 0.5, dropTopDays: 0 } }); // a new spread needs a solve
+    await solver.runYear(P, { whatIf: { spreadScale: 0.5 } }); // a new spread needs a solve
     expect(log.posted).toHaveLength(24);
-    expect(solver.peek(P, { spreadScale: 0.5, dropTopDays: 0 })).toBeDefined();
+    expect(solver.peek(P, { spreadScale: 0.5 })).toBeDefined();
     expect(solver.peek({ ...P, rte: 0.9 })).toBeUndefined();
   });
 
@@ -189,18 +184,13 @@ describe('pool path with real HiGHS', () => {
     expect(m.heatmap_net_mw).toEqual(b.heatmap_net_mw);
   }, 60_000);
 
-  it('s = 1 and n = 0 equal the base run exactly; s = 0.5 earns less', async () => {
+  it('s = 1 equals the base run exactly; s = 0.5 earns less', async () => {
     const base = runCustom(highs, [file], real);
-    const forced = summarizeRun(real, [solveDays(highs, [file], real, { transform: (p) => scaleDay(p, 1) })], (d) => dropTopDays(d, 0));
+    const forced = summarizeRun(real, [solveDays(highs, [file], real, { transform: (p) => scaleDay(p, 1) })]);
     expect(forced).toEqual(base);
     const solver = solverFor();
-    expect(await solver.runYear(real, { whatIf: { spreadScale: 1, dropTopDays: 0 } })).toEqual(base);
-    const half = await solver.runYear(real, { whatIf: { spreadScale: 0.5, dropTopDays: 0 } });
+    expect(await solver.runYear(real, { whatIf: { spreadScale: 1 } })).toEqual(base);
+    const half = await solver.runYear(real, { whatIf: { spreadScale: 0.5 } });
     expect(half.run.metrics.total_revenue).toBeLessThan(base.run.metrics.total_revenue);
-    const dropped = await solver.runYear(real, { whatIf: { spreadScale: 1, dropTopDays: 3 } });
-    const top3 = [...base.days].sort((x, y) => y.revenue - x.revenue).slice(0, 3);
-    const lost = top3.reduce((s, d) => s + d.revenue, 0);
-    expect(dropped.days.reduce((s, d) => s + d.revenue, 0)).toBeCloseTo(base.days.reduce((s, d) => s + d.revenue, 0) - lost, 6);
-    for (const d of top3) expect(dropped.days.find((x) => x.date === d.date)!.revenue).toBe(0);
   }, 60_000);
 });

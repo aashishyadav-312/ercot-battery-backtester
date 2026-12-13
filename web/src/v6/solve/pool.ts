@@ -2,11 +2,11 @@
 // The main thread combines the chunks with the runner's own summary code (runner.summarizeRun), reports a
 // partial result as chunks finish, cancels a run when a newer one in the same lane starts, and keeps
 // finished results in memory. Workers come from a factory, so tests can run the pool without a browser.
-import { SOC0_FRAC, summarizeRun, type CustomParams, type CustomResult, type DayRow, type DaySupport, type RunChunk } from '../../custom/runner';
+import { SOC0_FRAC, summarizeRun, type CustomParams, type CustomResult, type DaySupport, type RunChunk } from '../../custom/runner';
 import type { PriceFile } from '../../custom/prices';
 import type { DayDetail } from './day';
 import type { PoolReply, PoolRequest, SolveTask } from './tasks';
-import { NO_WHATIF, dropTopDays, type WhatIf } from './whatif';
+import { NO_WHATIF, type WhatIf } from './whatif';
 
 export type CustomRunResult = CustomResult;
 
@@ -234,8 +234,7 @@ export function createSolver(o: SolverOptions) {
   const supportKey = (s?: DaySupport) => (s?.reserve || s?.mustServe ? `|${JSON.stringify([s.reserve?.floorFrac ?? null, s.mustServe ? [s.mustServe.mw, s.mustServe.windows] : null])}` : '');
   const solveKey = (p: CustomParams, spreadScale: number, s?: DaySupport) =>
     JSON.stringify([o.version, p.location, p.startDate, p.endDate, p.powerMw, p.durationH, p.rte, p.degCost, p.soc0Frac ?? SOC0_FRAC, spreadScale]) + supportKey(s);
-  const resultKey = (p: CustomParams, w: WhatIf, s?: DaySupport) => `${solveKey(p, w.spreadScale, s)}|${w.dropTopDays}`;
-  const adjust = (w: WhatIf) => (w.dropTopDays ? (d: DayRow[]) => dropTopDays(d, w.dropTopDays) : undefined);
+  const resultKey = (p: CustomParams, w: WhatIf, s?: DaySupport) => solveKey(p, w.spreadScale, s);
 
   /** The reserve floor and must-serve load of a call, or undefined when it has neither (then tasks and keys are as before). */
   function supportOf(o: DaySupport): DaySupport | undefined {
@@ -261,7 +260,7 @@ export function createSolver(o: SolverOptions) {
     if (hit) return hit;
     const chunks = chunkCache.get(solveKey(params, whatIf.spreadScale, support));
     if (!chunks) return undefined;
-    const result = summarizeRun(params, chunks, adjust(whatIf));
+    const result = summarizeRun(params, chunks);
     resultCache.set(rk, result);
     return result;
   }
@@ -309,7 +308,7 @@ export function createSolver(o: SolverOptions) {
           }
           if (grew) {
             try {
-              partial = summarizeRun(params, done.slice(0, prefix) as RunChunk[], adjust(whatIf));
+              partial = summarizeRun(params, done.slice(0, prefix) as RunChunk[]);
             } catch {
               // no complete days yet
             }
@@ -318,7 +317,7 @@ export function createSolver(o: SolverOptions) {
         },
       })) as RunChunk[];
       chunkCache.set(solveKey(params, whatIf.spreadScale, support), chunks);
-      const result = summarizeRun(params, chunks, adjust(whatIf));
+      const result = summarizeRun(params, chunks);
       resultCache.set(resultKey(params, whatIf, support), result);
       report({ status: 'done', progress: 1, result, ms: performance.now() - t0 });
       return result;

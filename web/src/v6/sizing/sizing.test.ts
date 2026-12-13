@@ -132,7 +132,7 @@ describe('what the run says', () => {
     expect(runRevenue(run)).toEqual({ pf: 100, da: 70, cyclesPf: 320, cyclesDa: 280, annualized: true, first: '2026-01-01', last: '2026-10-30' });
   });
   it('says what-if, not forecast', () => {
-    expect(whatIfNote({ spreadScale: 1, dropTopDays: 0 })).toBeNull();
-    expect(whatIfNote({ spreadScale: 0.7, dropTopDays: 10 })).toBe('What-if on past prices, not a forecast: daily spreads at 70%, the 10 best days removed.');
+    expect(whatIfNote({ spreadScale: 1 })).toBeNull();
+    expect(whatIfNote({ spreadScale: 0.7 })).toBe('What-if on past prices, not a forecast: daily spreads at 70%.');
   });
 });

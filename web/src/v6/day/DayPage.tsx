@@ -58,7 +58,7 @@ export default function DayPage() {
   }, [wanted, firstDay]);
 
   // The day itself, solved on its own so it opens before the year run is done.
-  const paramsKey = JSON.stringify([params, whatIf.spreadScale, whatIf.dropTopDays]);
+  const paramsKey = JSON.stringify([params, whatIf.spreadScale]);
   const key = `${paramsKey}|${date}`;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   useEffect(() => {
