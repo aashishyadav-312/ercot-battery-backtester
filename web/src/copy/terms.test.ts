@@ -67,7 +67,7 @@ describe('tab and pill labels', () => {
       nodes: ['Map', 'Report'],
       fleet: ['Overview', 'Asset'],
       battery: ['Run', 'Day', 'Deal', 'Large load'],
-      market: ['Prices', 'Trends'],
+      market: ['Prices', 'Trends', 'Constraints'],
       learn: ['Guide', 'Method', 'Glossary'],
     });
   });

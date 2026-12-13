@@ -64,7 +64,7 @@ describe('global search', () => {
 
   it('finds pages by name and goes to them', () => {
     expect(runSearch('market', DATA).filter((r) => r.group === 'Pages').map((r) => [r.label, r.actions[0].href])).toEqual([
-      ['Market', '#/market'], ['Market · Trends', '#/market/trends'],
+      ['Market', '#/market'], ['Market · Trends', '#/market/trends'], ['Market · Constraints', '#/market/constraints'],
     ]);
     expect(runSearch('markets', DATA)[0].actions[0].href).toBe('#/market'); // the old tab name still finds its page
     expect(runSearch('today', DATA)[0].actions[0].href).toBe('#/market'); // Today was removed: its name leads to Prices

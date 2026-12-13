@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import type { PriceFile } from '../../custom/prices';
 import { usd } from '../../data/format';
@@ -116,34 +116,20 @@ describe('Prices page', () => {
   });
 });
 
-describe('basis section', () => {
-  it('is absent for a hub with no second location', async () => {
-    open('#/market?loc=HB_WEST&dur=1&year=2025');
+describe('basis moved to Constraints', () => {
+  it('has no basis section or second-location picker, even when an address still carries b', async () => {
+    open('#/market?loc=HB_WEST&dur=1&year=2025&b=HB_NORTH');
     await waitFor(() => screen.getByRole('img', { name: /Price by hour and month/ }));
     expect(screen.queryByTestId('basis-section')).toBeNull();
+    expect(screen.queryByTestId('second-location')).toBeNull();
     expect(loadPrices).not.toHaveBeenCalledWith('HB_NORTH', 2025);
   });
 
-  it('appears when b is set, with the correlation and the monthly mean', async () => {
-    open('#/market?loc=HB_WEST&dur=1&year=2025&b=HB_NORTH');
-    const section = await screen.findByTestId('basis-section');
-    await waitFor(() => expect(within(section).getByTestId('basis-correlation').textContent).toContain('1.00'));
-    expect(within(section).getByTestId('basis-correlation').textContent).toContain('48 matching intervals');
-    // HB_NORTH is five dollars higher in every interval, so WEST minus NORTH is -5.
-    expect(option(/Basis by month/).series[0].data[0]).toBe(-5);
-  });
-
-  it('a node opens against the hub of its load zone, and the visitor can clear it', async () => {
-    open('#/market?loc=ABC_RN&dur=1&year=2025');
-    const section = await screen.findByTestId('basis-section');
-    expect(section.textContent).toContain('Basis: ABC_RN minus HB_NORTH');
-    fireEvent.click(screen.getByRole('button', { name: 'Clear comparison' }));
-    expect(window.location.hash).toContain('b=');
-    await waitFor(() => expect(screen.queryByTestId('basis-section')).toBeNull());
-  });
-
-  it('says so when the second location has no prices', async () => {
-    open('#/market?loc=HB_WEST&dur=1&year=2025&b=NOPE_RN');
-    expect(await screen.findByText('No prices for NOPE_RN this year')).toBeTruthy();
+  it('links to Constraints with the scenario', async () => {
+    open('#/market?loc=HB_WEST&dur=1&year=2025');
+    await waitFor(() => screen.getByRole('img', { name: /Price by hour and month/ }));
+    const href = screen.getByTestId('basis-link').getAttribute('href')!;
+    expect(href.startsWith('#/market/constraints?')).toBe(true);
+    expect(href).toContain('loc=HB_WEST');
   });
 });

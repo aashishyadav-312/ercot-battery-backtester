@@ -25,15 +25,11 @@ const RTCB = {
     change: { pf_revenue: -0.2, da_rt_revenue: -0.4, capture_rate_pts: -16 }, monthly: {},
   }] } },
 };
-const stackRow = (total: number) => ({ energy: total - 4, regup: 1, regdn: 1, rrs: 1, ecrs: 1, nsrs: 0, total });
-const STACK = (year: number, mode: string) => ({ meta: { year, durationH: 2, mode, products: [], partialYear: false, monthsCovered: 12, rtcb: 'pre', assumptions: [], sources: [], generated: '2026-01-01' }, nodes: { HB_WEST: stackRow(mode === 'foresight' ? 90 : 60) } });
-
 vi.mock('../../data/loader', async () => {
   const actual = await vi.importActual<typeof import('../../data/loader')>('../../data/loader');
   return {
     ...actual,
     loadRtcb: async () => RTCB,
-    loadStack: async (year: number, _h: number, mode: string) => { if (year !== 2025) throw new Error('none'); return STACK(year, mode); },
   };
 });
 vi.mock('../../components/Chart', async () => {
@@ -97,14 +93,11 @@ describe('Trends', () => {
     expect(card('Before and after RTC+B').textContent).toContain('has no 2h run for HB_NORTH');
   });
 
-  it('the revenue stack follows the place picker and builds its bars from the stack files', async () => {
+  it('has no revenue stack by year any more (v12 removed it; Fleet asset pages split energy and ancillary services)', async () => {
     mount();
-    await waitFor(() => screen.getByRole('img', { name: /Revenue stack by year/ }));
-    const o = chart(/Revenue stack by year/);
-    expect(series(o, 'Energy')).toEqual([56]);
-    expect(o.series.find((s: { name: string }) => s.name === 'Upper bound (perfect foresight)').data).toEqual([90]);
-    fireEvent.change(within(card('Revenue stack by year')).getByLabelText('Place'), { target: { value: 'HB_NORTH' } });
-    await waitFor(() => expect(card('Revenue stack by year').textContent).toContain('No revenue stack for HB_NORTH'));
+    await waitFor(() => screen.getByRole('img', { name: /Revenue by year at the five hubs/ }));
+    expect(screen.queryByRole('img', { name: /Revenue stack by year/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Revenue stack by year' })).toBeNull();
   });
 
   it('has no top-ten-day chart any more (v7 removed it; the same fact is in Battery > Days)', async () => {

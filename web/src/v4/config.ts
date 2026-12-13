@@ -10,9 +10,6 @@ export const RTCB_GO_LIVE = '2025-12-05';
 /** Years a stack file can exist for, from the Stack results contract. A missing file is simply absent. */
 export const STACK_YEARS = [2023, 2024, 2025, 2026] as const;
 
-/** Durations the stack tiers cover (plan Step 1, tiers 1 and 2). */
-export const STACK_DURATIONS = [1, 2, 4] as const;
-
 /** Site Value card: how many of the nearest nodes (with price data) the $/kW-yr range is taken over. Plan Step 5 says 3 to 5. */
 export const SITE_NEAR_K = 5;
 

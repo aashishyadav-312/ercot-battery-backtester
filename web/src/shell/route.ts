@@ -12,7 +12,7 @@ export type RoutedPage =
   | 'atlas' | 'report'
   | 'fleet' | 'fleetAsset'
   | 'studio' | 'day' | 'deal' | 'largeLoad'
-  | 'prices' | 'trends'
+  | 'prices' | 'trends' | 'constraints'
   | 'learn' | 'method' | 'glossary';
 /**
  * Pages v6 retired as views. No route opens them. The ids stay so that the card components that were built for them (and the
@@ -110,6 +110,7 @@ export const TABS: TabDef[] = [
     views: [
       { page: 'prices', slug: '', label: 'Prices' },
       { page: 'trends', slug: 'trends', label: 'Trends' },
+      { page: 'constraints', slug: 'constraints', label: 'Constraints' },
     ],
   },
   {
@@ -247,6 +248,12 @@ export function resolveHash(hash: string): ResolvedRoute {
   } else {
     dest = { page: 'home' };
     redirected = raw !== '';
+  }
+  // v12: the Basis section left Market > Prices for Market > Constraints. `#/market?loc=X&b=HB_NORTH` (any address that names a second
+  // location) opens Constraints with the same query, so the pair a shared link compares still opens.
+  if (dest.page === 'prices' && new URLSearchParams(query).has('b')) {
+    dest = { page: 'constraints' };
+    redirected = true;
   }
   const stripped = stripRemoved(query, dest.page);
   query = q = stripped.query;

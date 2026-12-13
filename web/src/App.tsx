@@ -29,6 +29,7 @@ const SiteRedirect = lazy(() => import('./v7/nodes/SiteRedirect')); // `#/site?l
 const DayPage = lazy(() => import('./v6/day/DayPage')); // Step 5 fills it
 const PricesPage = lazy(() => import('./v6/markets/PricesPage')); // Step 6 fills it
 const TrendsPage = lazy(() => import('./v6/markets/TrendsPage')); // Step 6 fills it
+const ConstraintsPage = lazy(() => import('./v12/constraints/ConstraintsPage')); // v12: Step 5 made the route, Step 4 builds the view
 const ReportPage = lazy(() => import('./v7/report/ReportPage')); // v7 Step 5 fills it
 const FleetPage = lazy(() => import('./v8/fleet/FleetPage')); // v8 Step 3 fills it
 const AssetPage = lazy(() => import('./v8/fleet/AssetPage')); // v8 Step 4 fills it
@@ -43,11 +44,11 @@ const SELECTOR_PAGES: RoutedPage[] = []; // v6 Step 9: Economics reads the share
 const FLAT_HEADINGS: RoutedPage[] = [];
 
 /** Pages that show market data and so say how far it reaches (Learn is reference text). */
-const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'deal', 'largeLoad', 'prices', 'trends'];
+const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'deal', 'largeLoad', 'prices', 'trends', 'constraints'];
 
 const VIEWS: Record<RoutedPage, React.ComponentType> = {
   site: SiteRedirect, watch: WatchPage, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, deal: Deal, largeLoad: LargeLoadPage,
-  prices: PricesPage, trends: TrendsPage,
+  prices: PricesPage, trends: TrendsPage, constraints: ConstraintsPage,
   learn: Guide, method: Method, glossary: Glossary,
 };
 

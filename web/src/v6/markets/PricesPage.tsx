@@ -1,57 +1,32 @@
 // Markets > Prices (#/market): the prices themselves, for the scenario's location, year and battery length.
 // Statistics are pure functions in stats.ts; this file lays them out.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Anchor, Button, Group, SegmentedControl, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core';
+import { useMemo, useState } from 'react';
+import { Alert, Anchor, Group, SegmentedControl, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core';
 import { CardHeadingLevel } from '../../components/Card';
 import { Kpi } from '../../components/Kpi';
 import { PageHeader } from '../../pages/RunHeader';
 import { num, pct, usd } from '../../data/format';
-import { loadNodeIndex } from '../../v4/geo/load';
 import { ScenarioBar } from '../scenario/ScenarioBar';
-import { LocationPicker } from '../scenario/LocationPicker';
-import { useCatalog } from '../scenario/catalog';
 import { ScenarioLink } from '../scenario/ScenarioLink';
 import { scenarioHash } from '../scenario/scenario';
 import { useScenario } from '../scenario/useScenario';
 import { ChartCard } from '../ui/ChartCard';
-import { defaultBasisHub, readBasis, writeParam } from './basisParam';
 import { HEAT_WORDS, curveCsv, curveOption, heatmapCsv, heatmapOption, monthBarsOption, monthCsv, spreadCsv, spreadHistogramOption, spreadLineOption } from './charts';
 import { SPREAD_BINS } from './config';
-import {
-  basis, dailySpreads, durationCurve, heatmap, histogram, kpis, negativeHoursByMonth, type Grid, type HeatMode,
-} from './stats';
-import { useGrids, type GridState, type PriceGrids } from './usePrices';
+import { dailySpreads, durationCurve, heatmap, histogram, kpis, negativeHoursByMonth, type HeatMode } from './stats';
+import { type GridState, type PriceGrids, useGrids } from './usePrices';
 
 const HEAT_MODES: HeatMode[] = ['rt', 'da', 'diff'];
 
-/** The node's trading hub from node_index.json, or null while it loads or when the file has no entry. */
-function useNodeHub(code: string): string | null {
-  const [hub, setHub] = useState<{ code: string; hub: string | null } | null>(null);
-  useEffect(() => {
-    let live = true;
-    loadNodeIndex().then((i) => live && setHub({ code, hub: i[code]?.hub ?? null })).catch(() => live && setHub({ code, hub: null }));
-    return () => { live = false; };
-  }, [code]);
-  return hub?.code === code ? hub.hub : null;
-}
-
 const waiting = (h: number) => <Skeleton h={h} radius="lg" aria-busy="true" />;
-
-function Failed({ title, error }: { title: string; error: string }) {
-  return <Alert color="yellow" title={title} role="status">{error}</Alert>;
-}
 
 export default function PricesPage() {
   const { form, query } = useScenario();
-  const catalog = useCatalog();
-  const geoHub = useNodeHub(form.location);
   const year = Number(form.startDate.slice(0, 4));
-  const b = readBasis(query, form.location, defaultBasisHub(form.location, catalog, geoHub));
   const first = useGrids(form.location, year, form.startDate, form.endDate);
-  const second = useGrids(b, year, form.startDate, form.endDate);
   return (
     <CardHeadingLevel.Provider value={2}>
-      <PricesView form={form} query={query} first={first} second={b ? second : null} b={b} />
+      <PricesView form={form} query={query} first={first} />
     </CardHeadingLevel.Provider>
   );
 }
@@ -60,12 +35,9 @@ interface ViewProps {
   form: ReturnType<typeof useScenario>['form'];
   query: string;
   first: GridState;
-  /** Prices of the second location; null when none is set. */
-  second: GridState | null;
-  b: string | null;
 }
 
-export function PricesView({ form, query, first, second, b }: ViewProps) {
+export function PricesView({ form, query, first }: ViewProps) {
   const [mode, setMode] = useState<HeatMode>('rt');
   const [clipped, setClipped] = useState(false);
   const grids = first.status === 'ready' ? first.grids : null;
@@ -84,8 +56,7 @@ export function PricesView({ form, query, first, second, b }: ViewProps) {
         </Text>
       </PageHeader>
       <ScenarioBar />
-      <SecondLocation location={form.location} b={b} />
-      {first.status === 'error' && <Failed title={`No prices for ${form.location} in ${year}`} error={first.error} />}
+      {first.status === 'error' && <Alert color="yellow" title={`No prices for ${form.location} in ${year}`} role="status">{first.error}</Alert>}
 
       <SimpleGrid cols={{ base: 2, md: 3 }} spacing={{ base: 'sm', sm: 'lg' }} data-testid="price-kpis">
         <Kpi label="Mean price" unit="$/MWh" value={stats ? usd(stats.k.mean, 2) : undefined} hint={stats && `Average of ${num(stats.k.intervals)} real-time intervals, ${where}.`} />
@@ -148,7 +119,9 @@ export function PricesView({ form, query, first, second, b }: ViewProps) {
         />
       ) : first.status === 'loading' ? waiting(260) : null}
 
-      {b && <BasisSection a={form.location} b={b} first={first} second={second} />}
+      <Group gap="md" wrap="wrap" aria-label="Basis">
+        <Anchor href={scenarioHash('constraints', query)} data-testid="basis-link">Compare {form.location} with another location (basis)</Anchor>
+      </Group>
 
       <Group gap="md" wrap="wrap" aria-label="Related pages">
         <Anchor component={ScenarioLink} page="studio">Open the year in Battery</Anchor>
@@ -168,54 +141,4 @@ function computeStats(g: PriceGrids, durationH: number) {
     hist: histogram(spreads.map((d) => d.spread), SPREAD_BINS),
     negative: negativeHoursByMonth(g.rt),
   };
-}
-
-function SecondLocation({ location, b }: { location: string; b: string | null }) {
-  return (
-    <Group gap="sm" align="flex-end" wrap="wrap" data-testid="second-location">
-      <LocationPicker label="Compare with" placeholder="Search a hub, zone or node" value={b ?? ''} onChange={(code) => writeParam('b', code)} w={280} />
-      {b && <Button variant="default" size="sm" onClick={() => writeParam('b', '')} style={{ minHeight: 'var(--tap)' }}>Clear comparison</Button>}
-      {!b && <Text size="sm" c="dimmed" maw={420}>Pick a second location to see how far {location} sits above or below it.</Text>}
-    </Group>
-  );
-}
-
-function BasisSection({ a, b, first, second }: { a: string; b: string; first: GridState; second: GridState | null }) {
-  const result = useMemo(
-    () => (first.status === 'ready' && second?.status === 'ready' ? basis(first.grids.rt, second.grids.rt as Grid) : null),
-    [first, second],
-  );
-  const head = `Basis: ${a} minus ${b}`;
-  let body: ReactNode;
-  if (second?.status === 'error') body = <Failed title={`No prices for ${b} this year`} error={second.error} />;
-  else if (!result) body = waiting(420);
-  else {
-    body = (
-      <Stack gap="lg">
-        <Text size="sm" data-testid="basis-correlation">
-          {result.correlation == null
-            ? 'The two price series have too little in common to correlate.'
-            : `Correlation of the two real-time price series: ${num(result.correlation, 2)}, over ${num(result.pairs)} matching intervals.`}
-        </Text>
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-          <ChartCard
-            title="Basis by hour and month" subtitle={`Average ${a} price minus ${b}, by hour of day and month. Orange: ${a} was higher.`}
-            option={(t) => heatmapOption(t, result.matrix, true)} csv={() => heatmapCsv(result.matrix, 'basis_usd_per_mwh')} height={420}
-          />
-          <ChartCard
-            title="Basis by month" subtitle={`Average ${a} price minus ${b} in each month, $/MWh.`}
-            note="A location that is persistently above its hub is paid for congestion; one below it is held back by it."
-            option={(t) => monthBarsOption(t, result.monthly, { unit: '$/MWh', format: (v) => `${usd(v, 2)} per MWh`, signed: true })}
-            csv={() => monthCsv(result.monthly, 'mean_basis_usd_per_mwh')} height={420}
-          />
-        </SimpleGrid>
-      </Stack>
-    );
-  }
-  return (
-    <section aria-labelledby="basis-head" data-testid="basis-section">
-      <Text component="h2" id="basis-head" fw={620} size="md" c="bright" m={0} mb="sm">{head}</Text>
-      {body}
-    </section>
-  );
 }
