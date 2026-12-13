@@ -37,7 +37,7 @@ export function Screening({ v5 = V5 }: { v5?: boolean }) {
           <Step n={4} title="Read the node report" link={<Anchor href="#/home">Search on Home {'→'}</Anchor>}>
             Search a place on Home, or use Open report on a Nodes map pin, and the node report opens. Read it from the top: Battery value is
             the backtest range at the nearest priced nodes, with the year strip below it. Storage nearby counts the batteries operating and
-            planned around the point, from EIA data; more of them tends to mean thinner spreads. For a data center, the report links to Large load. Limits lists what the numbers leave out. It is screening, not a forecast.
+            planned around the point, from EIA data; more of them tends to mean thinner spreads. For a data center, Size a large load on the report opens Large load at that node. Limits lists what the numbers leave out. It is screening, not a forecast.
           </Step>
         )}
       </List>

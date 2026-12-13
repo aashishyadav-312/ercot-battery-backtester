@@ -195,6 +195,7 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
           <Button variant="default" size="md" radius="xl" onClick={print} data-testid="report-print">Print</Button>
           <Button component="a" variant="default" size="md" radius="xl" href={buildHash('studio', scenario)} data-testid="report-run">Run in Battery</Button>
           <Button component="a" variant="default" size="md" radius="xl" href={buildHash('day', scenario)} data-testid="report-day">Replay its best day</Button>
+          <Button component="a" variant="default" size="md" radius="xl" href={`#/battery/large-load?loc=${encodeURIComponent(report.code)}`} data-testid="report-largeload">Size a large load</Button>
           <Button component="a" size="md" radius="xl" href={bookCallHref()} target="_blank" rel="noopener" onClick={() => { countBookCall(); count(EVENTS.call); }} data-testid="report-call">Book a call</Button>
         </div>
         <p className={classes.status} role="status" aria-live="polite">{note}</p>

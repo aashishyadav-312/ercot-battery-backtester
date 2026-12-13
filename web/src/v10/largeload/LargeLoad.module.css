@@ -102,12 +102,10 @@
 .second { margin: 0; font-size: 17px; line-height: 1.45; color: var(--muted); max-width: 72ch; }
 .bars { display: flex; flex-direction: column; gap: 10px; }
 .barRow { display: grid; grid-template-columns: 150px minmax(0, 1fr) 140px; gap: 12px; align-items: center; }
-.barRow[data-once] { margin-top: 6px; padding-top: 14px; border-top: 1px dashed var(--line-2); }
 .barName { font-size: 14px; font-weight: 600; color: var(--text); }
 .barTrack { display: block; height: 22px; background: var(--track); border-radius: 6px; overflow: hidden; }
 .barFill { display: block; height: 100%; width: 100%; background: var(--chart-grey-2); transform-origin: left; transform: scaleX(var(--w)); transition: transform 280ms var(--ease); }
 .barFill[data-best] { background: var(--amber); }
-.barFill[data-once] { background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bg) 55%, transparent) 5px 8px); }
 .barValue { font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
 .barValue small { display: block; font-size: 11px; color: var(--muted); }
 .methodList { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--muted); }

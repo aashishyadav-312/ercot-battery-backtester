@@ -61,7 +61,7 @@ export function largeLoadCsvRows({ p, seriesCode, year, sized, floors, verdictIn
   if (verdictInputs) {
     const v = verdict(verdictInputs);
     (['battery', 'generators', 'wait'] as OptionKey[]).forEach((k) =>
-      put({ section: 'verdict', item: OPTION_LABEL[k], value: Math.round(v.costs[k]), unit: k === 'wait' ? '$ per MW, one-off' : '$ per MW a year', note: k === v.cheapest ? 'cheapest' : null }));
+      put({ section: 'verdict', item: OPTION_LABEL[k], value: Math.round(v.costs[k]), unit: '$ per MW a year', note: k === v.cheapest ? 'cheapest' : null }));
   }
   return out;
 }

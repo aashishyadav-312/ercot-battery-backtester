@@ -27,8 +27,8 @@ describe('verdict', () => {
     expect(breakdown.generators.capital).toBeCloseTo(9_930_590, -1);
     expect(breakdown.generators).toMatchObject({ fuel: 36_000, fixedOm: 1_012_500, variableOm: 4_250 });
     expect(costs.generators).toBeCloseTo(146_444.5, 0);
-    // Wait: $100,000 per MW-month x 24 months.
-    expect(costs.wait).toBe(2_400_000);
+    // Wait: $100,000 per MW-month x 24 months = $2.4M one-off, spread with the same CRF: $244,445 per MW a year.
+    expect(costs.wait).toBeCloseTo(244_445.3, 0);
     expect(breakdown.coveredMw).toBe(75);
   });
 
@@ -48,10 +48,18 @@ describe('verdict', () => {
   });
 
   it('names waiting when earlier power is worth little', () => {
-    // $1,000 x 24 = $24,000 per MW beats both.
+    // $1,000 x 24 = $24,000 per MW one-off, x 0.1018522 = $2,444 a year: beats both.
     const v = verdict({ ...base, vomUsdPerMwMonth: 1000 });
     expect(v.cheapest).toBe('wait');
-    expect(v.costs.wait).toBe(24_000);
+    expect(v.costs.wait).toBeCloseTo(2_444.5, 0);
+  });
+
+  it('spreads the wait like capital, so a one-off loss smaller than the battery\'s lifetime cost wins', () => {
+    // $10,000 x 24 = $240,000 one-off. The battery costs $78,087 a year, about $766,700 over 20 years at 8%, so waiting is cheaper:
+    // $240,000 x 0.1018522 = $24,445 a year.
+    const v = verdict({ ...base, vomUsdPerMwMonth: 10_000 });
+    expect(v.cheapest).toBe('wait');
+    expect(v.costs.wait).toBeCloseTo(24_444.5, 0);
   });
 
   it('subtracts earnings and 4CP from the battery', () => {

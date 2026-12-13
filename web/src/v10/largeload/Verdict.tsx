@@ -11,15 +11,16 @@ const label = (k: OptionKey) => OPTION_LABEL[k];
 export function Verdict({ inputs, waitMonths, locLabel, rf }: { inputs: VerdictInputs; waitMonths: number; locLabel: string; rf: number }) {
   const v = useMemo(() => verdict(inputs), [inputs]);
   const top = useMemo(() => swings(inputs, SWING_PCT / 100)[0], [inputs]);
-  const max = Math.max(v.costs.battery, v.costs.generators, 1);
+  const max = Math.max(v.costs.battery, v.costs.generators, v.costs.wait, 1);
+  const covered = `the ${num(Math.max(0, inputs.lmw - inputs.fmw))} MW above the firm grid`;
   const order: OptionKey[] = ['battery', 'generators', 'wait'];
   if (!Number.isFinite(v.gap)) return null;
   const best = v.cheapest;
   const headline =
     best === 'wait'
-      ? `Waiting for the grid is the cheapest answer here: ${usd(v.costs.wait, 0)} per MW of firm compute for a ${num(waitMonths)}-month wait.`
-      : `${label(best)} is the cheapest way to cover this load: ${usd(v.costs[best], 0)} per MW of firm compute a year.`;
-  const second = `Next cheapest is ${label(v.next).toLowerCase()}, ${usd(v.gap, 0)} per MW more${best === 'wait' || v.next === 'wait' ? '' : ' a year'}. This uses ${locLabel}'s past prices and a ${rf}% reserve floor.`;
+      ? `Waiting for the grid is the cheapest answer for ${covered}: a ${num(waitMonths)}-month wait costs ${usd(v.costs.wait, 0)} per MW a year, spread like capital.`
+      : `${label(best)} is the cheapest way to carry ${covered} through curtailment: ${usd(v.costs[best], 0)} per MW a year.`;
+  const second = `Next cheapest is ${label(v.next).toLowerCase()}, ${usd(v.gap, 0)} per MW more a year. This uses ${locLabel}'s past prices and a ${rf}% reserve floor.`;
   const swing = top
     ? `The input that would change the answer most is ${top.label.toLowerCase()}: moving it ${SWING_PCT}% either way shifts the gap by ${usd(top.swing, 0)} per MW${top.flips ? ` and ${top.cheapestLow !== best ? label(top.cheapestLow) : label(top.cheapestHigh)} would win` : ''}.`
     : '';
@@ -29,10 +30,10 @@ export function Verdict({ inputs, waitMonths, locLabel, rf }: { inputs: VerdictI
       <p className={classes.second} data-testid="verdict-second">{second}</p>
       <div className={classes.bars} role="list" aria-label="Cost per MW of firm compute covered">
         {order.map((k) => (
-          <div key={k} className={classes.barRow} role="listitem" data-testid={`bar-${k}`} data-once={k === 'wait' || undefined}>
+          <div key={k} className={classes.barRow} role="listitem" data-testid={`bar-${k}`}>
             <span className={classes.barName}>{k === 'wait' ? 'Wait for the grid' : label(k)}</span>
-            <span className={classes.barTrack}><span className={classes.barFill} style={{ ['--w' as string]: String(k === 'wait' ? 1 : Math.max(MIN_BAR, Math.max(0, v.costs[k]) / max)) }} data-best={k === best || undefined} data-once={k === 'wait' || undefined} /></span>
-            <span className={classes.barValue}>{usd(v.costs[k], 0)}<small>{k === 'wait' ? 'one-off total per MW, own scale' : 'per MW a year'}</small></span>
+            <span className={classes.barTrack}><span className={classes.barFill} style={{ ['--w' as string]: String(Math.max(MIN_BAR, Math.max(0, v.costs[k]) / max)) }} data-best={k === best || undefined} /></span>
+            <span className={classes.barValue}>{usd(v.costs[k], 0)}<small>per MW a year</small></span>
           </div>
         ))}
       </div>

@@ -95,12 +95,12 @@ describe('LargeLoadPage', () => {
     expect(runYear.mock.calls[0][1].mustServe.windows).toHaveLength(2);
   });
 
-  it('names the cheapest option from the verdict and says the wait is a one-off', async () => {
+  it('names the cheapest option from the verdict and puts the wait on the same yearly scale', async () => {
     open();
     const v = await screen.findByTestId('verdict', undefined, { timeout: 4000 });
     expect(['battery', 'generators', 'wait']).toContain(v.getAttribute('data-cheapest'));
     expect(text('verdict-headline')).toMatch(/cheapest|Waiting/);
-    expect(within(v).getByTestId('bar-wait').textContent).toContain('one-off');
+    expect(within(v).getByTestId('bar-wait').textContent).toContain('per MW a year');
     expect(text('verdict-bridge')).toContain('bridges hours, not months');
   });
 

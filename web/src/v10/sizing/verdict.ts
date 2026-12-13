@@ -3,10 +3,12 @@
 //
 //   Battery    = (E x $/kWh_mid x CRF - earnings - 4CP avoided) / (lmw - fmw)
 //   Generators = (P x capex_kW x CRF + fuel x energy served + O&M) / (lmw - fmw)
-//   Wait       = value of earlier power ($/MW-month) x months until firm grid, one year's worth, per MW
+//   Wait       = value of earlier power ($/MW-month) x months until firm grid x CRF, per MW
 //
-// Fuel and variable O&M apply to the energy the generators serve (the curtailed energy), fixed O&M to P. The wait cost is a
-// one-off total per MW that the plan treats as one year, so it is large unless the value of earlier power is small: the page says so.
+// Fuel and variable O&M apply to the energy the generators serve (the curtailed energy), fixed O&M to P. Waiting costs a one-off
+// sum (the value lost while the grid is not there). The battery's capital is also a one-off sum, which the CRF spreads over its life,
+// so the wait is spread with the same CRF: all three options are then yearly costs on one scale. (V10 Step 5 changed this from the
+// plan's "one year's worth", which set a one-off sum beside one year of a 20-year capital charge and favoured waiting by about 10x.)
 import { annuityFactor, DEFAULTS } from '../../data/economics';
 import { LL_COSTS } from '../config/largeload';
 import { mid } from './size';
@@ -64,7 +66,7 @@ export function configCosts(bound: Bound): Pick<VerdictInputs, 'batteryUsdPerKwh
 }
 
 export interface OptionCosts {
-  /** $ per MW of firm compute covered, per year. */
+  /** $ per MW of firm compute covered, per year (the wait's one-off sum spread over the same life and rate). */
   battery: number;
   generators: number;
   wait: number;
@@ -96,7 +98,7 @@ export function optionCosts(x: VerdictInputs): { costs: OptionCosts; breakdown: 
   const genNet = genCapital + genFuel + genFixed + genVar;
 
   return {
-    costs: { battery: per(batNet), generators: per(genNet), wait: x.vomUsdPerMwMonth * x.waitMonths },
+    costs: { battery: per(batNet), generators: per(genNet), wait: x.vomUsdPerMwMonth * x.waitMonths * f },
     breakdown: {
       battery: { capital: batCapital, earnings: x.earningsUsdYr, fourCp: x.fourCpUsdYr, net: batNet },
       generators: { capital: genCapital, fuel: genFuel, fixedOm: genFixed, variableOm: genVar, net: genNet },

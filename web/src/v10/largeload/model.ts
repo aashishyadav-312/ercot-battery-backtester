@@ -1,7 +1,7 @@
 // Pure model for the Large load page (V10 Step 3): turns the sizing maths (../sizing) and the solver's results into what the page
 // shows. No React, no fetching. Every number the page prints is built here or in ../sizing from price files, the solver or config.
 import { centralHour } from '../../custom/prices';
-import { LL_COSTS, LL_FOURCP, LL_FRAME, LL_PROXY, LL_RULES } from '../config/largeload';
+import { LARGE_LOAD, LL_COSTS, LL_FOURCP, LL_FRAME, LL_PROXY, LL_RULES } from '../config/largeload';
 import {
   configCosts, coverDuration, curtailYear, mid, sizeBattery, summarizeYears,
   type CurtailYear, type CurtailSummary, type Size, type Trigger, type VerdictInputs, type PriceSeries,
@@ -210,6 +210,7 @@ const TITLES: Record<string, string> = {
   sb6Threshold: 'SB 6: what counts as a large load', sb6Backup: 'SB 6: backup generation', ercotCurtailment: 'ERCOT can order curtailment',
   pclr: 'Provisional Controllable Load Resource', colocation: 'Co-located sites and paid services',
   battery: 'Battery installed cost', generator: 'On-site generators', gasPrice: 'Gas price', fourCp: '4CP transmission rate', curtailmentProxy: 'Curtailment proxy',
+  fleetRevenue: 'Fleet revenue in the sentence at the top', inputs: 'Input defaults, including the value of earlier power',
 };
 
 /** Every rule with its source and date, for the collapsed rules box. */
@@ -229,7 +230,7 @@ export function ruleRows(): RuleRow[] {
   });
 }
 
-/** The numbers the page leans on that are not rules: costs, gas, the 4CP rate and the proxy. Each says it is an assumption. */
+/** The numbers the page leans on that are not rules: costs, gas, the 4CP rate, the proxy, the fleet revenue and the input defaults. */
 export function assumptionRows(): RuleRow[] {
   const row = (key: string, o: Record<string, unknown>): RuleRow => ({
     key,
@@ -245,6 +246,8 @@ export function assumptionRows(): RuleRow[] {
     row('gasPrice', LL_COSTS.gasPrice),
     row('fourCp', LL_FOURCP),
     row('curtailmentProxy', LL_PROXY),
+    row('fleetRevenue', LL_FRAME.fleetRevenue),
+    row('inputs', LARGE_LOAD.inputs),
   ];
 }
 
