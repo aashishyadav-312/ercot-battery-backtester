@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "asOf": "2026-12-13",
+  "notes": "Finance conventions for the Deal check (v11). Every entry has a source and an asOf. asOf is the date of the source; checked is the day a v11 session opened the page again. Entries marked assumption: true are not rules or published facts: they are a pick inside a published range, a derived number or a placeholder the visitor can change, and the page says 'assumption' beside them. Most numbers come from one lender-facing article (SunRaise Capital, 2026-06-24); they are conventions people quote, not a quote from any lender, and the page tells the visitor to replace them with their own.",
+  "caveat": {
+    "text": "These are conventions that finance advisers publish, not an offer from any lender. Lenders set their own haircuts, coverage ratios and terms deal by deal. Replace them with the numbers you have been given.",
+    "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+    "asOf": "2026-06-24",
+    "checked": "2026-12-13"
+  },
+  "merchantHaircut": {
+    "lowPct": 30,
+    "highPct": 50,
+    "defaultPct": 40,
+    "assumption": true,
+    "text": "Lenders sizing debt on merchant revenue projections typically discount the merchant part by 30 to 50%. The default is the middle of that range, which is a pick, not a quote.",
+    "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+    "asOf": "2026-06-24",
+    "checked": "2026-12-13"
+  },
+  "coverage": {
+    "tolled": {
+      "value": 1.2,
+      "basis": "P90",
+      "text": "Tolling structures are sized at 1.20x on the P90 case (capacity contracts 1.25x P90).",
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    },
+    "merchantP50": {
+      "value": 1.4,
+      "basis": "P50",
+      "assumption": true,
+      "text": "Pure merchant debt is sized at 1.30 to 1.40x on P50 revenue. The article does not say whether that P50 is before or after the haircut above. Deal applies the ratio to P50 after the haircut, which is the stricter reading and a modelling choice, so it is marked assumption.",
+      "lowValue": 1.3,
+      "highValue": 1.4,
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    },
+    "merchantP90": {
+      "value": 1.15,
+      "basis": "P90",
+      "assumption": true,
+      "text": "Pure merchant debt is also capped at 1.10 to 1.15x on the P90 case. The default is the upper end, the more cautious of the two, which is a pick.",
+      "lowValue": 1.1,
+      "highValue": 1.15,
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    }
+  },
+  "debt": {
+    "sizedCase": {
+      "default": "p90",
+      "options": ["tolled", "p50", "p90"],
+      "assumption": true,
+      "text": "Deal sizes debt on the smallest of the three cases by default and names the binding one. Lenders sizing merchant projects use the P90 case as the cap, so P90 is the default pick.",
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    },
+    "tenorYears": {
+      "default": 15,
+      "min": 5,
+      "max": 25,
+      "assumption": true,
+      "text": "Lenders size 15 to 20 year debt against a battery. Mini-perm loans of 7 to 10 years are common, with a refinancing after a track record. The default is the short end of the 15 to 20 range, a pick.",
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    },
+    "baseRate": {
+      "valuePct": 4,
+      "min": 0,
+      "max": 12,
+      "assumption": true,
+      "text": "SOFR was between 3.91% and 4.15% a day in the first ten days of December 2026 (4.15% on December 10). The default is 4.0%, a round pick inside that span. Change it to your lender's base rate.",
+      "source": "https://www.sofrrate.com/sofr-rate/2026-12",
+      "asOf": "2026-12-10",
+      "checked": "2026-12-13"
+    },
+    "spreadBps": {
+      "tolled": { "lowBps": 200, "highBps": 275, "defaultBps": 240 },
+      "merchant": { "lowBps": 375, "highBps": 475, "defaultBps": 425 },
+      "assumption": true,
+      "text": "Margins over SOFR: 200 to 275 bps for contracted debt, 275 to 375 bps for hybrids, 375 to 475 bps for merchant. Defaults sit near the middle of each range (240 and 425 bps), a pick.",
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    },
+    "gearingCheck": {
+      "tolled": { "lowPct": 60, "highPct": 65 },
+      "merchant": { "lowPct": 45, "highPct": 55 },
+      "text": "For comparison, senior debt is about 60 to 65% of cost on contracted deals sized at 1.20x P90, and 45 to 55% on merchant deals. Deal sizes debt on coverage, not on a share of cost, and shows the share it ends up with beside these.",
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    }
+  },
+  "tax": {
+    "itc": {
+      "basePct": 30,
+      "defaultPct": 30,
+      "assumption": true,
+      "text": "Section 48E gives standalone storage placed in service after December 31, 2024 a 30% base investment tax credit; domestic content and energy community adders can raise it. Storage stays eligible where construction begins before 2033, with prevailing wage, apprenticeship, domestic content and foreign entity of concern rules. Deal takes the credit off the upfront cost, the way Economics always has, and uses 30% unless you change it. Whether a project qualifies is for its tax adviser.",
+      "sources": [
+        "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+        "https://www.morganlewis.com/pubs/2026/03/project-financing-trends-for-global-energy-storage-projects-in-2026-and-beyond"
+      ],
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    },
+    "simplification": {
+      "assumption": true,
+      "text": "Returns are before income tax. The credit is taken off the upfront cost. Depreciation, tax equity and credit transfer are not modelled, so equity IRR here is a screening number, not a tax-equity case.",
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    }
+  },
+  "toll": {
+    "termYears": {
+      "default": 7,
+      "min": 1,
+      "max": 20,
+      "text": "One published structure pairs a 7-year toll with 20-year debt, which leaves a merchant tail to refinance. Modo Energy notes that shorter ERCOT tolls tend to price lower. The 7 years is that example, not a market average.",
+      "sources": [
+        "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+        "https://modoenergy.com/research/pricing-tolling-agreements-guide-ercot-part-two-futures-revenue-forecast-irr"
+      ],
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    },
+    "market": {
+      "text": "Modo counted ten publicly announced ERCOT battery tolls, 1.6 GW in all, by September 2025. Their prices and terms are largely unknown, so Deal cannot show a market toll price.",
+      "tollCount": 10,
+      "gw": 1.6,
+      "source": "https://modoenergy.com/research/pricing-tolling-agreements-guide-ercot-part-two-futures-revenue-forecast-irr",
+      "asOf": "2025-09-05",
+      "checked": "2026-12-13"
+    },
+    "price": {
+      "min": 0,
+      "max": 30,
+      "defaultRule": "p90Year1Over12",
+      "assumption": true,
+      "text": "No public ERCOT toll price was found. Until you type the offer, Deal starts the toll at the node's P90 year-one revenue divided by 12, in $/kW-month, so the first view shows a toll that is not above the downside year. That start is a placeholder, not a market price.",
+      "source": "https://modoenergy.com/research/pricing-tolling-agreements-guide-ercot-part-two-futures-revenue-forecast-irr",
+      "asOf": "2025-09-05",
+      "checked": "2026-12-13"
+    }
+  },
+  "returns": {
+    "discountRatePct": {
+      "default": 10,
+      "min": 0,
+      "max": 30,
+      "lowPct": 9,
+      "highPct": 11,
+      "assumption": true,
+      "text": "Equity IRR targets for tolled storage are about 9 to 11% in the same article. Deal discounts equity cash at 10% unless you change it, a pick inside that range. The article gives no target for merchant equity, so the same rate is used for both and the page says so.",
+      "source": "https://sunraisecapital.com/blog/standalone-battery-storage-project-finance-underwriting-2026",
+      "asOf": "2026-06-24",
+      "checked": "2026-12-13"
+    }
+  },
+  "inputs": {
+    "assumption": true,
+    "text": "Bounds and defaults for the Deal form. Costs, life, revenue decline and capacity fade come from Economics and its config (data/economics.ts, v6/sizing/config.ts); they are not repeated here. A number is a placeholder until you replace it.",
+    "fields": {
+      "tollPrice": { "min": 0, "max": 30, "step": 0.1, "unit": "$/kW-month" },
+      "tollTerm": { "default": 7, "min": 1, "max": 20, "step": 1, "unit": "years" },
+      "haircutPct": { "default": 40, "min": 0, "max": 100, "step": 5, "unit": "%" },
+      "dscrTolled": { "default": 1.2, "min": 1, "max": 3, "step": 0.05, "unit": "x" },
+      "dscrP50": { "default": 1.4, "min": 1, "max": 3, "step": 0.05, "unit": "x" },
+      "dscrP90": { "default": 1.15, "min": 1, "max": 3, "step": 0.05, "unit": "x" },
+      "tenor": { "default": 15, "min": 5, "max": 25, "step": 1, "unit": "years" },
+      "baseRatePct": { "default": 4, "min": 0, "max": 12, "step": 0.25, "unit": "%" },
+      "spreadTolledBps": { "default": 240, "min": 0, "max": 800, "step": 5, "unit": "bps" },
+      "spreadMerchantBps": { "default": 425, "min": 0, "max": 800, "step": 5, "unit": "bps" },
+      "itcPct": { "default": 30, "min": 0, "max": 90, "step": 5, "unit": "%" },
+      "discountPct": { "default": 10, "min": 0, "max": 30, "step": 0.5, "unit": "%" }
+    }
+  }
+}
