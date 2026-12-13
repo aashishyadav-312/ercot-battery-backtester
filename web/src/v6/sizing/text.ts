@@ -14,6 +14,3 @@ export function whatIfNote(w: WhatIf): string | null {
   if (isBaseWhatIf(w)) return null;
   return `What-if on past prices, not a forecast: daily spreads at ${Math.round(w.spreadScale * 100)}%.`;
 }
-
-/** The toll-equivalent tile's one line. */
-export const TOLL_NOTE = 'Year-one revenue spread evenly over 12 months. A yardstick for comparing with a tolling offer, not a quote: real tolls price in risk, terms and operating limits.';

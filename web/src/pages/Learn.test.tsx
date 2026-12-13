@@ -98,10 +98,10 @@ describe('v6 copy', () => {
     expect(paths[0].textContent).toContain('Search a county, city, node or latitude and longitude');
   });
 
-  it('the Glossary has basis, duration curve, daily spread, what-if and toll equivalent', () => {
+  it('the Glossary has basis, duration curve, daily spread and what-if', () => {
     view(<Glossary />);
     const terms = [...document.querySelectorAll('dt')].map((t) => t.textContent);
-    for (const t of ['Basis', 'Duration curve', 'Daily spread', 'What-if', 'Toll equivalent']) expect(terms).toContain(t);
+    for (const t of ['Basis', 'Duration curve', 'Daily spread', 'What-if']) expect(terms).toContain(t);
     // v7: the words the node report uses.
     for (const t of ['Premium over hub', 'Percentile (rank)', 'P90, P50, P10', 'Month-block resampling', 'Interconnection queue']) expect(terms).toContain(t);
     const def = (label: string) => [...document.querySelectorAll('dt')].find((x) => x.textContent === label)!.nextElementSibling!.textContent!;

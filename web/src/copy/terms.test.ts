@@ -66,7 +66,7 @@ describe('tab and pill labels', () => {
     expect(Object.fromEntries(TABS.map((t) => [t.tab, t.views.map((v) => v.label)]))).toMatchObject({
       nodes: ['Map', 'Report'],
       fleet: ['Overview', 'Asset'],
-      battery: ['Run', 'Day', 'Economics', 'Large load'],
+      battery: ['Run', 'Day', 'Deal', 'Large load'],
       market: ['Prices', 'Trends'],
       learn: ['Guide', 'Method', 'Glossary'],
     });

@@ -223,7 +223,7 @@ export type Solver = ReturnType<typeof createSolver>;
 export function createSolver(o: SolverOptions) {
   const pool = new WorkerPool(o.factory, o.size ?? poolSize());
   const cacheSize = o.cacheSize ?? 30;
-  /** Solved chunks by inputs and spread scale: a change of best days removed needs no new solve. */
+  /** Solved chunks by inputs and spread scale: a result is rebuilt from them on demand. */
   const chunkCache = new Lru<RunChunk[]>(cacheSize);
   const resultCache = new Lru<CustomRunResult>(cacheSize);
   const dayCache = new Lru<DayDetail>(60);

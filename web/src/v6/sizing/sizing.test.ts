@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, capacityFactor, cashFlows, compute, tollPerKwMonth, tornado, type Assumptions, type Resource } from '../../data/economics';
-import {
-  bestLength, cumulative, lengthRows, parseEconParams, pick, rangeAcrossYears, rangeOutputs, runRevenue, withEconParams,
-  type LengthRow, type RunRevenue, type YearRevenue,
-} from './sizing';
+import { bestLength, cumulative, lengthRows, runRevenue, type LengthRow, type RunRevenue } from './sizing';
 import { whatIfNote } from './text';
 import type { Run } from '../../data/types';
 
 const RES: Resource = { durationH: 2, revenuePerKwYr: 120, cyclesPerYear: 300 };
-const rev = (pf: number, da: number | null = null): RunRevenue => ({ pf, da, cyclesPf: 300, cyclesDa: da == null ? null : 250, annualized: false, first: '2025-01-01', last: '2025-12-31' });
+const rev = (pf: number): RunRevenue => ({ pf, cyclesPf: 300, annualized: false, first: '2025-01-01', last: '2025-12-31' });
 
 describe('power cost (hand-checked)', () => {
   // d = 2 h, energy $100/kWh, power $50/kW, no tax credit, O&M or augmentation, 2-year life, 10%, revenue $150/kW-yr kept in full.
@@ -70,66 +67,35 @@ describe('toll equivalent', () => {
 describe('best length', () => {
   const results = [0.5, 1, 2, 4, 8].map((d, i) => ({ durationH: d, revenue: rev([40, 70, 110, 150, 170][i]) }));
   it('picks the duration with the highest NPV', () => {
-    const rows = lengthRows(results, DEFAULTS, 'pf');
+    const rows = lengthRows(results, DEFAULTS);
     const best = bestLength(rows)!;
     expect(best.npv).toBe(Math.max(...rows.map((r) => r.npv)));
     for (const r of rows) expect(r.npv).toBeCloseTo(compute(DEFAULTS, { durationH: r.durationH, revenuePerKwYr: r.revenuePerKwYr, cyclesPerYear: 300 }).npv, 9);
   });
   it('moves to a longer battery when cost shifts to power', () => {
     const cheapEnergy = { ...DEFAULTS, costPerKwh: 60, powerCostPerKw: 400 };
-    const a = bestLength(lengthRows(results, { ...DEFAULTS, costPerKwh: 200 }, 'pf'))!;
-    const b = bestLength(lengthRows(results, cheapEnergy, 'pf'))!;
+    const a = bestLength(lengthRows(results, { ...DEFAULTS, costPerKwh: 200 }))!;
+    const b = bestLength(lengthRows(results, cheapEnergy))!;
     expect(b.durationH).toBeGreaterThan(a.durationH);
   });
   it('breaks a tie toward the shorter battery, and skips durations not solved yet', () => {
     const rows: LengthRow[] = [{ durationH: 4, revenuePerKwYr: 1, npv: 5, irr: null, breakevenPerKwh: null }, { durationH: 1, revenuePerKwYr: 1, npv: 5, irr: null, breakevenPerKwh: null }];
     expect(bestLength(rows)!.durationH).toBe(1);
     expect(bestLength([])).toBeNull();
-    expect(lengthRows([{ durationH: 1 }, { durationH: 2, revenue: rev(100) }], DEFAULTS, 'pf').map((r) => r.durationH)).toEqual([2]);
-  });
-  it('uses the day-ahead plan when asked, perfect foresight when the run has none', () => {
-    expect(pick(rev(100, 60), 'da')).toEqual({ revenue: 60, cycles: 250 });
-    expect(pick(rev(100), 'da')).toEqual({ revenue: 100, cycles: 300 });
+    expect(lengthRows([{ durationH: 1 }, { durationH: 2, revenue: rev(100) }], DEFAULTS).map((r) => r.durationH)).toEqual([2]);
   });
 });
 
-describe('range across years', () => {
-  const y = (year: number, revenue: number, partial = false): YearRevenue => ({ year, revenue, cycles: 300, partial, first: `${year}-01-01`, last: `${year}-12-31` });
-  it('orders low, mid, high by revenue and labels a partial year', () => {
-    const r = rangeAcrossYears([y(2024, 90), y(2025, 60), y(2026, 140, true)])!;
-    expect([r.low.label, r.mid.label, r.high.label]).toEqual(['2025', '2024', '2026 YTD, annualized']);
-    const o = rangeOutputs(r, DEFAULTS, 2);
-    expect(o.low.npv).toBeLessThan(o.mid.npv);
-    expect(o.mid.npv).toBeLessThan(o.high.npv);
-    expect(r.years.map((x) => x.year)).toEqual([2024, 2025, 2026]);
-  });
-  it('takes the mean of the two middle years for an even count', () => {
-    const r = rangeAcrossYears([y(2023, 50), y(2024, 90), y(2025, 70), y(2026, 120)])!;
-    expect(r.mid.revenue).toBe(80);
-    expect(r.mid.label).toBe('Mean of 2024 and 2025');
-    expect(rangeAcrossYears([])).toBeNull();
-  });
-  it('cumulative sums the flows', () => {
+describe('cumulative', () => {
+  it('sums the flows', () => {
     expect(cumulative([-100, 30, 40, 50])).toEqual([-100, -70, -30, 20]);
-  });
-});
-
-describe('revenue source in the address', () => {
-  it('round-trips rev=range and leaves the rest alone', () => {
-    const h = withEconParams('#/battery/economics?loc=HB_WEST&dur=2', { ...parseEconParams(''), rev: 'range', plan: 'da' });
-    expect(h).toContain('rev=range');
-    expect(h).toContain('src=da');
-    expect(h).toContain('loc=HB_WEST');
-    expect(parseEconParams(h.split('?')[1]).rev).toBe('range');
-    const back = withEconParams(h, { ...parseEconParams(h.split('?')[1]), rev: 'energy' });
-    expect(back).not.toContain('rev=');
   });
 });
 
 describe('what the run says', () => {
   it('reads revenue, cycles and the period from a run', () => {
-    const run = { metrics: { revenue_per_kw_year: 100, da_rt_revenue_per_kw_year: 70, cycles_per_year: 320, da_cycles_per_year: 280, annualized: true }, daily: { date: ['2026-01-01', '2026-10-30'] } } as unknown as Run;
-    expect(runRevenue(run)).toEqual({ pf: 100, da: 70, cyclesPf: 320, cyclesDa: 280, annualized: true, first: '2026-01-01', last: '2026-10-30' });
+    const run = { metrics: { revenue_per_kw_year: 100, da_rt_revenue_per_kw_year: 70, cycles_per_year: 320, annualized: true }, daily: { date: ['2026-01-01', '2026-10-30'] } } as unknown as Run;
+    expect(runRevenue(run)).toEqual({ pf: 100, cyclesPf: 320, annualized: true, first: '2026-01-01', last: '2026-10-30' });
   });
   it('says what-if, not forecast', () => {
     expect(whatIfNote({ spreadScale: 1 })).toBeNull();

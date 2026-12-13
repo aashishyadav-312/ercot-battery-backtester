@@ -1,22 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Group, NumberInput, Paper, SegmentedControl, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { useMemo, useState } from 'react';
+import { Alert, Button, Group, NumberInput, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { Card, type CsvData } from '../components/Card';
 import { Chart, axisBase, tooltipBase, type ChartTheme } from '../components/Chart';
 import { Info } from '../components/Info';
 import { Kpi } from '../components/Kpi';
 import { useApp } from '../state';
 import { PageHeader } from './RunHeader';
-import { DEFAULTS, compute, tollPerKwMonth, tornado, type Assumptions, type Resource } from '../data/economics';
+import { DEFAULTS, compute, tornado, type Assumptions, type Resource } from '../data/economics';
 import { fmtDate, num, pct, usd } from '../data/format';
 import { locFull } from '../data/site';
 import { economicsVerdict } from '../data/notes';
 import { TERMS } from '../copy/terms';
-import { V4 } from '../v4/flag';
-import { useEconStack } from '../v4/useEconStack';
-import {
-  REV_LABEL, effectiveSource, revOptions, revenueOf, sourceDetail,
-  type Offered, type PlanSource,
-} from '../v4/revenueSource';
 import { revealFocused } from '../shell/panelScroll';
 import { initialForm } from '../data/studio';
 import { parseForm, toParams, type CustomForm } from '../custom/params';
@@ -24,34 +18,11 @@ import { ScenarioBar } from '../v6/scenario/ScenarioBar';
 import { useHashQuery, writeScenario } from '../v6/scenario/useScenario';
 import { parseWhatIf } from '../v6/solve/whatif';
 import { BestLength } from '../v6/sizing/BestLength';
-import { RangeCard } from '../v6/sizing/RangeCard';
 import { FADE, POWER_COST, SIZING_DURATIONS } from '../v6/sizing/config';
 import { SOLVE_POWER_MW, useCoverage, useRuns, useScenarioRevenue } from '../v6/sizing/runs';
-import {
-  RANGE_LABEL, bestLength, lengthRows, parseEconHash, pick, rangeAcrossYears, rangeOutputs, withEconParams,
-  type EconParams, type EconSource, type YearRevenue,
-} from '../v6/sizing/sizing';
-import { TOLL_NOTE, whatIfNote } from '../v6/sizing/text';
+import { bestLength, lengthRows } from '../v6/sizing/sizing';
+import { whatIfNote } from '../v6/sizing/text';
 import classes from './Economics.module.css';
-
-/**
- * The revenue-source choice lives in the URL (rev, src; v6 adds rev=range). Changing it rewrites the URL in place, so Back still
- * leaves the page.
- */
-function useRevParams(): [EconParams, (patch: Partial<EconParams>) => void] {
-  const [p, setP] = useState(() => parseEconHash(window.location.hash));
-  useEffect(() => {
-    const on = () => setP(parseEconHash(window.location.hash));
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
-  const update = useCallback((patch: Partial<EconParams>) => {
-    const next = { ...parseEconHash(window.location.hash), ...patch };
-    window.history.replaceState(null, '', withEconParams(window.location.hash, next));
-    setP(next);
-  }, []);
-  return [p, update];
-}
 
 /** Inputs as typed on screen: rates in percent, everything else in its own unit. */
 interface Form {
@@ -179,49 +150,12 @@ export default function Economics() {
   const wiNote = whatIfNote(whatIf);
   const ready = !!coverage && !!index;
   const [form, setForm] = useState<Form>(remembered);
-  const [params, setParams] = useRevParams();
   const set = (p: Partial<Form>) => setForm((f) => (remembered = { ...f, ...p }));
   const reset = () => setForm((remembered = FORM_DEFAULTS));
   const assumptions = useMemo(() => toAssumptions(form), [form]);
 
   const main = useScenarioRevenue(ready ? scenario : null, whatIf, index ?? null);
   const rev0 = main.revenue;
-  const hasDa = rev0?.da != null;
-  const use: PlanSource = params.plan === 'da' && hasDa ? 'da' : 'pf';
-  const year = Number(scenario.startDate.slice(0, 4));
-
-  // Revenue source (v4): Energy is the default; Full stack is offered only when its data exists.
-  const stackRes = useEconStack(year, scenario.durationH, use, scenario.location, V4);
-  const offered: Offered = { stack: stackRes.offered?.row ?? null, stackMeta: stackRes.offered?.meta ?? null };
-
-  // v6: Range across years, offered when the location has prices for two or more years.
-  const yearsHere = useMemo(
-    () => (coverage ?? []).filter((c) => c.location === scenario.location).sort((a, b) => a.year - b.year),
-    [coverage, scenario.location],
-  );
-  const rangeOffered = yearsHere.length >= 2;
-  const options: EconSource[] = [...revOptions(offered), ...(rangeOffered ? (['range'] as const) : [])];
-  const stackPending = V4 && params.rev === 'stack' && stackRes.status === 'loading';
-  const rangeOn = params.rev === 'range' && rangeOffered;
-  const rev: EconSource = rangeOn ? 'range' : effectiveSource(params.rev === 'range' ? 'energy' : params.rev, offered);
-  const revOld = rev === 'range' ? 'energy' : rev; // what the v4 helpers know about
-  const detail = sourceDetail(revOld, offered, use);
-
-  // Range: the same battery for every year with prices, each over the days that year has.
-  const rangeList = useMemo(
-    () => (rangeOn ? yearsHere.map((c) => toParams({ ...scenario, powerMw: SOLVE_POWER_MW, startDate: c.first, endDate: c.last })) : null),
-    [rangeOn, yearsHere, scenario],
-  );
-  const rangeBatch = useRuns(rangeList, whatIf);
-  const range = useMemo(() => {
-    if (!rangeOn || rangeBatch.done < rangeBatch.total || !rangeBatch.total) return null;
-    const ys: YearRevenue[] = yearsHere.map((c, i) => {
-      const r = rangeBatch.results[i]!;
-      const { revenue, cycles } = pick(r, use);
-      return { year: c.year, revenue, cycles, partial: r.annualized, first: r.first, last: r.last };
-    });
-    return rangeAcrossYears(ys);
-  }, [rangeOn, rangeBatch, yearsHere, use]);
 
   // Best length: the scenario at every duration in the list.
   const sizingList = useMemo(
@@ -230,30 +164,20 @@ export default function Economics() {
   );
   const sizing = useRuns(sizingList, whatIf);
   const lengths = useMemo(
-    () => lengthRows(SIZING_DURATIONS.map((d, i) => ({ durationH: d, revenue: sizing.results[i] })), assumptions, use),
-    [sizing.results, assumptions, use],
+    () => lengthRows(SIZING_DURATIONS.map((d, i) => ({ durationH: d, revenue: sizing.results[i] })), assumptions),
+    [sizing.results, assumptions],
   );
   const best = bestLength(lengths);
 
-  const base = rev0 ? pick(rev0, use) : null;
-  const resource: Resource | undefined = rev === 'range'
-    ? (range ? { durationH: scenario.durationH, revenuePerKwYr: range.mid.revenue, cyclesPerYear: range.mid.cycles } : undefined)
-    : base && !stackPending ? {
-      durationH: scenario.durationH,
-      revenuePerKwYr: revenueOf(revOld, base.revenue, offered),
-      cyclesPerYear: base.cycles,
-    } : undefined;
+  const resource: Resource | undefined = rev0 ? { durationH: scenario.durationH, revenuePerKwYr: rev0.pf, cyclesPerYear: rev0.cyclesPf } : undefined;
   const out = useMemo(() => resource && compute(assumptions, resource), [assumptions, resource?.durationH, resource?.revenuePerKwYr, resource?.cyclesPerYear]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => resource && tornado(assumptions, resource), [assumptions, resource?.durationH, resource?.revenuePerKwYr, resource?.cyclesPerYear]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rangeOuts = useMemo(() => (range ? rangeOutputs(range, assumptions, scenario.durationH) : null), [range, assumptions, scenario.durationH]);
 
   const scenarioText = `${locFull(scenario.location)} · ${resource?.durationH ?? scenario.durationH}h · ${periodLabel(scenario)}`;
   const yr1 = resource ? resource.revenuePerKwYr * (1 - form.haircutPct / 100) : undefined;
   const life = Math.max(1, Math.round(form.lifeYears));
-  const ann = !!rev0?.annualized && rev === 'energy';
-  const planName = use === 'da' ? TERMS.dayAheadPlan.label : TERMS.perfectForesight.label;
-  // The what-if changes the solved energy revenue only; the precomputed stack keeps its own figures.
-  const wiLine = wiNote && (rev === 'stack' ? `${wiNote} It applies to Best length and the energy revenue, not to ${REV_LABEL[rev]}.` : wiNote);
+  const ann = !!rev0?.annualized;
+  const planName = TERMS.perfectForesight.label;
   const setDuration = (d: number) => writeScenario({ ...scenario, durationH: d }, whatIf);
 
   return (
@@ -267,9 +191,7 @@ export default function Economics() {
       <ScenarioBar />
       <Alert color="yellow" variant="light" title="Illustrative screening model, not investment advice." styles={{ title: { fontSize: 15 } }}>
         Defaults are placeholders, not quotes or forecasts. The model has no debt, income tax, depreciation, inflation, salvage value or
-        merchant-risk premium, and {rev === 'stack'
-          ? 'the revenue is energy plus ancillary services from the backtest, with no allowance for prices falling as more batteries bid.'
-          : 'the revenue is energy arbitrage only.'} Change every input to your own view.
+        merchant-risk premium, and the revenue is energy arbitrage only. Change every input to your own view.
       </Alert>
       {main.status === 'error' && <Text c="var(--down)">Could not run this scenario: {main.error}</Text>}
 
@@ -281,55 +203,22 @@ export default function Economics() {
       />
 
       <Paper withBorder p={{ base: 'md', sm: 'lg' }} component="section" aria-label="Revenue source">
-        <Group justify="space-between" align="flex-end" gap="md">
-          <div>
-            <Group gap={4}>
-              <Text fw={620} c="bright">Revenue source</Text>
-              <Info terms={['perfect_foresight', 'capture_rate', 'revenue_haircut']} />
-            </Group>
-            <Text size="sm" c="dimmed" mt={2} maw={640} lh={1.45}>
-              {rev === 'range' && !range ? 'Solving each past year…' : resource ? (
-                <>
-                  {scenarioText}: <b className="tnum">{usd(resource.revenuePerKwYr, 1)}/kW-yr</b> before haircut
-                  {rev === 'range' && range ? ` (${RANGE_LABEL.toLowerCase()}: the middle case, ${range.mid.label})` : rev === 'energy' ? '' : ` (${detail.label})`}
-                  {ann && rev0 ? ` (annualized from ${fmtDate(rev0.first)} to ${fmtDate(rev0.last)})` : ''}
-                  {rev !== 'range' && detail.yearNote ? ` (${detail.yearNote})` : ''}.
-                  {rev === 'stack' && detail.split && <> Energy <b className="tnum">{usd(detail.split.energy, 1)}</b> plus ancillary services <b className="tnum">{usd(detail.split.ancillary, 1)}</b>.</>}
-                  {' '}After a {pct(form.haircutPct / 100, 0)} haircut, year 1 revenue is <b className="tnum">{usd(yr1, 1)}/kW-yr</b>.
-                  {rev !== 'range' && detail.upperBoundNote && <> {detail.upperBoundNote}</>}
-                  {rev !== 'range' && detail.extra && <> {detail.extra}</>}
-                </>
-              ) : 'Loading…'}
-            </Text>
-            {wiLine && <Text size="sm" mt={4} fw={560} data-testid="econ-whatif">{wiLine}</Text>}
-          </div>
-          <Group gap="sm" justify="flex-end">
-            {options.length > 1 && (
-              <SegmentedControl
-                value={rev} onChange={(v) => setParams({ rev: v as EconSource })}
-                aria-label="Revenue" data-testid="rev-pill"
-                data={options.map((o) => ({ value: o, label: o === 'range' ? RANGE_LABEL : REV_LABEL[o] }))}
-              />
-            )}
-            <SegmentedControl
-              value={use} onChange={(v) => setParams({ plan: v as PlanSource })} aria-label="Revenue source"
-              data={[{ value: 'pf', label: TERMS.perfectForesight.label }, { value: 'da', label: TERMS.dayAheadPlan.label, disabled: !hasDa }]}
-            />
-          </Group>
+        <Group gap={4}>
+          <Text fw={620} c="bright">Revenue source</Text>
+          <Info terms={['perfect_foresight', 'capture_rate', 'revenue_haircut']} />
         </Group>
+        <Text size="sm" c="dimmed" mt={2} maw={760} lh={1.45}>
+          {resource ? (
+            <>
+              {scenarioText}: <b className="tnum">{usd(resource.revenuePerKwYr, 1)}/kW-yr</b> before haircut, from the backtest on energy prices ({planName.toLowerCase()})
+              {ann && rev0 ? ` (annualized from ${fmtDate(rev0.first)} to ${fmtDate(rev0.last)})` : ''}.
+              {' '}After a {pct(form.haircutPct / 100, 0)} haircut, year 1 revenue is <b className="tnum">{usd(yr1, 1)}/kW-yr</b>.
+            </>
+          ) : 'Loading…'}
+        </Text>
+        {wiNote && <Text size="sm" mt={4} fw={560} data-testid="econ-whatif">{wiNote}</Text>}
         {main.stale && <Text size="xs" c="dimmed" mt={6} aria-live="polite">Updating for the new inputs…</Text>}
       </Paper>
-
-      {rev === 'range' && (
-        <Paper withBorder p={{ base: 'md', sm: 'lg' }} component="section" aria-labelledby="range-title">
-          <Title order={2} id="range-title" fz={17} fw={620} mb={4}>{RANGE_LABEL}</Title>
-          <Text size="sm" c="dimmed" mb="sm" maw={720} lh={1.45}>
-            Low, middle and high: the lowest, middle and highest past year of revenue at this place, each costed with your assumptions.
-            The tiles below use the middle case.
-          </Text>
-          <RangeCard range={range} outs={rangeOuts} batch={rangeBatch} durationH={scenario.durationH} revenueName={planName} />
-        </Paper>
-      )}
 
       <SimpleGrid cols={{ base: 1, md: 3 }} spacing="lg" style={{ alignItems: 'start' }}>
         <Inputs form={form} set={set} reset={reset} />
@@ -359,12 +248,8 @@ export default function Economics() {
               label="Net upfront cost" term="installed_cost" unit="$/kW" value={out && usd(out.netCapex, 0)}
               hint={resource && `${usd(form.costPerKwh, 0)}/kWh × ${resource.durationH} h${form.powerCostPerKw ? ` + ${usd(form.powerCostPerKw, 0)}/kW` : ''}${form.itcPct ? `, less ${num(form.itcPct, 1)}% tax credit` : ''}.`}
             />
-            <Kpi
-              label="Toll equivalent" unit="$/kW-month" value={yr1 != null && out ? usd(tollPerKwMonth(yr1), 2) : undefined}
-              hint={TOLL_NOTE}
-            />
           </SimpleGrid>
-          {out && <Text size="sm" c="dimmed" lh={1.45} data-testid="econ-verdict">{economicsVerdict(out, { source: revOld, stackOffered: !!offered.stack })}</Text>}
+          {out && <Text size="sm" c="dimmed" lh={1.45} data-testid="econ-verdict">{economicsVerdict(out)}</Text>}
           {rows && out && <TornadoCard rows={rows} base={out.npv} scenario={scenarioText} />}
         </Stack>
       </SimpleGrid>
@@ -380,8 +265,7 @@ export default function Economics() {
           <Text size="sm" lh={1.55}>
             <b>Revenue.</b> The backtest is one historical period, so it is treated as the first-year revenue. A past year is not a forecast:
             spreads moved a lot between years, and a partial year is scaled to 365 days. The haircut and decline are the levers for that
-            uncertainty, not measured values. <b>{RANGE_LABEL}</b> runs every past year with prices at this place and shows the lowest, middle
-            and highest; it is a range of past years, not a probability.
+            uncertainty, not measured values. The node report shows the range across resampled past years.
           </Text>
           <Text size="sm" lh={1.55}>
             <b>Capacity fade</b> is a simplification: revenue, and the energy discharged for levelized cost, fall in proportion to the capacity
@@ -391,7 +275,7 @@ export default function Economics() {
           <Text size="sm" lh={1.55}>
             <b>Levelized cost</b> divides discounted lifetime costs by discounted MWh discharged (cycles per year × duration).
             <b> Breakeven capex</b> is the energy cost at which NPV is zero, exact because NPV is linear in it. <b>Sensitivity</b> moves one input
-            at a time by the stated step; it does not show interactions. <b>Toll equivalent</b> is year-one revenue divided by 12.
+            at a time by the stated step; it does not show interactions.
           </Text>
         </Stack>
       </Paper>

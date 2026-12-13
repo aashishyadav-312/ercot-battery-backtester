@@ -20,7 +20,6 @@ const REBUILT = [
   'v4/method/V4Method.tsx',
   'v4/learn/Screening.tsx',
   'v6/sizing/BestLength.tsx',
-  'v6/sizing/RangeCard.tsx',
   'v7/home/TopNodes.tsx',
   'v7/nodes/SiteRedirect.tsx',
   'v7/nodes/NearestNote.tsx',
