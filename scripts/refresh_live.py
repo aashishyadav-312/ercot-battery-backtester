@@ -12,6 +12,8 @@ prices. Prints what changed. Needs the ERCOT_API_* secrets (see data/fetch_price
     python -m scripts.refresh_live --fleet               # prices, then the Fleet scorecard (for a laptop run; no time limit unless --max-minutes)
     python -m scripts.refresh_live --congestion-only     # only the congestion files (V12): constraints, TPIT projects, associations
     python -m scripts.refresh_live --congestion          # prices, then the congestion files
+    python -m scripts.refresh_live --track-only          # only the track record (V13): hub daily revenue, next month's range, scores
+    python -m scripts.refresh_live --track               # prices, then the track record
 
 A plain run is prices only (about 5 minutes), so it stays inside one foreground tool call. V8: the Fleet step takes every month whose 60-day disclosure is fully published and that fleet/index.json does not list yet is
 fetched (SCED, DAM, real-time ancillary prices) and built with `scripts.build_fleet --month`. The step stops between stages
@@ -313,6 +315,22 @@ def congestion_report(r: dict) -> str:
     return "\n".join(lines)
 
 
+def refresh_track(out: Path = DEFAULT_OUT, dry_run: bool = False, today_: str | None = None, workers: int = 4,
+                  run: Callable[..., dict] | None = None) -> dict:
+    """V13: after the price refresh, solve the hub days that are new, rebuild the backtest when a month completed, publish next
+    month's range (from the 22nd, once, before the month begins) and score every published month that is complete.
+    All of it is `scripts.build_track.run_auto`; a published file is never rewritten."""
+    from scripts import build_track
+
+    return (run or build_track.run_auto)(out, today_, workers, dry_run)
+
+
+def track_report(r: dict) -> str:
+    from scripts import build_track
+
+    return build_track.report(r)
+
+
 def fleet_report(r: dict) -> str:
     if not r["pending"]:
         return "Fleet scorecard: up to date (no newly complete month)."
@@ -336,10 +354,12 @@ def main() -> None:
     ap.add_argument("--fleet-only", action="store_true", help="only the Fleet scorecard step; skip the prices")
     ap.add_argument("--congestion", action="store_true", help="after the prices, also refresh the congestion files (V12)")
     ap.add_argument("--congestion-only", action="store_true", help="only the congestion files; skip the prices")
+    ap.add_argument("--track", action="store_true", help="after the prices, also run the track record step (V13)")
+    ap.add_argument("--track-only", action="store_true", help="only the track record step; skip the prices")
     ap.add_argument("--max-minutes", type=float, default=0, help="Fleet step: stop between stages after this long (0 = no limit)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    if not (args.fleet_only or args.congestion_only):
+    if not (args.fleet_only or args.congestion_only or args.track_only):
         year = args.year or pd.Timestamp.now(tz=TZ).year
         r = refresh(year, args.out, args.dry_run, v6_out=None if args.no_v6 else V6_OUT)
         print(report(year, r))
@@ -347,6 +367,8 @@ def main() -> None:
         print(fleet_report(refresh_fleet(args.out, args.max_minutes, args.dry_run)))
     if args.congestion or args.congestion_only:
         print(congestion_report(refresh_congestion(args.out, args.dry_run)))
+    if args.track or args.track_only:
+        print(track_report(refresh_track(args.out, args.dry_run)))
 
 
 if __name__ == "__main__":

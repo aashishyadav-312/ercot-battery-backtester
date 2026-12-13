@@ -233,3 +233,25 @@ def test_congestion_flags_select_the_steps(monkeypatch, tmp_path):
         monkeypatch.setattr(rl.sys, "argv", argv)
         rl.main()
         assert seen == want
+
+
+def test_track_step_hands_the_work_to_build_track_and_dry_run_writes_nothing(tmp_path):
+    seen = []
+    fake = {"today": "2026-12-22", "daily": [2026], "published": {"month": "2027-01", "status": "published"}, "scored": 0,
+            "backtest": None, "dry_run": False, "through": "2026-12-21"}
+    r = rl.refresh_track(tmp_path, today_="2026-12-22", workers=2, run=lambda out, today, w, dry: seen.append((out, today, w, dry)) or fake)
+    assert seen == [(tmp_path, "2026-12-22", 2, False)] and r is fake
+    assert "published: 2027-01 (published)" in rl.track_report(r)
+    dry = rl.refresh_track(tmp_path, dry_run=True, today_="2026-12-22")
+    assert dry["dry_run"] and dry["due"] == "2027-01" and not list(tmp_path.iterdir()) and "DRY RUN" in rl.track_report(dry)
+
+
+def test_track_flags_select_the_steps(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(rl, "refresh", lambda *a, **k: seen.append("prices") or {"before": None, "after": {"count": 1, "bytes": 1, "through": "x"}, "files_changed": 0, "left_out": {}, "dry_run": False})
+    monkeypatch.setattr(rl, "refresh_track", lambda *a, **k: seen.append("track") or {"today": "x", "dry_run": True, "due": None})
+    for argv, want in ((["x", "--track"], ["prices", "track"]), (["x", "--track-only"], ["track"])):
+        seen.clear()
+        monkeypatch.setattr(rl.sys, "argv", argv)
+        rl.main()
+        assert seen == want
