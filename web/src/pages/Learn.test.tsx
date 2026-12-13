@@ -50,7 +50,7 @@ describe('Site guide', () => {
     view(<SiteGuide />);
     expect(SUB_TABS.map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([
       ['Nodes', ['Map', 'Report']],
-      ['Battery', ['Run', 'Day', 'Economics']],
+      ['Battery', ['Run', 'Day', 'Deal', 'Large load']],
       ['Market', ['Prices', 'Trends']],
       ['Help', ['Method', 'Glossary']],
     ]);

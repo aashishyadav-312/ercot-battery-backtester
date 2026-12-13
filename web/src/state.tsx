@@ -92,7 +92,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const cur = parseHash();
     const next = buildHash(cur.page, { ...cur.sel, ...patch });
     // Project economics keeps its revenue-source choice (rev, src, dc) when the scenario changes.
-    window.location.hash = cur.page === 'economics' ? carryRevParams(window.location.hash, next) : next;
+    window.location.hash = cur.page === 'deal' ? carryRevParams(window.location.hash, next) : next;
   }, []);
 
   const value = useMemo(

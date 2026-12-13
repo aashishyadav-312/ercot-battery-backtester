@@ -258,7 +258,7 @@ export default function Economics() {
 
   return (
     <Stack gap="lg">
-      <PageHeader title="Economics">
+      <PageHeader title="Deal">
         <Text size="lg" c="dimmed" maw={760} lh={1.5}>
           Turn the backtested revenue for your battery and place into project metrics: the best length, net present value, IRR, payback,
           levelized cost and the energy cost at which the project breaks even. Everything is per kW of power capacity.

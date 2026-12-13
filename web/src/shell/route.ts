@@ -11,7 +11,7 @@ export type RoutedPage =
   | 'site' | 'watch' | 'home'
   | 'atlas' | 'report'
   | 'fleet' | 'fleetAsset'
-  | 'studio' | 'day' | 'economics' | 'largeLoad'
+  | 'studio' | 'day' | 'deal' | 'largeLoad'
   | 'prices' | 'trends'
   | 'learn' | 'method' | 'glossary';
 /**
@@ -38,23 +38,24 @@ interface Dest { page: RoutedPage; s?: string }
 const REPLACED: Record<OldRoute, Dest> = {
   start: { page: 'learn' }, guide: { page: 'learn' }, map: { page: 'atlas' }, live: { page: 'prices' }, overview: { page: 'studio' },
   revenue: { page: 'studio' }, dispatch: { page: 'studio' }, realism: { page: 'studio' }, compare: { page: 'studio' }, custom: { page: 'studio' },
-  economics: { page: 'economics' }, method: { page: 'method' }, about: { page: 'learn', s: 'about' },
+  economics: { page: 'deal' }, method: { page: 'method' }, about: { page: 'learn', s: 'about' },
 };
 
 /**
  * The Research tab is gone. `#/research` was Learn > Findings and is now Market > Trends, where its charts live;
- * `#/research/method` is Learn > Method. The three run pages became sections of Battery. (`economics` was the very first Economics address.)
+ * `#/research/method` is Learn > Method. The three run pages became sections of Battery. (`economics` was the very first Economics address; v11 renamed that page Deal.)
  */
 const RESEARCH_VIEWS: Record<string, Dest> = {
   '': { page: 'trends' }, method: { page: 'method' }, revenue: { page: 'studio' }, charging: { page: 'studio' }, dispatch: { page: 'studio' },
-  reality: { page: 'studio' }, realism: { page: 'studio' }, overview: { page: 'studio' }, economics: { page: 'economics' },
+  reality: { page: 'studio' }, realism: { page: 'studio' }, overview: { page: 'studio' }, economics: { page: 'deal' },
 };
 
 /** Views that were removed or merged (keyed by the new tab id): the old address lands on the page that took over. */
 const RETIRED_VIEWS: Partial<Record<Tab, Record<string, Dest>>> = {
   home: { live: { page: 'prices' } },
   nodes: { sites: { page: 'atlas' }, detailed: { page: 'atlas' } },
-  battery: { custom: { page: 'studio' }, compare: { page: 'studio' } },
+  // v11: Economics became Battery > Deal (`#/battery/economics?loc=...` keeps its query).
+  battery: { custom: { page: 'studio' }, compare: { page: 'studio' }, economics: { page: 'deal' } },
   market: { today: { page: 'prices' }, live: { page: 'prices' } },
   learn: {
     start: { page: 'learn' }, 'site-guide': { page: 'learn', s: 'site-guide' }, about: { page: 'learn', s: 'about' },
@@ -100,7 +101,7 @@ export const TABS: TabDef[] = [
     views: [
       { page: 'studio', slug: '', label: 'Run' },
       { page: 'day', slug: 'day', label: 'Day' },
-      { page: 'economics', slug: 'economics', label: 'Economics' },
+      { page: 'deal', slug: 'deal', label: 'Deal' },
       { page: 'largeLoad', slug: 'large-load', label: 'Large load' },
     ],
   },

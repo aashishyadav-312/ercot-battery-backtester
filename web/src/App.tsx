@@ -20,7 +20,8 @@ import Home from './pages/Home';
 import HomeV5 from './pages/HomeV5';
 import { V5 } from './config/features';
 const Atlas = lazy(() => import('./pages/Atlas'));
-const Economics = lazy(() => import('./pages/Economics')); // v6 Step 9: it runs the solver pool, so it loads only when opened
+// v11 Step 3: Battery > Deal. Until Step 2 builds the Deal view it opens the old Economics page, which runs the solver pool, so it loads only when opened.
+const Deal = lazy(() => import('./pages/Economics'));
 const Studio = lazy(() => import('./pages/Studio')); // the solver and worker load only when someone opens this page
 import Method from './pages/Method';
 const SiteRedirect = lazy(() => import('./v7/nodes/SiteRedirect')); // `#/site?lat=&lon=` opens the report of the nearest node
@@ -34,17 +35,17 @@ const LargeLoadPage = lazy(() => import('./v10/largeload/LargeLoadPage')); // v1
 const WatchPage = lazy(() => import('./v9/watch/WatchPage')); // v9 Step 2: the watchlist, opened from the header star
 import classes from './App.module.css';
 
-/** Pages that still show the top-bar scenario selectors. Economics keeps them until Step 9 gives it its own inputs. */
+/** Pages that still show the top-bar scenario selectors.  */
 const SELECTOR_PAGES: RoutedPage[] = []; // v6 Step 9: Economics reads the shared scenario (ScenarioBar) instead
 
 /** Run pages whose cards sit directly under the h1. */
 const FLAT_HEADINGS: RoutedPage[] = [];
 
 /** Pages that show market data and so say how far it reaches (Learn is reference text). */
-const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'economics', 'largeLoad', 'prices', 'trends'];
+const SHOWS_DATA: RoutedPage[] = ['home', 'site', 'atlas', 'report', 'studio', 'day', 'deal', 'largeLoad', 'prices', 'trends'];
 
 const VIEWS: Record<RoutedPage, React.ComponentType> = {
-  site: SiteRedirect, watch: WatchPage, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, economics: Economics, largeLoad: LargeLoadPage,
+  site: SiteRedirect, watch: WatchPage, home: V5 ? HomeV5 : Home, atlas: Atlas, report: ReportPage, fleet: FleetPage, fleetAsset: AssetPage, studio: Studio, day: DayPage, deal: Deal, largeLoad: LargeLoadPage,
   prices: PricesPage, trends: TrendsPage,
   learn: Guide, method: Method, glossary: Glossary,
 };

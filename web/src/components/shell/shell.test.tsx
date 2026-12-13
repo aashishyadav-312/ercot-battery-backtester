@@ -166,10 +166,10 @@ describe('ViewBar', () => {
     expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('href')).toMatch(/^#\/market\/trends\?loc=HB_WEST&mw=100&dur=4&/);
   });
 
-  it('lists Battery as Run, Day, Economics and Large load, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {
+  it('lists Battery as Run, Day, Deal and Large load, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {
     const { unmount } = render(<ViewBar tab="battery" page="studio" />);
     const nav = screen.getByRole('navigation', { name: 'Battery pages' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Economics', 'Large load']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Deal', 'Large load']);
     expect(within(nav).getByRole('link', { name: 'Day' }).getAttribute('href')).toMatch(/^#\/battery\/day\?/);
     unmount();
     const nodes = render(<ViewBar tab="nodes" page="atlas" />);
