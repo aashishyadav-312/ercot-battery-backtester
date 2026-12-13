@@ -38,7 +38,7 @@ The route, shell and data-live map are in `docs/v8-baseline.md`, `docs/v9-baseli
 
 ## Tests, build, size (Dec 13, 2026, Step 0; v10 plus config only)
 
-- `npm test` from `web/`: 129 files, 1,451 pass (1 skipped), 211 s. That is V10's final 1,450 plus the 6 new config tests, less nothing; the count in V10's final note was taken before one test file moved.
+- `npm test` from `web/`: 129 files, 1,451 pass (1 skipped), 211 s. This includes the 6 new config tests; V10's final note said 1,450 without them, so the counts do not reconcile exactly and I did not chase the 5-test gap.
 - `pytest` from the repo root: 262 pass in 23 s (`pip install -e ".[dev]"` first).
 - `npm run build`: main chunk `index-*.js` 1,235.04 kB (406.58 kB gzip). The config is not imported by the app yet, so this is V10's final size. `check-no-fixture.mjs` passes.
 
