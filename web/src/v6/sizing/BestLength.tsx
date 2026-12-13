@@ -24,6 +24,8 @@ interface Props {
   scenario: string;
   /** Shown when a what-if is set. */
   whatIfNote?: string;
+  /** v11: false for a length the caller cannot switch to; the button then stays off. Default: every length can be used. */
+  canUse?: (durationH: number) => boolean;
 }
 
 const numberOr = (v: string | number, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
@@ -64,7 +66,7 @@ export function BestLength(p: Props) {
               Highest NPV: <b className="tnum">{hoursLabel(best.durationH)}</b>, <b className="tnum">{usd(best.npv, 0)}/kW</b>{done ? '' : ' so far'}.
               {done && best.npv < 0 && ' Every length loses money at these inputs; this one loses least.'}
             </Text>
-            <Button size="sm" variant="light" onClick={() => p.onUse(best.durationH)} disabled={best.durationH === p.currentDurationH}>
+            <Button size="sm" variant="light" onClick={() => p.onUse(best.durationH)} disabled={best.durationH === p.currentDurationH || (p.canUse ? !p.canUse(best.durationH) : false)}>
               {best.durationH === p.currentDurationH ? 'In use' : 'Use this length'}
             </Button>
           </Group>

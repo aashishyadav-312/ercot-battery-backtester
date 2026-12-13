@@ -82,6 +82,12 @@ describe('ReportPage', () => {
     expect(screen.getByTestId('report-call').getAttribute('href')).toContain('calendar');
   });
 
+  it('V11: "Check a deal" opens the Deal page with the node and the length', async () => {
+    open('#/nodes/report?loc=COYOTE_ESS1&rd=4');
+    await screen.findByTestId('report-title');
+    expect(screen.getByTestId('report-deal').getAttribute('href')).toBe('#/battery/deal?loc=COYOTE_ESS1&rd=4');
+  });
+
   it('shows the premium count, the batteries table and the sources', async () => {
     open('#/nodes/report?loc=COYOTE_ESS1');
     expect((await screen.findByTestId('premium-count')).textContent).toMatch(/Above the hub in \d+ of 35 months/);

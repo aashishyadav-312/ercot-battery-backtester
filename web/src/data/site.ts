@@ -8,6 +8,7 @@ import v5Config from '../v5/config.json';
 import { v5Terms } from '../v5/glossary';
 import { V5 } from '../config/features';
 import { V7_TERMS } from '../v7/glossary';
+import { V11_TERMS } from '../v11/glossary';
 
 // ------------------------------------------------------------ site facts (About + footer)
 export const SITE = {
@@ -41,6 +42,8 @@ export interface GlossaryTerm { term: string; definition: string; citation?: str
 export const GLOSSARY = glossary.terms as Record<string, GlossaryTerm>;
 // 4CP and SB 6 come from the rules config, with the config's citation, source link and as-of date.
 Object.assign(GLOSSARY, v4ConfigTerms(dcRules));
+// V11: the words a deal is argued in (the Deal page). They get tooltips (Info) and a Glossary row like every other term.
+Object.assign(GLOSSARY, V11_TERMS);
 // The labels of the shared terms come from copy/terms.ts; the longer definitions stay in glossary.json for the info icons.
 const SHARED = [
   ['perfect_foresight', 'perfectForesight'], ['capture_rate', 'captureRate'], ['top10_day_share', 'top10DayShare'], ['usd_per_kw_yr', 'revenueUnit'],

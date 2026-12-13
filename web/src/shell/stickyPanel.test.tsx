@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// v4 Step 9: the sticky inputs panels (Studio, Economics assumptions) are capped to the viewport and scroll inside
+// v4 Step 9: the sticky inputs panels (Studio; Economics became Deal in v11 and has no sticky panel) are capped to the viewport and scroll inside
 // themselves; a field that gets focus in the hidden part is scrolled into view; below 1000px nothing is sticky.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -26,7 +26,6 @@ function block(source: string, media: string | null, selector: string): string {
 
 describe.each([
   ['Studio inputs', 'pages/Studio.module.css', '.inputs'],
-  ['Economics assumptions', 'pages/Economics.module.css', '.assumptions'],
 ])('%s panel styles', (_name, file, sel) => {
   const source = css(file);
   const wide = block(source, 'min-width: 1000px', sel);
