@@ -192,3 +192,44 @@ def test_a_plain_run_stays_prices_only(monkeypatch, tmp_path):
         monkeypatch.setattr(rl.sys, "argv", argv)
         rl.main()
         assert seen == want
+
+
+def test_congestion_step_fetches_refreshes_tpit_builds_and_stamps_meta(tmp_path):
+    (tmp_path / "meta.json").write_text(json.dumps({"generated": "2026-12-01", "through": {"prices": "2026-12-10"}}))
+    seen = []
+    built = {"through": "2026-12-12", "built": {2026: {"nodes": 5, "nodesTotal": 6, "through": "2026-12-12"}},
+             "projects": {"projects": 3, "element": 1, "constraintsMatched": 2, "constraints": 9}}
+    r = rl.refresh_congestion(
+        tmp_path, year=2026, generated="2026-12-13",
+        fetch=lambda y: seen.append(("fetch", y)), tpit=lambda: seen.append("tpit") or True,
+        build=lambda out: seen.append(("build", out)) or built,
+    )
+    assert seen == [("fetch", 2026), "tpit", ("build", tmp_path)]
+    assert r["built"] is built and r["tpit_ok"] is True
+    assert json.loads((tmp_path / "meta.json").read_text())["generated"] == "2026-12-13"
+    assert "5 of 6 nodes" in rl.congestion_report(r) and "NOT refreshed" not in rl.congestion_report(r)
+
+
+def test_congestion_step_keeps_going_when_tpit_fails_and_says_so(tmp_path):
+    r = rl.refresh_congestion(tmp_path, year=2026, fetch=lambda y: None, tpit=lambda: False,
+                              build=lambda out: {"through": "x", "built": {}, "projects": {}})
+    assert r["tpit_ok"] is False and "NOT refreshed" in rl.congestion_report(r)
+
+
+def test_congestion_dry_run_writes_and_fetches_nothing(tmp_path):
+    def boom(*a):
+        raise AssertionError("must not run")
+
+    r = rl.refresh_congestion(tmp_path, dry_run=True, year=2026, fetch=boom, tpit=boom, build=boom)
+    assert r["built"] is None and not list(tmp_path.iterdir()) and "DRY RUN" in rl.congestion_report(r)
+
+
+def test_congestion_flags_select_the_steps(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(rl, "refresh", lambda *a, **k: seen.append("prices") or {"before": None, "after": {"count": 1, "bytes": 1, "through": "x"}, "files_changed": 0, "left_out": {}, "dry_run": False})
+    monkeypatch.setattr(rl, "refresh_congestion", lambda *a, **k: seen.append("congestion") or {"year": 2026, "dry_run": True, "tpit_ok": None, "built": None})
+    for argv, want in ((["x", "--congestion"], ["prices", "congestion"]), (["x", "--congestion-only"], ["congestion"])):
+        seen.clear()
+        monkeypatch.setattr(rl.sys, "argv", argv)
+        rl.main()
+        assert seen == want

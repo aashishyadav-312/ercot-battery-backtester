@@ -10,6 +10,8 @@ prices. Prints what changed. Needs the ERCOT_API_* secrets (see data/fetch_price
     python -m scripts.refresh_live --dry-run             # compute and print, write nothing
     python -m scripts.refresh_live --fleet-only --max-minutes 9   # only the Fleet scorecard (V8); re-run until it says "up to date"
     python -m scripts.refresh_live --fleet               # prices, then the Fleet scorecard (for a laptop run; no time limit unless --max-minutes)
+    python -m scripts.refresh_live --congestion-only     # only the congestion files (V12): constraints, TPIT projects, associations
+    python -m scripts.refresh_live --congestion          # prices, then the congestion files
 
 A plain run is prices only (about 5 minutes), so it stays inside one foreground tool call. V8: the Fleet step takes every month whose 60-day disclosure is fully published and that fleet/index.json does not list yet is
 fetched (SCED, DAM, real-time ancillary prices) and built with `scripts.build_fleet --month`. The step stops between stages
@@ -247,6 +249,70 @@ def refresh_fleet(
     return result
 
 
+def _fetch_constraints(year: int) -> None:
+    from data import fetch_constraints as fc
+
+    fc.fan.quiet_gridstatus()
+    for market in ("RT", "DA"):
+        fc.load_range((year, 1), market)
+
+
+def _fetch_tpit() -> bool:
+    from data import fetch_tpit
+
+    return fetch_tpit.main([]) is not None
+
+
+def _build_congestion(out: Path) -> dict:
+    from scripts import build_congestion
+
+    return build_congestion.build(out, current_year_only=True)
+
+
+def refresh_congestion(
+    out: Path = DEFAULT_OUT,
+    dry_run: bool = False,
+    year: int | None = None,
+    generated: str | None = None,
+    fetch: Callable[[int], None] | None = None,
+    tpit: Callable[[], bool] | None = None,
+    build: Callable[[Path], dict] | None = None,
+) -> dict:
+    """V12: fetch the current year's binding constraints (cached months are kept, the current month is re-fetched), refresh the
+    TPIT project list (monthly report; a failure keeps the old list and is reported, the rest still runs), then rebuild the
+    congestion files of the newest price year (`congestion/` on data-live) and move meta.json `through.congestion`.
+
+    Run it after the price refresh: the build reads the price index for the year. Past years are not touched.
+    """
+    year = year or pd.Timestamp.now(tz=TZ).year
+    result: dict = {"year": year, "dry_run": dry_run, "tpit_ok": None, "built": None}
+    if dry_run:
+        return result
+    (fetch or _fetch_constraints)(year)
+    result["tpit_ok"] = (tpit or _fetch_tpit)()
+    result["built"] = (build or _build_congestion)(out)
+    path = out / "meta.json"
+    meta = json.loads(path.read_text()) if path.exists() else {}
+    meta["generated"] = generated or today()
+    path.write_text(json.dumps(meta, indent=2) + "\n")
+    return result
+
+
+def congestion_report(r: dict) -> str:
+    if r["dry_run"]:
+        return f"Congestion: DRY RUN, would fetch constraints for {r['year']}, refresh TPIT projects and rebuild congestion/ (nothing written)."
+    b = r["built"] or {}
+    lines = [f"Congestion {r['year']}: through {b.get('through')}"]
+    for y, v in (b.get("built") or {}).items():
+        lines.append(f"  {y}: {v['nodes']} of {v['nodesTotal']} nodes with an association")
+    pr = b.get("projects") or {}
+    if pr:
+        lines.append(f"  projects: {pr['projects']} with a match ({pr['element']} by element), {pr['constraintsMatched']} of {pr['constraints']} constraints")
+    if r["tpit_ok"] is False:
+        lines.append("  TPIT projects were NOT refreshed (see results/v12/congestion/tpit_projects.error.json); the old list was used")
+    return "\n".join(lines)
+
+
 def fleet_report(r: dict) -> str:
     if not r["pending"]:
         return "Fleet scorecard: up to date (no newly complete month)."
@@ -268,15 +334,19 @@ def main() -> None:
     ap.add_argument("--no-v6", action="store_true", help="do not also refresh a .data-prices worktree")
     ap.add_argument("--fleet", action="store_true", help="after the prices, also run the Fleet scorecard step (V8)")
     ap.add_argument("--fleet-only", action="store_true", help="only the Fleet scorecard step; skip the prices")
+    ap.add_argument("--congestion", action="store_true", help="after the prices, also refresh the congestion files (V12)")
+    ap.add_argument("--congestion-only", action="store_true", help="only the congestion files; skip the prices")
     ap.add_argument("--max-minutes", type=float, default=0, help="Fleet step: stop between stages after this long (0 = no limit)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    if not args.fleet_only:
+    if not (args.fleet_only or args.congestion_only):
         year = args.year or pd.Timestamp.now(tz=TZ).year
         r = refresh(year, args.out, args.dry_run, v6_out=None if args.no_v6 else V6_OUT)
         print(report(year, r))
     if args.fleet or args.fleet_only:
         print(fleet_report(refresh_fleet(args.out, args.max_minutes, args.dry_run)))
+    if args.congestion or args.congestion_only:
+        print(congestion_report(refresh_congestion(args.out, args.dry_run)))
 
 
 if __name__ == "__main__":

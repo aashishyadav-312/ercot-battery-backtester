@@ -192,3 +192,23 @@ The weekly prompt (replaces the monthly one; the V8 monthly steps are kept as st
 
 Later versions append their own commands to this file (V9 Step 3 email, V12 congestion, V13 scoring) and the task prompt is
 updated to match.
+
+## The congestion files (V12)
+
+`congestion/` on `data-live` explains a node's premium: which binding transmission constraints go with it, how often they bind
+each month, and which planned projects may relieve them. Built from the price files already on `data-live`, the ERCOT constraint
+caches (`data/fetch_constraints.py`) and the monthly TPIT workbook (`data/fetch_tpit.py`). Run after the price refresh:
+
+```bash
+python -m scripts.refresh_live --congestion-only          # fetch constraints for the year, refresh TPIT, rebuild the newest year (about 5 min cold, 1 min warm)
+python -m scripts.refresh_live --congestion --dry-run     # prints what it would do
+```
+
+Or the pieces: `python -m data.fetch_constraints --from 2026-01`, `python -m data.fetch_tpit`,
+`python -m scripts.build_congestion --data .data-live --current-year` (all years: leave out `--current-year`; about 20 s with the
+caches). Cold start in a fresh container: copy `/mnt/project-files/v12/constraints/*.parquet` into `data/raw/` first.
+
+The TPIT step rewrites `results/v12/congestion/tpit_projects.json` in the checkout. The build reads that file, so
+`congestion/projects.json` is fresh even if nobody commits the results file. If TPIT cannot be fetched the old list is used and the
+printout says "TPIT projects were NOT refreshed". Check the printout: `through` equals the last full day, most nodes have an
+association (2026: all 775), and `projects` is about a thousand with a few hundred matched by element.
