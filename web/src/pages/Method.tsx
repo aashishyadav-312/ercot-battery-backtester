@@ -143,7 +143,7 @@ export default function Method() {
       <Section title="What it leaves out">
         <List size="sm" spacing={4}>
           <List.Item>Forecast error beyond the day-ahead plan.</List.Item>
-          <List.Item>Ancillary services in the base results. The revenue stack on {link('Market, Trends', 'trends')} adds them.</List.Item>
+          <List.Item>Ancillary services in the base results. The revenue stack on {link('Battery, Run', 'studio')} adds them.</List.Item>
           <List.Item>Transmission and interconnection costs.</List.Item>
           <List.Item>Capacity fade in the backtest. Degradation is a flat cost per MWh discharged.</List.Item>
           <List.Item>Market impact. The battery is a price taker.</List.Item>
@@ -231,8 +231,8 @@ export default function Method() {
           </Sub>
 
           <Sub title="Energy plus ancillary services">
-            <Text size="sm">The energy plus ancillary screen in Market, Trends co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in that screen use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
-            <Text size="sm">The new screen uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>
+            <Text size="sm">The energy plus ancillary revenue stack (Battery, Run, and Fleet asset pages) co-optimizes energy with Regulation Up, Regulation Down, Responsive Reserve (RRS), ECRS and Non-Spin. The existing KPI tiles and other charts remain energy-only. Both strategies in the stack use exactly the same covered days and energy price series; missing ancillary prices exclude a day rather than becoming zero revenue.</Text>
+            <Text size="sm">The stack uses as-posted real-time energy prices from ERCOT public API NP6-905-CD for hubs and nodes. Its baseline is re-solved on those prices; the original hub charts use corrected annual archives and may differ. {anc ? `Before ${rtcLabel(anc)}` : 'Before RTC+B'}, the model uses hourly day-ahead capacity clearing prices from ERCOT NP4-188-CD. Awards are fixed within each physical UTC hour, including repeated DST hours. {anc ? `From ${rtcLabel(anc)}` : 'After RTC+B'} it uses the settled 15-minute real-time capacity prices in NP6-796-ER. Post-RTC+B results represent an all-real-time capacity position, with no day-ahead AS award or imbalance settlement added. The pre-RTC combination of real-time energy foresight and day-ahead capacity foresight is a screening scenario, not an executable bidding strategy.</Text>
             {anc && (
               <Table.ScrollContainer {...scroller('Reserve backing table, scrolls sideways when it does not fit', 480)}>
                 <Table withTableBorder>

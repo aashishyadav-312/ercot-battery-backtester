@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { RTCB_GO_LIVE } from './config';
 import { FIXTURE_DIR, fixtureFile } from './fixture';
 import {
-  PRODUCTS, eraLabel, eraOfYear, isFixture, stackAdds, stackCsv, stackPath, sumProducts, totalRange, withStackRevenue, yearStacks, yearTag,
+  PRODUCTS, eraLabel, eraOfYear, isFixture, stackAdds, stackPath, sumProducts, withStackRevenue, yearTag,
 } from './stack';
 import type { NodeRec } from '../data/types';
 
@@ -71,30 +71,10 @@ describe('pre/post RTC+B marker', () => {
   });
 });
 
-describe('years and ranges', () => {
-  const set = {
-    realistic: new Map([[2025, fixtureFile(2025, 2, 'realistic')], [2026, fixtureFile(2026, 2, 'realistic')]]),
-    foresight: new Map([[2025, fixtureFile(2025, 2, 'foresight')]]),
-  };
-  it('one entry per year with a row, oldest first; the upper bound can be missing', () => {
-    const ys = yearStacks('HB_HOUSTON', set);
-    expect(ys.map((y) => y.year)).toEqual([2025, 2026]);
-    expect(ys[1].foresight).toBeNull();
-    expect(totalRange(ys[0].realistic, ys[0].foresight)).toEqual({ low: ys[0].realistic!.total, high: ys[0].foresight!.total });
-    expect(totalRange(ys[1].realistic, ys[1].foresight).high).toBeNull();
-  });
-  it('a location with no row gives nothing', () => {
-    expect(yearStacks('NO_SUCH_NODE', set)).toEqual([]);
-  });
+describe('years', () => {
   it('partial years say so', () => {
     expect(yearTag(fixtureFile(2026, 2, 'realistic').meta)).toBe('2026 YTD (10 months)');
     expect(yearTag(fixtureFile(2025, 2, 'realistic').meta)).toBe('2025');
-  });
-  it('csv has one row per year and mode', () => {
-    const { headers, rows } = stackCsv(yearStacks('HB_HOUSTON', set));
-    expect(rows).toHaveLength(3);
-    expect(headers).toHaveLength(rows[0].length);
-    expect(rows[0].slice(3, 9)).toEqual(PRODUCTS.map((p) => fixtureFile(2025, 2, 'realistic').nodes.HB_HOUSTON[p]));
   });
 });
 
