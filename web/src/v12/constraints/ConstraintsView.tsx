@@ -6,15 +6,15 @@ import { Alert, Button, SimpleGrid, Skeleton, Slider } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
 import { Card } from '../../components/Card';
 import { Kpi } from '../../components/Kpi';
-import { MONTHS, fmtDate, num, usd } from '../../data/format';
-import { DataThrough } from '../../v7/ui/DataThrough';
+import { MONTHS, fmtDate, num, pct, usd } from '../../data/format';
+import chip from '../../v7/ui/DataThrough.module.css';
 import { useGeo } from '../../v7/report/hooks';
 import { reportHash } from '../../v7/report/params';
 import { ChartCard } from '../../v6/ui/ChartCard';
 import { useMonth, usePlayer } from '../../v8/fleet/hooks';
 import { constraintCsv, constraintOption } from './charts';
 import { CongestionMap } from './CongestionMap';
-import { MAP_LIST_ROWS, MIN_BINDING_HOURS, PLAY_MS_PER_MONTH, SOURCES, WORDS } from './config';
+import { FEW_HOURS, FEW_HOURS_CUT, MAP_LIST_ROWS, MIN_BINDING_HOURS, PLAY_MS_PER_MONTH, SOURCES, WORDS } from './config';
 import { ConstraintsTable } from './ConstraintsTable';
 import { useConstraints, useCongestionIndex, useNodes, useProjects, useQueryParam } from './hooks';
 import { isPartialMonth, lineOrInterface, lineText, monthIndex, monthName, monthsOf, nodesFor, peakMonth, rankByMonth, signedMwh, strength, yearStats, type Constraint, type ConstraintsFile } from './model';
@@ -89,15 +89,21 @@ function Body({ file, year, asked, through, projectsAsOf }: { file: ConstraintsF
   return (
     <div className={classes.stack} data-testid="constraints-view">
       <div className={classes.through}>
-        <DataThrough through={through} />
+        {through && (
+          // The page header's chip is the price date (the basis charts below); this one is the constraint files' own date.
+          <span className={chip.chip} data-testid="constraints-through">
+            <span className={chip.dot} aria-hidden="true" />
+            Constraints through {fmtDate(through)}
+          </span>
+        )}
         {asked !== year && <span className={classes.fine} role="note" data-testid="year-note">No constraint data for {asked}; showing {year}.</span>}
       </div>
 
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
         <Kpi label="Most binding" value={stats.top?.name} hint={stats.top ? `${num(stats.top.hoursYear)} hours in ${year}. ${lineOrInterface(stats.top)}` : ''} />
         <Kpi
-          label="Highest monthly shadow price" value={stats.highestMean ? usd(stats.highestMean.value, stats.highestMean.value >= 100 ? 0 : 2) : '–'} unit="$/MWh"
-          hint={stats.highestMean ? `${stats.highestMean.c.name}, ${MONTHS[stats.highestMean.month]} ${year}, mean of the hours it bound` : 'No shadow price on file'}
+          label="Worth most to relieve" value={stats.mostValue ? usd(stats.mostValue.value, 0) : '–'} unit="per MW"
+          hint={stats.mostValue ? `${stats.mostValue.c.name}: what one more megawatt of room was worth over the hours it bound in ${year} (shadow price x hours).` : 'No shadow price on file'}
         />
         <Kpi label="Constraints in play" value={num(stats.count)} hint={`Each bound at least ${MIN_BINDING_HOURS} hours in ${year}.`} />
       </SimpleGrid>
@@ -162,7 +168,7 @@ function Body({ file, year, asked, through, projectsAsOf }: { file: ConstraintsF
             <div data-testid="relief">
               {projects.status === 'loading' && waiting(80)}
               {projects.status === 'missing' && <p className={classes.none} data-testid="projects-missing">The planned projects file is not published yet.</p>}
-              {projects.status === 'ready' && <ProjectList projects={projects.data} constraint={selected.id} asOf={projectsAsOf} />}
+              {projects.status === 'ready' && <ProjectList projects={projects.data} constraint={selected.id} isInterface={selected.interface} asOf={projectsAsOf} />}
               {projectsAsOf && <p className={classes.fine}>ERCOT tracking report as of {projectsAsOf}.</p>}
             </div>
           )}
@@ -181,8 +187,11 @@ export function MethodNote() {
       <ul>
         <li><b>Binding.</b> A constraint binds when ERCOT&apos;s real-time dispatch gives it a shadow price above zero. Hours are counted from 5-minute dispatch runs.</li>
         <li><b>Associated with.</b> For a node, the lift is its average basis (node price minus hub price) while the constraint binds, minus its average basis otherwise. Multiplied by the share of intervals the constraint binds, that is its contribution in $/MWh of average basis. Constraints under {MIN_BINDING_HOURS} binding hours in a year are left out.</li>
+        <li><b>Few hours.</b> Each association is worked out again without {FEW_HOURS_CUT} (about {FEW_HOURS.hoursAYear} hours a year). When that keeps less than {pct(FEW_HOURS.keep)} of it, the report says most of it comes from a few extreme hours: a premium that may not repeat.</li>
+        <li><b>Worth most to relieve.</b> The shadow price added up over every hour the constraint bound: what one more megawatt of room on it was worth that year, in dollars per MW. A constraint that hits the price cap for a few minutes does not top it.</li>
+        <li><b>Gaps.</b> ERCOT&apos;s archive lacks some hourly files (most in 2022 and 2023). Hours with no file count as not binding, so binding hours there can run low.</li>
         <li><b>Not proof.</b> {WORDS.caveat}</li>
-        <li><b>Projects.</b> A project is matched by a substation or line it names, or failing that by county. In-service dates are the owner&apos;s, as ERCOT reports them, and they move.</li>
+        <li><b>Projects.</b> A project is matched by a substation or line it names. Only for a line that no project names, projects in the same county at the same or higher voltage are listed as leads. In-service dates are the owner&apos;s, as ERCOT reports them, and they move.</li>
       </ul>
       <ul className={classes.sources}>
         {SOURCES.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer">{s.name}</a></li>)}

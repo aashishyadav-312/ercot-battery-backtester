@@ -92,6 +92,7 @@
 .driveLine { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .driveAssoc { font-size: 14px; line-height: 1.45; color: var(--muted); }
 .driveAssoc b { color: var(--amber-text); font-variant-numeric: tabular-nums; }
+.fewHours { font-size: 13px; line-height: 1.45; color: var(--muted); border-left: 2px solid var(--amber-text); padding-left: 8px; }
 .driveSpark { display: flex; flex-direction: column; gap: 6px; }
 .driveProjects { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
@@ -103,4 +104,14 @@
 @media (prefers-reduced-motion: reduce) {
   .glow { transition: none; }
   .pill { transition: none; }
+}
+/* The report's printed sheet (v12 review): keep the three columns, tighten, and let the list break between rows rather than push the
+   whole section to a new page. Must follow the narrow-screen rule above, which would otherwise stack each row on paper. */
+@media print {
+  .drives { break-inside: auto; gap: 8px; padding: 10px 12px; }
+  .h2 { font-size: 16pt; }
+  .sub, .driveAssoc, .fewHours, .driveLine { font-size: 9pt; }
+  .drivesList { gap: 6px; }
+  .drive { grid-template-columns: minmax(0, 1.2fr) 120px minmax(0, 1.4fr); gap: 6px 14px; padding: 8px 10px; break-inside: avoid; }
+  .driveName { font-size: 12pt; }
 }

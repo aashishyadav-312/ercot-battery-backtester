@@ -18,7 +18,7 @@ export const NODES_2026 = {
   nodes: {
     COYOTE_ESS1: [
       { c: 'WESTEX', contribution: 3.4, lift: 18, share: 0.19, hours: 115 },
-      { c: 'NELRIO', contribution: -0.8, lift: -2, share: 0.4, hours: 1860 },
+      { c: 'NELRIO', contribution: -0.8, lift: -2, share: 0.4, hours: 1860, steady: -0.1, fewHours: true },
     ],
     OTHER_NODE: [{ c: 'WESTEX', contribution: 1.2, lift: 6, share: 0.2, hours: 115 }],
     SOUTH_NODE: [{ c: 'NELRIO', contribution: 2.5, lift: 6, share: 0.4, hours: 1860 }],

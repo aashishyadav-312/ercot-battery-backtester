@@ -59,6 +59,20 @@ def test_associate_skips_missing_prices_and_rare_constraints():
     assert out[0]["share"] == pytest.approx(100 / 800, abs=1e-5)
 
 
+def test_associate_marks_pairs_that_come_from_a_few_extreme_hours():
+    n = 20000
+    steady, chance = _rng_bind(n, 0.15, 21), _rng_bind(n, 0.15, 22)
+    r = np.random.default_rng(23)
+    node = 6.0 * steady + r.normal(0, 0.5, n)
+    spikes = np.flatnonzero(chance > 0)[:40]  # 40 intervals (10 hours) of a $3,000 spike, all while CHANCE binds
+    node[spikes] += 3000.0
+    out = {x["c"]: x for x in cg.associate(node[None, :], np.vstack([steady, chance]), ["STEADY", "CHANCE"])[0]}
+    assert out["CHANCE"]["contribution"] > 1.0  # the plan's formula ranks it
+    assert out["CHANCE"]["fewHours"] is True and abs(out["CHANCE"]["steady"]) < 0.5 * out["CHANCE"]["contribution"]
+    assert out["STEADY"]["fewHours"] is False
+    assert out["STEADY"]["steady"] == pytest.approx(out["STEADY"]["contribution"], rel=0.5)
+
+
 def test_associate_is_deterministic():
     r = np.random.default_rng(5)
     basis, bind = r.normal(size=(5, 800)), (r.random((6, 800)) < 0.3).astype(float)
@@ -164,9 +178,11 @@ def test_match_projects_element_beats_county_voltage_rule_and_interfaces_never_m
         _proj("far", ["Other3"], ["Bell"], kv=345),
         _proj("nokv", ["Other4"], ["Harris"], kv=None),
     ]
-    cons = [_c("LINE", "MULBER1", "NOWHERE"), {"id": "WESTEX", "fromStation": "", "toStation": "", "kv": None}]
+    # NAMED is named by `elem`, so it gets no county matches ("failing that" is per constraint); LINE is named by nobody.
+    cons = [_c("LINE", "OTHERX1", "NOWHERE"), _c("NAMED", "MULBER1", "NOWHERE"), {"id": "WESTEX", "fromStation": "", "toStation": "", "kv": None}]
+    st = {"MULBERRY": {"Harris"}, "OTHERXYZ": {"Harris"}}
     m = cg.match_projects(cons, projects, st)
-    assert m["elem"] == [{"c": "LINE", "kind": "element"}]
+    assert m["elem"] == [{"c": "NAMED", "kind": "element"}, {"c": "LINE", "kind": "county"}]
     assert m["cty"] == [{"c": "LINE", "kind": "county"}]
     assert m["nokv"] == [{"c": "LINE", "kind": "county"}]
     assert "low" not in m and "far" not in m

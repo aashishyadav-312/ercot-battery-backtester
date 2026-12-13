@@ -8,14 +8,17 @@ import classes from './Constraints.module.css';
 interface Props {
   projects: readonly Project[];
   constraint: string;
+  /** An interface (WESTEX, NELRIO) has no stations in ERCOT's data, so nothing can be matched to it by name or county. */
+  isInterface?: boolean;
   /** The TPIT report's own date, to judge "date passed". */
   asOf: string | null;
   shown?: number;
 }
 
-export function ProjectList({ projects, constraint, asOf, shown = PROJECTS_SHOWN }: Props) {
+export function ProjectList({ projects, constraint, isInterface = false, asOf, shown = PROJECTS_SHOWN }: Props) {
   const [all, setAll] = useState(false);
   const rows = projectsFor(projects, constraint);
+  if (!rows.length && isInterface) return <p className={classes.none} data-testid="projects-interface">{WORDS.interfaceProjects}</p>;
   if (!rows.length) return <p className={classes.none} data-testid="projects-none">No planned project in the ERCOT tracking report matches this constraint by name or county.</p>;
   const list = all ? rows : rows.slice(0, shown);
   return (

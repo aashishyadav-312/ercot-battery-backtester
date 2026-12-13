@@ -18,6 +18,7 @@ import { TERMS } from '../copy/terms';
 import { V4, V5 } from '../config/features';
 import { hashParam } from '../shell/route';
 import { Limits } from './Learn';
+import { FEW_HOURS, FEW_HOURS_CUT, MIN_BINDING_HOURS as CONGESTION_MIN_HOURS, REPORT_ROWS as CONGESTION_ROWS } from '../v12/constraints/config';
 
 const V4Method = lazy(() => import('../v4/method/V4Method'));
 const V5Method = lazy(() => import('../v5/method/V5Method'));
@@ -288,6 +289,27 @@ export default function Method() {
               They come from EIA-860M and ERCOT’s Fuel Mix Report; none of it enters the optimizer.
               The wording describes what moved together and never says one caused the other.
               Planned projects may never be built.
+            </Text>
+          </Sub>
+
+          <Sub title="Constraints and congestion">
+            <Text size="sm">
+              Market, Constraints and the report section “What drives this premium” use ERCOT’s real-time binding constraints (NP6-86-CD; a constraint binds
+              when dispatch gives it a shadow price above zero) and day-ahead shadow prices (NP4-191-CD). A node’s basis is its real-time price minus its
+              hub’s. For each constraint the lift is the average basis while it binds minus the average otherwise; lift times the share of intervals it binds
+              is the $/MWh of average basis associated with it. Constraints under {CONGESTION_MIN_HOURS} binding hours a year are left out, and a node keeps its top {CONGESTION_ROWS}.
+            </Text>
+            <Text size="sm">
+              Each association is worked out again without {FEW_HOURS_CUT}. When that keeps less than {pct(FEW_HOURS.keep)} of it, the report says most of it
+              comes from a few extreme hours. “Worth most to relieve” adds up a constraint’s shadow price over every hour it bound: what one more megawatt of
+              room was worth that year. Public data has no shift factors for every node, so these are associations, never proof that a constraint causes a
+              premium.
+            </Text>
+            <Text size="sm">
+              Planned projects come from ERCOT’s Transmission Project and Information Tracking report. A project is matched when it names a station of the
+              constraint’s line. For a line no project names, a project in the same county at the same or higher voltage is listed as a lead. Interfaces such as WESTEX list no lines in the
+              data, so no project is matched to them. In-service dates are the owners’ and they move; a date that has passed without ERCOT confirming the
+              project is marked. ERCOT’s archive lacks some hourly constraint files, mostly in 2022 and 2023; those hours count as not binding.
             </Text>
           </Sub>
 

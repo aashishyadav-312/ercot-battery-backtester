@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Skeleton } from '@mantine/core';
 import { num } from '../../data/format';
-import { REPORT_ROWS, WORDS } from './config';
+import { FEW_HOURS_CUT, REPORT_ROWS, WORDS } from './config';
 import { useConstraints, useCongestionIndex, useNodes, useProjects } from './hooks';
 import { lineOrInterface, peakMonth, signedMwh, type Constraint } from './model';
 import { ProjectList } from './ProjectList';
@@ -37,7 +37,7 @@ export function WhatDrives({ code, kind, hub }: Props) {
     </section>
   );
   if (kind !== 'node') {
-    return shell(<p className={classes.none} data-testid="drives-hub">{code} is the price a node&apos;s premium is measured against, so no constraint is associated with it here. Open a node&apos;s report to see what drives its premium.</p>, 'Which constraints are tied to a node’s premium over its hub.');
+    return shell(<p className={classes.none} data-testid="drives-hub">{code} is the price a node&apos;s premium is measured against, so no constraint is associated with it here. Open a node&apos;s report to see the constraints associated with its premium.</p>, 'Which constraints are tied to a node’s premium over its hub.');
   }
   if (index.status === 'loading' || index.status === 'idle') return shell(<Skeleton h={120} radius="lg" aria-busy="true" />);
   if (index.status === 'missing') return shell(<p className={classes.none} data-testid="drives-missing">Constraint data is not published yet, so this section is empty. The rest of the report does not depend on it.</p>);
@@ -82,6 +82,11 @@ function Drives({ code, year, years, onYear, projectsAsOf }: { code: string; yea
                   <span className={classes.driveAssoc} data-testid="drive-contribution">
                     {WORDS.assoc} <b>{signedMwh(a.contribution)}/MWh</b> of average basis in {year}
                   </span>
+                  {a.fewHours && (
+                    <span className={classes.fewHours} data-testid="drive-few-hours">
+                      Mostly from a few extreme hours: without {FEW_HOURS_CUT} it is {signedMwh(a.steady ?? 0)}/MWh, so it may not repeat.
+                    </span>
+                  )}
                 </div>
                 <div className={classes.driveSpark}>
                   <Sparkline hours={c.hours} year={year} mark={pk >= 0 ? pk : undefined} />
@@ -89,7 +94,7 @@ function Drives({ code, year, years, onYear, projectsAsOf }: { code: string; yea
                 </div>
                 <div className={classes.driveProjects}>
                   <span className={classes.lab}>Projects that may relieve it</span>
-                  {projects.status === 'ready' ? <ProjectList projects={projects.data} constraint={c.id} asOf={projectsAsOf} shown={2} /> : <p className={classes.none}>{projects.status === 'loading' ? 'Loading…' : 'The planned projects file is not published yet.'}</p>}
+                  {projects.status === 'ready' ? <ProjectList projects={projects.data} constraint={c.id} isInterface={c.interface} asOf={projectsAsOf} shown={2} /> : <p className={classes.none}>{projects.status === 'loading' ? 'Loading…' : 'The planned projects file is not published yet.'}</p>}
                 </div>
               </li>
             );

@@ -53,6 +53,11 @@ describe('ConstraintsView', () => {
     expect(screen.getByTestId('partial-month').textContent).toContain('Dec 2026 is a part month');
   });
 
+  it('dates the constraint files apart from the prices', async () => {
+    wrap(<ConstraintsView year={2026} />);
+    expect((await screen.findByTestId('constraints-through')).textContent).toBe('Constraints through Dec 12, 2026');
+  });
+
   it('says "associated with" and never "caused by"', async () => {
     wrap(<ConstraintsView year={2026} />);
     const view = await screen.findByTestId('constraints-view');
@@ -133,6 +138,9 @@ describe('WhatDrives', () => {
     expect(rows[0].textContent).toContain('115 binding hours in 2026');
     expect(rows[0].textContent).toContain('West Texas export 765 kV');
     expect(rows[1].textContent).toContain('-$0.80/MWh');
+    // the few-hours check: only the flagged row says most of it comes from a few extreme hours
+    expect(within(rows[0]).queryByTestId('drive-few-hours')).toBeNull();
+    expect(within(rows[1]).getByTestId('drive-few-hours').textContent).toContain('without the node\'s most extreme 0.5% of intervals it is -$0.10/MWh');
     expect(within(rows[0]).getByTestId('drive-name').getAttribute('href')).toBe('#/market/constraints?loc=COYOTE_ESS1&year=2026&c=WESTEX');
     // two projects at most per row until "Show all"
     expect(within(rows[1]).getAllByTestId('project')).toHaveLength(2);
@@ -146,6 +154,13 @@ describe('WhatDrives', () => {
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     const none = await screen.findByTestId('drives-none');
     expect(none.textContent).toContain('No constraint is associated with COYOTE_ESS1');
+  });
+
+  it('says an interface cannot be matched to a project, instead of saying nothing is planned', async () => {
+    FILES['congestion/projects.json'] = { ...PROJECTS, projects: PROJECTS.projects.filter((p) => p.id !== '4') };
+    wrap(<WhatDrives code="COYOTE_ESS1" kind="node" hub="HB_WEST" />);
+    const rows = await screen.findAllByTestId('drive');
+    await waitFor(() => expect(within(rows[0]).getByTestId('projects-interface').textContent).toContain('does not list the lines inside an interface'));
   });
 
   it('says a hub has no premium of its own to explain', async () => {

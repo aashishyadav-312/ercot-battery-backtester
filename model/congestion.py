@@ -17,10 +17,16 @@ Constraints with fewer than MIN_BINDING_HOURS binding hours in the year are not 
 MIN_BIND_INTERVALS binding intervals and one non-binding interval for a pair to count, and a pair must move the
 average basis by at least MIN_ABS_CONTRIBUTION. The top TOP_N by absolute contribution are kept, sign included.
 
+Few-hours check (V12 review). A node whose basis spikes in a handful of intervals can tie any constraint that happened to
+bind then to a large contribution. For each kept pair the same contribution is computed again without the node's most
+extreme SPIKE_SHARE of intervals by |basis| (`steady`). When `steady` keeps less than half of the contribution, or flips
+its sign, the pair is marked `fewHours: true`: most of the association comes from a few extreme hours. The ranking stays
+the plan's; the flag tells the reader how much of it is a few hours.
+
 Project match. A project may relieve constraint c when
 * ``element``: a station code of the constraint's monitored element (FromStation or ToStation) names one of the
   project's stations (data.fetch_tpit.station_matches), or
-* ``county``: otherwise, when the constraint's stations sit in a county the project is in and the project's voltage is at
+* ``county``: failing that (no project names the constraint's element), when the constraint's stations sit in a county the project is in and the project's voltage is at
   least the constraint's (a lower voltage project does not relieve a higher voltage element). The constraint files carry
   no county, so a station's county comes from where public records place that station: single-county TPIT projects at
   that station and ERCOT unit codes with a county.
@@ -30,6 +36,7 @@ Interface constraints (WESTEX, NELRIO, ...) have no stations, so no project is m
 from __future__ import annotations
 
 import re
+import warnings
 from collections import defaultdict
 from typing import Iterable
 
@@ -45,6 +52,8 @@ MIN_ABS_CONTRIBUTION = 0.1  # $/MWh of average basis
 TOP_N = 3
 INTERVAL = pd.Timedelta("15min")
 INTERVAL_HOURS = 0.25
+SPIKE_SHARE = 0.005  # the node's most extreme 0.5% of intervals (about 44 hours a year) for the few-hours check
+STEADY_KEEP = 0.5  # `steady` must keep this share of the contribution, same sign, or the pair is marked fewHours
 MAX_COUNTIES_PER_STATION = 2  # a station code that matches stations in more places is ambiguous: no county
 
 
@@ -146,22 +155,8 @@ def binding_matrix(rt: pd.DataFrame, ids: list[str], start_utc: pd.Timestamp, n:
 
 # ------------------------------------------------------------------ association
 
-def associate(
-    basis: np.ndarray,
-    bind: np.ndarray,
-    ids: list[str],
-    top_n: int = TOP_N,
-    min_bind_intervals: int = MIN_BIND_INTERVALS,
-    min_abs_contribution: float = MIN_ABS_CONTRIBUTION,
-) -> list[list[dict]]:
-    """Top associations for each row of `basis` (nodes x intervals, NaN where a price is missing).
-
-    `bind` is constraints x intervals of 0/1 on the same grid. Returns, for each node, up to `top_n` dicts
-    {c, contribution, lift, share, hours} sorted by absolute contribution (ties by constraint id). `hours` is the node's
-    binding time in hours: 15-minute intervals with a basis in which the constraint had a binding run, x 0.25.
-    """
-    basis = np.asarray(basis, dtype=np.float64)
-    bind = np.asarray(bind, dtype=np.float64)
+def _lift_share(basis: np.ndarray, bind: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """(lift, share, binding intervals, non-binding intervals), each constraints x nodes, over intervals with a basis."""
     valid = np.isfinite(basis)
     x = np.where(valid, basis, 0.0)
     v = valid.astype(np.float64)
@@ -173,7 +168,49 @@ def associate(
     with np.errstate(divide="ignore", invalid="ignore"):
         lift = sb / nb - (total_sum[None, :] - sb) / nn
         share = nb / total_n[None, :]
+    return lift, share, nb, nn
+
+
+def _row(c: str, contribution: float, lift: float, share: float, nb: float, steady: float) -> dict:
+    steady = float(steady) if np.isfinite(steady) else 0.0
+    few = not (np.sign(steady) == np.sign(contribution) and abs(steady) >= STEADY_KEEP * abs(contribution))
+    return {
+        "c": c,
+        "contribution": round(float(contribution), 3),
+        "lift": round(float(lift), 3),
+        "share": round(float(share), 5),
+        "hours": round(float(nb) * INTERVAL_HOURS, 1),
+        "steady": round(steady, 3),
+        "fewHours": bool(few),
+    }
+
+
+def associate(
+    basis: np.ndarray,
+    bind: np.ndarray,
+    ids: list[str],
+    top_n: int = TOP_N,
+    min_bind_intervals: int = MIN_BIND_INTERVALS,
+    min_abs_contribution: float = MIN_ABS_CONTRIBUTION,
+) -> list[list[dict]]:
+    """Top associations for each row of `basis` (nodes x intervals, NaN where a price is missing).
+
+    `bind` is constraints x intervals of 0/1 on the same grid. Returns, for each node, up to `top_n` dicts
+    {c, contribution, lift, share, hours, steady, fewHours} sorted by absolute contribution (ties by constraint id). `hours`
+    is the node's binding time in hours: 15-minute intervals with a basis in which the constraint had a binding run, x 0.25.
+    `steady` and `fewHours` are the few-hours check in the module docstring.
+    """
+    basis = np.asarray(basis, dtype=np.float64)
+    bind = np.asarray(bind, dtype=np.float64)
+    lift, share, nb, nn = _lift_share(basis, bind)
     contribution = lift * share
+    # Few-hours check: the same sums without each node's most extreme intervals.
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # a node with no basis at all
+        cut = np.nanquantile(np.abs(basis), 1 - SPIKE_SHARE, axis=1, method="higher") if basis.size else np.zeros(0)
+        calm = np.where(np.abs(basis) <= cut[:, None], basis, np.nan) if basis.size else basis
+    s_lift, s_share, _, _ = _lift_share(calm, bind)
+    steady = s_lift * s_share
     ok = (nb >= min_bind_intervals) & (nn >= 1) & np.isfinite(contribution) & (np.abs(contribution) >= min_abs_contribution)
     out: list[list[dict]] = []
     for j in range(basis.shape[0]):
@@ -181,13 +218,7 @@ def associate(
         order = sorted(cand, key=lambda i: (-abs(contribution[i, j]), ids[i]))[:top_n]
         out.append(
             [
-                {
-                    "c": ids[i],
-                    "contribution": round(float(contribution[i, j]), 3),
-                    "lift": round(float(lift[i, j]), 3),
-                    "share": round(float(share[i, j]), 5),
-                    "hours": round(float(nb[i, j]) * INTERVAL_HOURS, 1),
-                }
+                _row(ids[i], contribution[i, j], lift[i, j], share[i, j], nb[i, j], steady[i, j])
                 for i in order
             ]
         )
@@ -238,22 +269,30 @@ def constraint_counties(constraint: dict, st_counties: dict[str, set[str]]) -> s
 
 
 def match_projects(constraints: list[dict], projects: list[dict], st_counties: dict[str, set[str]]) -> dict[str, list[dict]]:
-    """{project id: [{c, kind}]} for every project with a match. An element match beats a county match for the same pair.
+    """{project id: [{c, kind}]} for every project with a match.
 
+    "Failing that" (docs/PLAN_V12.md) is per constraint: a constraint that some project names by element gets only its
+    element matches; county matches are kept only for constraints no project names. (Until the V12 review a county match
+    sat beside the element ones, which gave busy counties like Harris up to about 200 "may relieve" projects per line.)
     `constraints` are the records of constraint_year (any years: pass each id once).
     """
     keys = {p["id"]: station_keys(*(p.get("stations") or []), p.get("from"), p.get("to")) for p in projects}
     counties = {c["id"]: constraint_counties(c, st_counties) for c in constraints}
+    lines = [c for c in constraints if c.get("fromStation") or c.get("toStation")]  # interfaces have no station to match
+    element: dict[str, list[str]] = defaultdict(list)  # project id -> constraint ids it names
+    for p in projects:
+        for c in lines:
+            if any(station_matches(code, keys[p["id"]]) for code in (c.get("fromStation"), c.get("toStation"))):
+                element[p["id"]].append(c["id"])
+    named = {cid for ids in element.values() for cid in ids}
     out: dict[str, list[dict]] = {}
     for p in projects:
-        pk, pc = keys[p["id"]], set(p.get("counties") or [])
-        hits = []
-        for c in constraints:
-            if not c.get("fromStation") and not c.get("toStation"):
-                continue  # interface constraint: no station to match
-            if any(station_matches(code, pk) for code in (c.get("fromStation"), c.get("toStation"))):
-                hits.append({"c": c["id"], "kind": "element"})
-            elif pc & counties[c["id"]] and (p.get("kv") is None or c.get("kv") is None or p["kv"] >= c["kv"]):
+        pc = set(p.get("counties") or [])
+        hits = [{"c": cid, "kind": "element"} for cid in element.get(p["id"], [])]
+        for c in lines:
+            if c["id"] in named or c["id"] in element.get(p["id"], []):
+                continue
+            if pc & counties[c["id"]] and (p.get("kv") is None or c.get("kv") is None or p["kv"] >= c["kv"]):
                 hits.append({"c": c["id"], "kind": "county"})
         if hits:
             hits.sort(key=lambda h: (h["kind"] != "element", h["c"]))

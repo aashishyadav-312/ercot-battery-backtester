@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONSTRAINTS_2026, INDEX, NODES_2026, PROJECTS } from './fixture';
-import { dateView, isPartialMonth, lineOrInterface, lineText, longMonth, monthsOf, nodesFor, parseConstraints, parseIndex, parseNodes, parseProjects, peakMonth, projectsFor, rankByMonth, signedMwh, strength, yearStats } from './model';
+import { dateView, isPartialMonth, lineOrInterface, lineText, longMonth, monthsOf, nodesFor, parseConstraints, parseIndex, parseNodes, parseProjects, peakMonth, projectsFor, rankByMonth, reliefValue, signedMwh, strength, yearStats } from './model';
 
 describe('parsers', () => {
   it('reads the index and drops bad years', () => {
@@ -57,8 +57,14 @@ describe('shaping', () => {
     const s = yearStats(f);
     expect(s.count).toBe(3);
     expect(s.top?.id).toBe('NELRIO');
-    expect(s.highestMean).toMatchObject({ month: 8, value: 70 });
-    expect(s.highestMean?.c.id).toBe('WESTEX');
+    // NELRIO: sum of (20+i) x (100+10i) over Jan to Nov (December has no price) = 42,350 $/MW; WESTEX 150+0+0+2,200+120+4,200 = 6,670.
+    expect(s.mostValue?.c.id).toBe('NELRIO');
+    expect(s.mostValue?.value).toBe(42350);
+    const w = f.constraints.find((c) => c.id === 'WESTEX')!;
+    expect(reliefValue(w)).toBe(6670);
+    // A cap hit of a few minutes does not top the tile: $4,500 for 0.1 hour is worth $450 per MW.
+    const spike = { ...w, id: 'SPIKE', hours: [0.1, ...Array(11).fill(0)], meanShadow: [4500, ...Array(11).fill(null)] };
+    expect(yearStats({ year: 2026, constraints: [...f.constraints, spike] }).mostValue?.c.id).toBe('NELRIO');
   });
   it('lists the months a year has data for', () => {
     expect(monthsOf(2026, '2026-12-12')).toHaveLength(12);

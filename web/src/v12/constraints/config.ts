@@ -35,6 +35,12 @@ export const MAP = {
 export const SPARK = { w: 120, h: 28, gap: 2 } as const;
 
 
+/** The few-hours check in model/congestion.py (SPIKE_SHARE, STEADY_KEEP): the node's most extreme share of intervals left out. */
+export const FEW_HOURS = { share: 0.005, keep: 0.5, hoursAYear: 44 } as const;
+const pctText = (v: number): string => `${+(v * 100).toFixed(1)}%`;
+/** "the node's most extreme 0.5% of intervals" */
+export const FEW_HOURS_CUT = `the node's most extreme ${pctText(FEW_HOURS.share)} of intervals`;
+
 export const KIND_TEXT = {
   element: 'Named in the project',
   county: 'Same county',
@@ -47,6 +53,8 @@ export const WORDS = {
   /** Under every project. */
   projectCaveat: 'A project may relieve a constraint. In-service dates are ERCOT’s own, and they move.',
   datePassed: 'date passed, not confirmed',
+  /** Under an interface constraint, in place of a project list. */
+  interfaceProjects: 'ERCOT does not list the lines inside an interface in this data, so no project is matched to it by name or county. Large regional projects in the tracking report may still raise its limit.',
   noDate: 'no date given',
 } as const;
 
