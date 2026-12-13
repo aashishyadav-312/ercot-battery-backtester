@@ -68,14 +68,21 @@ const V11_DEAL = (readdirSync(new URL('../v11/deal', import.meta.url)) as string
   .map((f) => `v11/deal/${f}`)
   .sort();
 
+// v12 (Step 4): every screen file of the Constraints view and the report section.
+const V12_CONSTRAINTS = (readdirSync(new URL('../v12/constraints', import.meta.url)) as string[])
+  .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx') && f !== 'ConstraintsPage.tsx')
+  .map((f) => `v12/constraints/${f}`)
+  .sort();
+
 describe('no hardcoded decimal numbers in rebuilt screens', () => {
+  it('checks the v12 constraints screens too', () => expect(V12_CONSTRAINTS.length).toBeGreaterThan(5));
   it('checks the v11 deal screens too', () => expect(V11_DEAL.length).toBeGreaterThan(5));
   it('checks the v10 large load screens too', () => expect(V10_LARGELOAD.length).toBeGreaterThan(4));
   it('checks the v9 sign-up box too', () => expect(V9_BRIEF.length).toBeGreaterThan(0));
   it('checks the v8 fleet screens too', () => expect(V8_FLEET.length).toBeGreaterThan(3));
   it('checks the v7 report screens too', () => expect(V7_REPORT.length).toBeGreaterThan(2));
   it('checks the v6 screens too', () => expect(V6_SCREENS.length).toBeGreaterThan(10));
-  it.each([...REBUILT, ...V6_SCREENS, ...V7_REPORT, ...V8_FLEET, ...V9_BRIEF, ...V10_LARGELOAD, ...V11_DEAL])('%s', (file) => {
+  it.each([...REBUILT, ...V6_SCREENS, ...V7_REPORT, ...V8_FLEET, ...V9_BRIEF, ...V10_LARGELOAD, ...V11_DEAL, ...V12_CONSTRAINTS, 'v12/constraints/ConstraintsPage.tsx'])('%s', (file) => {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const hits = src.split('\n').map((line, i) => ({ line: i + 1, text: line.trim() })).filter((l) => /\$?[0-9]+\.[0-9]/.test(l.text));
     expect(hits).toEqual([]);
