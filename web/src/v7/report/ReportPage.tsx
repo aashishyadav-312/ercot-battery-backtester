@@ -23,6 +23,7 @@ import { useFleetLinks } from '../../v8/links/fleetLinks';
 import { WatchButton } from '../../v9/watch/WatchButton';
 import { dealHash } from '../../v11/deal/address';
 import { SubscribeBox } from '../../v9/brief/SubscribeBox';
+import { WhatDrives } from '../../v12/constraints/WhatDrives';
 import { NearbyMap } from './NearbyMap';
 import { premiumOption, rankOption } from './charts';
 import { DURATIONS, EVENTS, METHOD_HASH, NODE_PRICES_FROM_NOTE, PRINT_NOTE, PRINT_SETTLE_MS, RESAMPLES, RTCB, HISTORY_START, type Dur } from './config';
@@ -265,6 +266,9 @@ function Report({ report, dur, near: place }: { report: ReportFile; dur: Dur; ne
           <span className={classes.strong}>Above the hub in {prem.above} of {prem.months} months</span> on file, {monthLabel(prem.first!, MONTHS)} to {monthLabel(prem.last!, MONTHS)}. Orange bars are above {hubName}, grey below. The black line marks RTC+B, {fmtDate(RTCB.date)}.
         </p>
       )}
+
+      {/* ------------------------------------------------ what drives the premium (v12 Step 4) */}
+      <WhatDrives code={report.code} kind={report.kind} hub={report.hub} />
 
       {/* ------------------------------------------------ rank + method */}
       <div className={classes.twoCol}>

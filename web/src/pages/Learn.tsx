@@ -61,7 +61,7 @@ export const SUB_TABS: { group: string; items: { label: string; page: Page; line
     items: [
       { label: 'Prices', page: 'prices', line: 'The prices themselves, by hour and month, and the spread a battery lives on.' },
       { label: 'Trends', page: 'trends', line: 'How prices and battery value moved from year to year.' },
-      { label: 'Constraints', page: 'constraints', line: 'How far a location’s price sat above or below another’s, by hour and month.' },
+      { label: 'Constraints', page: 'constraints', line: 'Which transmission constraints bound each month, which nodes they were associated with, and the planned projects that may relieve them.' },
     ],
   },
   {
