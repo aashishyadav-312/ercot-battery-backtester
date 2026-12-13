@@ -1,8 +1,8 @@
-// Data helpers for Markets > Trends. Pure functions of the result files (results/index.json, rtcb.json, context.json), so a test can
-// rebuild every figure. They sit beside the Research helpers (data/research.ts) and reuse its row lookup.
+// Data helper for "How past years compare" on Market > Track record (moved from Market > Trends in v13). A pure function of the result
+// index (results/index.json), so a test can rebuild every figure. It reuses the Research row lookup (data/research.ts).
 import { HUBS } from '../../data/loader';
 import { findRow, yearsOf } from '../../data/research';
-import type { IndexRun, Rtcb, RtcbRun } from '../../data/types';
+import type { IndexRun } from '../../data/types';
 
 export type Basis = 'pf' | 'da';
 
@@ -16,11 +16,6 @@ export function nearest(options: number[], want: number): number | undefined {
 /** Battery lengths and degradation costs the result index has rows for, ascending. */
 export const durationsIn = (index: IndexRun[]): number[] => [...new Set(index.map((r) => r.duration_h))].sort((a, b) => a - b);
 export const degsIn = (index: IndexRun[]): number[] => [...new Set(index.map((r) => r.deg_cost_per_mwh))].sort((a, b) => a - b);
-
-/** Places a chart can be pointed at: the five hubs, then the scenario's own location when it is not one of them. */
-export function trendPlaces(location: string): string[] {
-  return HUBS.includes(location) ? [...HUBS] : [...HUBS, location];
-}
 
 export interface YearSeries {
   years: number[];
@@ -52,27 +47,3 @@ function byYear(index: IndexRun[], codes: string[], durationH: number, deg: numb
 export function revenueByYear(index: IndexRun[], o: { durationH: number; deg: number; basis: Basis; codes?: string[] }): YearSeries {
   return byYear(index, o.codes ?? HUBS, o.durationH, o.deg, (r) => (o.basis === 'pf' ? r.revenue_per_kw_year : r.da_rt_revenue_per_kw_year));
 }
-
-export interface RtcbPair {
-  days: number;
-  pf: { before: number; after: number };
-  da: { before: number; after: number };
-  /** Day-ahead plan revenue as a share of perfect foresight (0 to 1), before and after. Null when the file has none. */
-  capture: { before: number | null; after: number | null };
-  /** Change in the capture rate, in percentage points. */
-  capturePts: number;
-}
-
-/** Before and after RTC+B on matched days for one place and battery. Null when rtcb.json has no such run. */
-export function rtcbPair(rtcb: Rtcb, code: string, durationH: number, deg: number): RtcbPair | null {
-  const run: RtcbRun | undefined = rtcb.locations[code]?.runs.find((r) => r.duration_h === durationH && r.deg_cost_per_mwh === deg);
-  if (!run) return null;
-  return {
-    days: run.days,
-    pf: { before: run.before.pf_revenue_per_kw, after: run.after.pf_revenue_per_kw },
-    da: { before: run.before.da_rt_revenue_per_kw, after: run.after.da_rt_revenue_per_kw },
-    capture: { before: run.before.capture_rate, after: run.after.capture_rate },
-    capturePts: run.change.capture_rate_pts,
-  };
-}
-

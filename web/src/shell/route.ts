@@ -12,7 +12,7 @@ export type RoutedPage =
   | 'atlas' | 'report'
   | 'fleet' | 'fleetAsset'
   | 'studio' | 'day' | 'deal' | 'largeLoad'
-  | 'prices' | 'trends' | 'constraints'
+  | 'prices' | 'track' | 'constraints'
   | 'learn' | 'method' | 'glossary';
 /**
  * Pages v6 retired as views. No route opens them. The ids stay so that the card components that were built for them (and the
@@ -42,11 +42,12 @@ const REPLACED: Record<OldRoute, Dest> = {
 };
 
 /**
- * The Research tab is gone. `#/research` was Learn > Findings and is now Market > Trends, where its charts live;
+ * The Research tab is gone. `#/research` was Learn > Findings, then Market > Trends, and since v13 is Market > Track record (Trends was removed;
+ * its one remaining chart moved there);
  * `#/research/method` is Learn > Method. The three run pages became sections of Battery. (`economics` was the very first Economics address; v11 renamed that page Deal.)
  */
 const RESEARCH_VIEWS: Record<string, Dest> = {
-  '': { page: 'trends' }, method: { page: 'method' }, revenue: { page: 'studio' }, charging: { page: 'studio' }, dispatch: { page: 'studio' },
+  '': { page: 'track' }, method: { page: 'method' }, revenue: { page: 'studio' }, charging: { page: 'studio' }, dispatch: { page: 'studio' },
   reality: { page: 'studio' }, realism: { page: 'studio' }, overview: { page: 'studio' }, economics: { page: 'deal' },
 };
 
@@ -56,10 +57,11 @@ const RETIRED_VIEWS: Partial<Record<Tab, Record<string, Dest>>> = {
   nodes: { sites: { page: 'atlas' }, detailed: { page: 'atlas' } },
   // v11: Economics became Battery > Deal (`#/battery/economics?loc=...` keeps its query).
   battery: { custom: { page: 'studio' }, compare: { page: 'studio' }, economics: { page: 'deal' } },
-  market: { today: { page: 'prices' }, live: { page: 'prices' } },
+  // v13: Trends was removed; its one remaining chart is on Track record (`#/market/trends?loc=...` keeps its query).
+  market: { today: { page: 'prices' }, live: { page: 'prices' }, trends: { page: 'track' } },
   learn: {
     start: { page: 'learn' }, 'site-guide': { page: 'learn', s: 'site-guide' }, about: { page: 'learn', s: 'about' },
-    limits: { page: 'method', s: 'limits' }, findings: { page: 'trends' }, research: { page: 'trends' },
+    limits: { page: 'method', s: 'limits' }, findings: { page: 'track' }, research: { page: 'track' },
   },
 };
 /** Learn was one long page with sections (`#/learn?s=glossary`); the sections the sub-pages took over open them. */
@@ -109,7 +111,7 @@ export const TABS: TabDef[] = [
     tab: 'market', label: 'Market',
     views: [
       { page: 'prices', slug: '', label: 'Prices' },
-      { page: 'trends', slug: 'trends', label: 'Trends' },
+      { page: 'track', slug: 'track', label: 'Track record' },
       { page: 'constraints', slug: 'constraints', label: 'Constraints' },
     ],
   },

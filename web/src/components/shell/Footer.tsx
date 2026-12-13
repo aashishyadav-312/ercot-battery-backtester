@@ -21,8 +21,8 @@ export function Footer({ index, sel }: { index: IndexRun[] | null; sel: Selectio
         </p>
         <p className={classes.small}>
           <DataThrough through={meta ? undefined : d?.all} />{' '}
-          {/* V7: reports, the map, Home and Battery all reach the shared data's date; only Market > Trends still reads the detailed hub runs. */}
-          {meta ? d?.hubs && d.hubs < meta.through.prices && <span>Market trends use hub runs through {fmtDate(d.hubs)}. </span>
+          {/* V7: reports, the map, Home and Battery all reach the shared data's date; only Market > Track record (revenue by year) still reads the detailed hub runs. */}
+          {meta ? d?.hubs && d.hubs < meta.through.prices && <span>Revenue by year uses hub runs through {fmtDate(d.hubs)}. </span>
             : d && split && <span>Battery runs: hubs through {fmtDate(d.hubs!)}, resource nodes through {fmtDate(d.nodes!)}. </span>}
           Built by <b>{SITE.author}</b>, {SITE.role}.{' '}
           <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a> ·{' '}

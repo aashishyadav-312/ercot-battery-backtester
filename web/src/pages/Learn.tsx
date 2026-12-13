@@ -60,7 +60,7 @@ export const SUB_TABS: { group: string; items: { label: string; page: Page; line
     group: 'Market',
     items: [
       { label: 'Prices', page: 'prices', line: 'The prices themselves, by hour and month, and the spread a battery lives on.' },
-      { label: 'Trends', page: 'trends', line: 'How prices and battery value moved from year to year.' },
+      { label: 'Track record', page: 'track', line: 'How battery value moved from year to year, and a public record of next month\u2019s range from history, scored after the fact.' },
       { label: 'Constraints', page: 'constraints', line: 'Which transmission constraints bound each month, which nodes they were associated with, and the planned projects that may relieve them.' },
     ],
   },
