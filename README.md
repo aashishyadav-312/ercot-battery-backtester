@@ -25,7 +25,7 @@ congestion/index.json            V12: { years, through, projectsAsOf }
 congestion/constraints_<YEAR>.json   binding constraints (at least 20 h) with hours, shadow prices by month
 congestion/nodes_<YEAR>.json     per node: up to 3 associated constraints (contribution, lift, share, hours)
 congestion/projects.json         planned transmission projects that may relieve a constraint (TPIT), with match kind
-track/...                        V13
+track/index.json, daily_<YEAR>.json, <YYYY-MM>.json, scores.json, backtest.json   V13: next month's range, published before the month and scored after (docs/data-refresh.md)
 ```
 
 Local dev: `git worktree add .data-live data-live` in the repo root; `web/scripts/copy-data.mjs` copies it to
