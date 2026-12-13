@@ -21,13 +21,9 @@ export function degNote(degs: readonly number[]): string {
 }
 
 /** One sentence under the Economics KPI row, from the computed result. */
-export function economicsVerdict(out: Outputs, ctx: { source?: 'energy' | 'stack'; stackOffered?: boolean } = {}): string {
-  const what = ctx.source === 'stack' ? 'full stack revenue' : 'energy arbitrage alone';
+export function economicsVerdict(out: Outputs): string {
+  const what = 'energy arbitrage alone';
   const npv = `NPV ${usd(out.npv, 0)}/kW`;
-  if (out.npv < 0) {
-    // On Energy, with a full-stack option for this scenario, the next thing to try is Full stack.
-    const next = ctx.source === 'energy' && ctx.stackOffered ? ' Full stack revenue is available for this scenario: try it in the Revenue switch above.' : '';
-    return `At these inputs, ${what} does not pay back the battery (${npv}). Try a lower installed cost or add a tax credit.${next}`;
-  }
+  if (out.npv < 0) return `At these inputs, ${what} does not pay back the battery (${npv}). Try a lower installed cost or add a tax credit.`;
   return `At these inputs, ${what} pays back the battery (${npv}). Raise the installed cost or the haircut to see where that stops.`;
 }

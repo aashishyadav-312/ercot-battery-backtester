@@ -11,7 +11,7 @@ export type RoutedPage =
   | 'site' | 'watch' | 'home'
   | 'atlas' | 'report'
   | 'fleet' | 'fleetAsset'
-  | 'studio' | 'day' | 'economics' | 'largeLoad'
+  | 'studio' | 'day' | 'deal' | 'largeLoad'
   | 'prices' | 'trends'
   | 'learn' | 'method' | 'glossary';
 /**
@@ -38,23 +38,24 @@ interface Dest { page: RoutedPage; s?: string }
 const REPLACED: Record<OldRoute, Dest> = {
   start: { page: 'learn' }, guide: { page: 'learn' }, map: { page: 'atlas' }, live: { page: 'prices' }, overview: { page: 'studio' },
   revenue: { page: 'studio' }, dispatch: { page: 'studio' }, realism: { page: 'studio' }, compare: { page: 'studio' }, custom: { page: 'studio' },
-  economics: { page: 'economics' }, method: { page: 'method' }, about: { page: 'learn', s: 'about' },
+  economics: { page: 'deal' }, method: { page: 'method' }, about: { page: 'learn', s: 'about' },
 };
 
 /**
  * The Research tab is gone. `#/research` was Learn > Findings and is now Market > Trends, where its charts live;
- * `#/research/method` is Learn > Method. The three run pages became sections of Battery. (`economics` was the very first Economics address.)
+ * `#/research/method` is Learn > Method. The three run pages became sections of Battery. (`economics` was the very first Economics address; v11 renamed that page Deal.)
  */
 const RESEARCH_VIEWS: Record<string, Dest> = {
   '': { page: 'trends' }, method: { page: 'method' }, revenue: { page: 'studio' }, charging: { page: 'studio' }, dispatch: { page: 'studio' },
-  reality: { page: 'studio' }, realism: { page: 'studio' }, overview: { page: 'studio' }, economics: { page: 'economics' },
+  reality: { page: 'studio' }, realism: { page: 'studio' }, overview: { page: 'studio' }, economics: { page: 'deal' },
 };
 
 /** Views that were removed or merged (keyed by the new tab id): the old address lands on the page that took over. */
 const RETIRED_VIEWS: Partial<Record<Tab, Record<string, Dest>>> = {
   home: { live: { page: 'prices' } },
   nodes: { sites: { page: 'atlas' }, detailed: { page: 'atlas' } },
-  battery: { custom: { page: 'studio' }, compare: { page: 'studio' } },
+  // v11: Economics became Battery > Deal (`#/battery/economics?loc=...` keeps its query).
+  battery: { custom: { page: 'studio' }, compare: { page: 'studio' }, economics: { page: 'deal' } },
   market: { today: { page: 'prices' }, live: { page: 'prices' } },
   learn: {
     start: { page: 'learn' }, 'site-guide': { page: 'learn', s: 'site-guide' }, about: { page: 'learn', s: 'about' },
@@ -100,7 +101,7 @@ export const TABS: TabDef[] = [
     views: [
       { page: 'studio', slug: '', label: 'Run' },
       { page: 'day', slug: 'day', label: 'Day' },
-      { page: 'economics', slug: 'economics', label: 'Economics' },
+      { page: 'deal', slug: 'deal', label: 'Deal' },
       { page: 'largeLoad', slug: 'large-load', label: 'Large load' },
     ],
   },
@@ -158,6 +159,45 @@ export function tabPath(tab: Tab): string {
   return pathOf(viewsOf(tab)[0].page);
 }
 
+/**
+ * Address parameters that a version removed. `resolveHash` takes them out of the address (the rest of the query stays as written)
+ * and returns their `note`, which the shell shows once; the page then opens as if the link never had them.
+ * - `wd` (v11): "Remove the best days". The range's P90 is the better stress test.
+ * - `rev=stack`, `rev=range`, `src=da` on Deal (v11): Full stack, Range across years and Day-ahead plan were revenue sources of Economics.
+ */
+export const REMOVED_PARAMS: { key: string; page?: RoutedPage; values?: string[]; note: string }[] = [
+  {
+    key: 'wd',
+    note: 'This link removed the best days from the run. That option is gone, so the page shows the run without it. For a downside case, open a node report: the range shows P90, the case that 9 in 10 resampled years earned at least.',
+  },
+  {
+    key: 'rev', page: 'deal', values: ['stack', 'range'],
+    note: 'This link chose a revenue source that Deal no longer has (full stack or range across years), so the page opened with its default.',
+  },
+  {
+    key: 'src', page: 'deal', values: ['da'],
+    note: 'This link chose the day-ahead plan as the revenue source. Deal no longer has that choice, so the page opened with its default.',
+  },
+];
+
+/** Take the removed parameters out of a query, keeping everything else exactly as written. */
+function stripRemoved(query: string, page: RoutedPage): { query: string; notes: string[] } {
+  if (!query) return { query, notes: [] };
+  const notes: string[] = [];
+  const kept = query.split('&').filter((pair) => {
+    if (!pair) return false;
+    const eq = pair.indexOf('=');
+    let key = eq < 0 ? pair : pair.slice(0, eq);
+    let value = eq < 0 ? '' : pair.slice(eq + 1);
+    try { key = decodeURIComponent(key); value = decodeURIComponent(value); } catch { /* keep as written */ }
+    const hit = REMOVED_PARAMS.find((r) => r.key === key && (!r.page || r.page === page) && (!r.values || r.values.includes(value)));
+    if (!hit) return true;
+    if (!notes.includes(hit.note)) notes.push(hit.note);
+    return false;
+  });
+  return notes.length ? { query: kept.join('&'), notes } : { query, notes };
+}
+
 export interface ResolvedRoute {
   tab: Tab;
   page: RoutedPage;
@@ -165,6 +205,8 @@ export interface ResolvedRoute {
   query: string;
   /** The URL this route should have, `#/battery/day?...`. */
   canonical: string;
+  /** One sentence for each removed parameter the address had (`REMOVED_PARAMS`); they are already out of `query` and `canonical`. */
+  dropped: string[];
   /** True when the incoming hash was an old route, an unknown path or an unknown view, so the URL should be rewritten. */
   redirected: boolean;
 }
@@ -174,7 +216,7 @@ export function resolveHash(hash: string): ResolvedRoute {
   const raw = hash.replace(/^#\/?/, '');
   const qi = raw.indexOf('?');
   const path = qi < 0 ? raw : raw.slice(0, qi);
-  const query = qi < 0 ? '' : raw.slice(qi + 1);
+  let query = qi < 0 ? '' : raw.slice(qi + 1);
   const [first = '', second = ''] = path.replace(/\/+$/, '').split('/');
   let q = query;
 
@@ -206,6 +248,9 @@ export function resolveHash(hash: string): ResolvedRoute {
     dest = { page: 'home' };
     redirected = raw !== '';
   }
+  const stripped = stripRemoved(query, dest.page);
+  query = q = stripped.query;
+  if (stripped.notes.length) redirected = true;
   const params = new URLSearchParams(q);
   // V10: Data Center mode (`#/battery?mode=dc&load=100&loc=HB_WEST`, also `#/studio?mode=dc`) became Battery > Large load. The names that
   // still mean something carry over (`load` is now `lmw`; `loc`, `year` and `as` keep their names). Battery size, load factor, strategy,
@@ -234,7 +279,7 @@ export function resolveHash(hash: string): ResolvedRoute {
   }
   if (moved || dest.s) q = params.toString();
   const page = dest.page;
-  return { tab: tabOf(page), page, query, canonical: `#/${pathOf(page)}${q ? `?${q}` : ''}`, redirected };
+  return { tab: tabOf(page), page, query, dropped: stripped.notes, canonical: `#/${pathOf(page)}${q ? `?${q}` : ''}`, redirected };
 }
 
 /**

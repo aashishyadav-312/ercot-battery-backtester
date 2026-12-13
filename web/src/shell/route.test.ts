@@ -13,7 +13,7 @@ const OLD_TO_NEW: Record<OldRoute, string> = {
   realism: '#/battery',
   compare: '#/battery',
   custom: '#/battery',
-  economics: '#/battery/economics',
+  economics: '#/battery/deal',
   method: '#/learn/method',
   about: '#/learn?s=about',
 };
@@ -35,7 +35,7 @@ describe('the table', () => {
       home: [['Overview', '']],
       nodes: [['Map', ''], ['Report', 'report']],
       fleet: [['Overview', ''], ['Asset', 'asset']],
-      battery: [['Run', ''], ['Day', 'day'], ['Economics', 'economics'], ['Large load', 'large-load']],
+      battery: [['Run', ''], ['Day', 'day'], ['Deal', 'deal'], ['Large load', 'large-load']],
       market: [['Prices', ''], ['Trends', 'trends']],
       learn: [['Guide', ''], ['Method', 'method'], ['Glossary', 'glossary']],
     });
@@ -43,7 +43,7 @@ describe('the table', () => {
 
   it('gives each view the address the plan lists', () => {
     expect(PAGES.filter((p) => p !== 'site' && p !== 'watch').map((p) => `#/${pathOf(p)}`)).toEqual([
-      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/economics', '#/battery/large-load', '#/market', '#/market/trends',
+      '#/home', '#/nodes', '#/nodes/report', '#/fleet', '#/fleet/asset', '#/battery', '#/battery/day', '#/battery/deal', '#/battery/large-load', '#/market', '#/market/trends',
       '#/learn', '#/learn/method', '#/learn/glossary',
     ]);
     expect(tabPath('market')).toBe('market');
@@ -100,7 +100,8 @@ describe('old addresses land on their new home with the query kept', () => {
     ['#/atlas/detailed', '#/nodes', 'atlas'],
     ['#/studio', '#/battery', 'studio'],
     ['#/studio/day', '#/battery/day', 'day'],
-    ['#/studio/economics', '#/battery/economics', 'economics'],
+    ['#/studio/economics', '#/battery/deal', 'deal'],
+    ['#/battery/economics', '#/battery/deal', 'deal'],
     ['#/studio/custom', '#/battery', 'studio'],
     ['#/studio/compare', '#/battery', 'studio'],
     ['#/markets', '#/market', 'prices'],
@@ -124,7 +125,7 @@ describe('old addresses land on their new home with the query kept', () => {
     ['#/research/dispatch', '#/battery', 'studio'],
     ['#/research/realism', '#/battery', 'studio'],
     ['#/research/overview', '#/battery', 'studio'],
-    ['#/research/economics', '#/battery/economics', 'economics'],
+    ['#/research/economics', '#/battery/deal', 'deal'],
     ['#/research/nonsense', '#/market/trends', 'trends'],
   ] as const)('%s opens %s, query kept', (old, now, page) => {
     const bare = resolveHash(old);
@@ -200,11 +201,33 @@ describe('new routes', () => {
   });
 
   it('reads the new scenario parameters without touching them', () => {
-    const q = 'loc=HB_WEST&ws=70&wd=5&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04&b=HB_NORTH';
+    const q = 'loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04&b=HB_NORTH';
     for (const path of ['battery', 'battery/day', 'market', 'market/trends', 'nodes/report']) {
       const r = resolveHash(`#/${path}?${q}`);
       expect([r.redirected, r.query]).toEqual([false, q]);
     }
+  });
+
+  it('takes the removed wd (best days) out of any address, keeps the rest as written, and says so once', () => {
+    const r = resolveHash('#/battery?loc=HB_WEST&wd=5&ws=70&cmp=HB_WEST:2025:2');
+    expect([r.page, r.redirected, r.canonical, r.query]).toEqual(['studio', true, '#/battery?loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2', 'loc=HB_WEST&ws=70&cmp=HB_WEST:2025:2']);
+    expect(r.dropped).toHaveLength(1);
+    expect(r.dropped[0]).toContain('removed the best days');
+    // every page, and an empty value too
+    expect(resolveHash('#/battery/day?wd=').canonical).toBe('#/battery/day');
+    expect(resolveHash('#/market?wd=3&loc=HB_WEST').canonical).toBe('#/market?loc=HB_WEST');
+    // a link without it is untouched and says nothing
+    expect(resolveHash('#/battery?loc=HB_WEST&ws=70')).toMatchObject({ dropped: [], redirected: false });
+  });
+
+  it('Deal drops the removed revenue sources (full stack, range across years, day-ahead plan) and names them once', () => {
+    const r = resolveHash('#/battery/economics?loc=HB_WEST&dur=4&rev=stack&src=da&wd=2');
+    expect([r.page, r.canonical]).toEqual(['deal', '#/battery/deal?loc=HB_WEST&dur=4']);
+    expect(r.dropped).toHaveLength(3);
+    expect(resolveHash('#/battery/deal?rev=range').dropped).toHaveLength(1);
+    // other values of the same keys, and the same keys on other pages, are not ours to remove
+    expect(resolveHash('#/battery/deal?rev=energy&src=pf')).toMatchObject({ dropped: [], canonical: '#/battery/deal?rev=energy&src=pf' });
+    expect(resolveHash('#/battery?rev=stack')).toMatchObject({ dropped: [], canonical: '#/battery?rev=stack' });
   });
 
   it('sends Data Center mode links to Battery > Large load and maps the names that still mean something', () => {
@@ -219,9 +242,9 @@ describe('new routes', () => {
   });
 
   it('builds a hash with the four selector values that resolves back to the same page', () => {
-    const h = buildHash('economics', { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 });
-    expect(h).toBe('#/battery/economics?loc=HB_WEST&dur=4&year=2025&deg=10');
-    expect(resolveHash(h).page).toBe('economics');
+    const h = buildHash('deal', { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 });
+    expect(h).toBe('#/battery/deal?loc=HB_WEST&dur=4&year=2025&deg=10');
+    expect(resolveHash(h).page).toBe('deal');
     expect(buildHash('learn', { location: 'HB_WEST', duration: 4, year: 2025, deg: 10 })).toBe('#/learn?loc=HB_WEST&dur=4&year=2025&deg=10');
   });
 

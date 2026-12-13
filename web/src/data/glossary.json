@@ -163,11 +163,7 @@
   },
   "what_if": {
    "term": "What-if",
-   "definition": "A re-run of the same backtest on past prices after one change, such as spreads 30% smaller or the best days removed. It shows how much a result leans on those conditions. It is not a forecast of what prices will do."
-  },
-  "toll_equivalent": {
-   "term": "Toll equivalent",
-   "definition": "The flat monthly payment per kW that would give the same yearly revenue as the backtest: revenue per kW per year divided by 12. It lets you set trading revenue beside a fixed offer, such as a tolling agreement, in the same unit."
+   "definition": "A re-run of the same backtest on past prices after one change, such as spreads 30% smaller. It shows how much a result leans on those conditions. It is not a forecast of what prices will do."
   }
  }
 }

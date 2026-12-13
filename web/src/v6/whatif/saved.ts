@@ -41,6 +41,6 @@ export function autoName(query: string): string {
   const year = (q.get('from') ?? q.get('year') ?? '').slice(0, 4);
   const dur = q.get('dur');
   const parts = [loc === OWN_CODE ? OWN_LABEL : locName(loc), year, dur ? `${dur} h` : ''].filter(Boolean);
-  const what = [q.get('ws') ? `spreads ${q.get('ws')}%` : '', q.get('wd') ? `${q.get('wd')} best days out` : ''].filter(Boolean).join(', ');
+  const what = [q.get('ws') ? `spreads ${q.get('ws')}%` : ''].filter(Boolean).join(', ');
   return parts.join(' · ') + (what ? ` · ${what}` : '');
 }

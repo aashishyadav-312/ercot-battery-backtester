@@ -16,7 +16,7 @@ export function useHashQuery(): string {
   return q;
 }
 
-const SCENARIO_KEYS = ['loc', 'year', 'from', 'to', 'mw', 'dur', 'rte', 'deg', 'soc', 'strat', 'ws', 'wd', 'cmp'];
+const SCENARIO_KEYS = ['loc', 'year', 'from', 'to', 'mw', 'dur', 'rte', 'deg', 'soc', 'strat', 'ws', 'cmp'];
 
 /**
  * Write a new scenario into the address of the page that is open, keeping every parameter that is not part of the scenario

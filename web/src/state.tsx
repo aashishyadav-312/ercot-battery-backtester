@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { IndexRun, NodeSelection, Run, Selection } from './data/types';
 import { DEGS, DURATIONS, YEARS, loadIndex, loadNodeSelection, loadRun } from './data/loader';
 import { buildHash, resolveHash, type Page, type Tab } from './shell/route';
-import { carryRevParams } from './v4/revenueSource';
 import { latestYear, onLatestYear } from './v7/config/latestYear';
 import { initLatestYear } from './v7/config/initYear';
 
@@ -16,7 +15,7 @@ const defaults = (): Selection => ({ location: 'HB_HOUSTON', duration: 2, year: 
  * State lives in the URL hash (#/research/revenue?loc=HB_WEST&dur=4&year=2025&deg=10) so views are shareable on static hosting.
  * Routes from before the redesign (#/revenue?...) resolve to their new home; `redirected` tells the provider to rewrite the URL.
  */
-function parseHash(): { page: Page; tab: Tab; redirected: boolean; canonical: string; sel: Selection } {
+function parseHash(): { page: Page; tab: Tab; redirected: boolean; canonical: string; dropped: string[]; sel: Selection } {
   const r = resolveHash(window.location.hash);
   const q = new URLSearchParams(r.query);
   const dur = Number(q.get('dur'));
@@ -28,6 +27,7 @@ function parseHash(): { page: Page; tab: Tab; redirected: boolean; canonical: st
     tab: r.tab,
     redirected: r.redirected,
     canonical: r.canonical,
+    dropped: r.dropped,
     sel: {
       location: q.get('loc') || DEFAULT.location,
       duration: DURATIONS.includes(dur) ? dur : DEFAULT.duration,
@@ -43,6 +43,9 @@ interface Ctx {
   sel: Selection;
   setSel: (patch: Partial<Selection>) => void;
   go: (page: Page, patch?: Partial<Selection>) => void;
+  /** Sentences about options an old link had that no longer exist (v11). Shown once: the next navigation clears them. */
+  notices: string[];
+  dismissNotices: () => void;
   index: IndexRun[] | null;
   nodes: NodeSelection | null;
   error: string | null;
@@ -52,6 +55,7 @@ export const useApp = () => useContext(AppCtx);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState(parseHash);
+  const [notices, setNotices] = useState<string[]>(() => route.dropped);
   const [index, setIndex] = useState<IndexRun[] | null>(null);
   const [nodes, setNodes] = useState<NodeSelection | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +73,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const on = () => setRoute(parseHash());
+    const on = () => {
+      const r = parseHash();
+      setRoute(r);
+      setNotices(r.dropped);
+    };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -91,13 +99,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setSel = useCallback((patch: Partial<Selection>) => {
     const cur = parseHash();
     const next = buildHash(cur.page, { ...cur.sel, ...patch });
-    // Project economics keeps its revenue-source choice (rev, src, dc) when the scenario changes.
-    window.location.hash = cur.page === 'economics' ? carryRevParams(window.location.hash, next) : next;
+    window.location.hash = next;
   }, []);
 
+  const dismissNotices = useCallback(() => setNotices([]), []);
   const value = useMemo(
-    () => ({ page: route.page, tab: route.tab, sel: route.sel, setSel, go, index, nodes, error }),
-    [route, setSel, go, index, nodes, error],
+    () => ({ page: route.page, tab: route.tab, sel: route.sel, setSel, go, notices, dismissNotices, index, nodes, error }),
+    [route, setSel, go, notices, dismissNotices, index, nodes, error],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

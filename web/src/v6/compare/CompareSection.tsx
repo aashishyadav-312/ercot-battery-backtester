@@ -131,7 +131,7 @@ export function CompareSection({ form, cmp, whatIf, coverage, mainRun, onRemove,
           </ScrollBox>
           {cols.filter((x) => x.error).map((x) => <p key={x.key} className={mine.err} role="alert">{entryLabel(x.entry)}: {x.error}</p>)}
           <p className={classes.small}>
-            Dollars per kW of power capacity, so batteries of different sizes compare fairly. {whatIf.spreadScale !== 1 || whatIf.dropTopDays !== 0
+            Dollars per kW of power capacity, so batteries of different sizes compare fairly. {whatIf.spreadScale !== 1
               ? 'Every column has the what-if applied, on past prices, not a forecast.' : 'Backtest on past prices, not a forecast.'}
           </p>
         </div>

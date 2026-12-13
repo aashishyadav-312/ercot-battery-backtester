@@ -135,8 +135,7 @@ export default function Method() {
 
       <Section title="What-ifs and ranges">
         <Text size="sm">
-          Battery can scale each day’s price spread, remove the best days or run your own prices. Economics can show the range
-          across past years. Each one re-runs past prices and sits beside the unchanged result: a what-if, never a forecast.
+          Battery can scale each day’s price spread or run your own prices. Each one re-runs past prices and sits beside the unchanged result: a what-if, never a forecast.
           Each {link('node report', 'report')} adds a range built from past months. The Technical notes give the exact rules.
         </Text>
       </Section>
@@ -261,20 +260,14 @@ export default function Method() {
           <Sub title="What-ifs, your prices and the range">
             <Text size="sm">
               <b>Daily price spreads.</b> For each local day every price becomes the day’s mean plus the chosen scale times its distance from that mean.
-              Real-time and day-ahead prices are each scaled around their own mean. At 100% the run is exactly the base run.
-            </Text>
-            <Text size="sm">
-              <b>Remove the best days.</b> After solving, the days with the highest perfect-foresight revenue earn nothing in both strategies. The day
-              count stays the same, so a year is still a year. Day replay applies the spread scale but shows a removed day as it was solved.
+              Real-time and day-ahead prices are each scaled around their own mean. At 100% the run is exactly the base run. Day replay applies the spread scale too.
             </Text>
             <Text size="sm">
               <b>Your own prices.</b> One CSV of hourly or 15-minute prices for one year, starting January 1 at 00:00 Central. Hourly prices are held
               flat across each hour, and the day-ahead series is the hourly mean of the upload. The file stays in your browser tab and is not put in the address.
             </Text>
             <Text size="sm">
-              <b>Range across years.</b> Economics runs the same battery and place in every year that has prices, then takes the lowest, middle and highest
-              year (with an even count, the middle is the mean of the two middle years). A year to date is scaled to 365 days and labelled. It is a range
-              of past years, not a probability. Capacity fade in Economics shrinks revenue by a fixed share each year, as a simplification.
+              <b>Capacity fade.</b> Deal shrinks revenue by a fixed share each year, as a simplification.
             </Text>
           </Sub>
 

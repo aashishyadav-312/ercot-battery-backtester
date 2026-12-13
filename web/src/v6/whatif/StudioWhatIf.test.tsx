@@ -16,7 +16,7 @@ import { setOwnPrices } from '../prices/own';
 import { SAVED_KEY } from './saved';
 import { WATCH_KEY, resetWatchForTests } from '../../v9/watch/store';
 
-type Impl = (params: { location: string; durationH: number } | null, whatIf?: { spreadScale: number; dropTopDays: number }) => RunState;
+type Impl = (params: { location: string; durationH: number } | null, whatIf?: { spreadScale: number }) => RunState;
 const impl: { current: Impl } = { current: () => ({ status: 'idle', progress: 0 }) };
 const useRunMock = vi.fn((p: unknown, w?: unknown) => impl.current(p as never, w as never));
 vi.mock('../solve', () => ({ useRun: (p: unknown, w?: unknown) => useRunMock(p, w) }));
@@ -90,39 +90,35 @@ function view(hash: string) {
 const text = (id: string) => screen.getByTestId(id).textContent;
 const query = () => new URLSearchParams(window.location.hash.split('?')[1]);
 const input = (id: string) => screen.getByTestId(id) as HTMLInputElement;
-const calls = () => useRunMock.mock.calls.filter(([p]) => p !== null) as [{ location: string; durationH: number }, { spreadScale: number; dropTopDays: number }][];
+const calls = () => useRunMock.mock.calls.filter(([p]) => p !== null) as [{ location: string; durationH: number }, { spreadScale: number }][];
 
 describe('what if', () => {
-  it('reads ws and wd from the address and gives them to the run, with the base run beside it', () => {
-    impl.current = (_p, w) => done(w && (w.spreadScale !== 1 || w.dropTopDays !== 0) ? scaled(RUN, 0.5) : RUN);
-    view('#/battery?loc=KEECHI_U1&year=2025&ws=70&wd=5');
+  it('reads ws from the address and gives it to the run, with the base run beside it', () => {
+    impl.current = (_p, w) => done(w && w.spreadScale !== 1 ? scaled(RUN, 0.5) : RUN);
+    view('#/battery?loc=KEECHI_U1&year=2025&ws=70');
     const c = calls();
-    expect(c.some(([, w]) => w.spreadScale === 0.7 && w.dropTopDays === 5)).toBe(true);
-    expect(c.some(([, w]) => w.spreadScale === 1 && w.dropTopDays === 0)).toBe(true); // the base run
+    expect(c.some(([, w]) => w.spreadScale === 0.7)).toBe(true);
+    expect(c.some(([, w]) => w.spreadScale === 1)).toBe(true); // the base run
     expect(input('whatif-spread').value).toContain('70');
-    expect(input('whatif-drop').value).toContain('5');
     expect(screen.getByTestId('whatif-banner').textContent).toContain('What-if on past prices, not a forecast.');
   });
 
   it('writes the controls to the address and removes them on Reset', async () => {
     view('#/battery?loc=KEECHI_U1&year=2025');
     expect(screen.queryByTestId('whatif-banner')).toBeNull();
-    expect(calls().every(([, w]) => w.spreadScale === 1 && w.dropTopDays === 0)).toBe(true);
+    expect(calls().every(([, w]) => w.spreadScale === 1)).toBe(true);
     fireEvent.change(screen.getByTestId('whatif-spread-slider'), { target: { value: '60' } });
-    fireEvent.change(screen.getByTestId('whatif-drop-slider'), { target: { value: '12' } });
     await waitFor(() => expect(query().get('ws')).toBe('60'));
-    expect(query().get('wd')).toBe('12');
     expect(query().get('loc')).toBe('KEECHI_U1');
     expect(screen.getByTestId('whatif-banner')).toBeTruthy();
     fireEvent.click(screen.getByTestId('whatif-reset'));
     await waitFor(() => expect(query().has('ws')).toBe(false));
-    expect(query().has('wd')).toBe(false);
     expect(screen.queryByTestId('whatif-banner')).toBeNull();
   });
 
-  it('keeps ws and wd inside their limits', () => {
-    view('#/battery?loc=KEECHI_U1&year=2025&ws=500&wd=99');
-    expect(calls().some(([, w]) => w.spreadScale === 1.5 && w.dropTopDays === 30)).toBe(true);
+  it('keeps ws inside its limits', () => {
+    view('#/battery?loc=KEECHI_U1&year=2025&ws=500');
+    expect(calls().some(([, w]) => w.spreadScale === 1.5)).toBe(true);
   });
 
   it('puts a chip on each tile with the change from the base', async () => {
@@ -142,8 +138,8 @@ describe('what if', () => {
   });
 
   it('draws the base next to the what-if on the monthly and cumulative charts', async () => {
-    impl.current = (_p, w) => done(w && w.dropTopDays ? scaled(RUN, 0.7) : RUN);
-    view('#/battery?loc=KEECHI_U1&year=2025&wd=10');
+    impl.current = (_p, w) => done(w && w.spreadScale !== 1 ? scaled(RUN, 0.7) : RUN);
+    view('#/battery?loc=KEECHI_U1&year=2025&ws=90');
     await waitFor(() => screen.getByTestId('chart-Cumulative revenue, what-if and base'));
     expect(screen.queryByTestId('cumulative')).toBeNull();
     expect(screen.getByTestId('chart-Revenue by month')).toBeTruthy();
@@ -161,7 +157,7 @@ describe('compare', () => {
     expect(screen.getByTestId('compare-col-2').textContent).toContain('4 h');
     const west = calls().find(([p]) => p.location === 'HB_WEST')!;
     expect(west[0]).toMatchObject({ durationH: 2, degCost: 10, startDate: '2025-01-01', endDate: '2025-12-31' });
-    expect(west[1]).toEqual({ spreadScale: 0.8, dropTopDays: 0 });
+    expect(west[1]).toEqual({ spreadScale: 0.8 });
     expect(calls().find(([p]) => p.location === 'KEECHI_U1')![0].durationH).toBe(4);
     // the rows
     const pf = within(screen.getByTestId('compare-table')).getAllByRole('row').map((r) => r.textContent);

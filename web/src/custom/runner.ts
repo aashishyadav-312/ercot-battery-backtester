@@ -320,12 +320,10 @@ export function runCustom(
 
 /**
  * The result of a run from its chunks, given in date order: the same metrics runCustom reports.
- * `adjustDays`, when given, may change the day rows (not their count or order) before the metrics are
- * computed; the interval-level figures (average prices, heatmap) are left as solved.
  */
-export function summarizeRun(p: CustomParams, chunks: RunChunk[], adjustDays?: (days: DayRow[]) => DayRow[]): CustomResult {
+export function summarizeRun(p: CustomParams, chunks: RunChunk[]): CustomResult {
   const energy = p.powerMw * p.durationH;
-  let days: DayRow[] = [];
+  const days: DayRow[] = [];
   const skippedDays: string[] = [];
   const daSkippedDays: string[] = [];
   let chargeMw = 0, dischargeMw = 0, buy = 0, sell = 0; // prettier-ignore
@@ -348,7 +346,6 @@ export function summarizeRun(p: CustomParams, chunks: RunChunk[], adjustDays?: (
     }
   }
   if (!days.length) throw new Error('no complete days in the selected range');
-  if (adjustDays) days = adjustDays(days);
 
   // Annualization follows model/metrics.py: a full calendar year is not scaled;
   // anything shorter (or a range that isn't one calendar year) scales by 365 / days covered.

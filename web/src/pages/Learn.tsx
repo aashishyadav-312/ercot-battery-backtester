@@ -34,7 +34,7 @@ export const GUIDE_PATHS: { title: string; line: string }[] = [
   { title: 'I have a place in mind.', line: 'Search a county, city, node or latitude and longitude (press / on any page). A report shows what a battery there would have earned and who else is building nearby, then opens Battery or Market at the nearest node.' },
   { title: 'I want to see where the money was.', line: 'Open Nodes. Pick a year and a measure, click a node, then run a battery there or pin it to compare.' },
   { title: 'I want to see how real batteries did.', line: 'Open Fleet. Every operating battery, ranked by what it earned and how much of its node\'s opportunity it captured (an estimate from ERCOT\'s 60-day disclosure).' },
-  { title: 'I want my own battery.', line: 'Open Battery. Choose a node and move the size, length, efficiency and year. Open Day to replay any one day, or Economics for what the revenue means for a project.' },
+  { title: 'I want my own battery.', line: 'Open Battery. Choose a node and move the size, length, efficiency and year. Open Day to replay any one day, or Deal to set a toll offer against what the node earned on its own.' },
   { title: 'I want to read the prices.', line: 'Open Market. See prices by hour and month, and how they moved from year to year.' },
 ];
 
@@ -52,7 +52,8 @@ export const SUB_TABS: { group: string; items: { label: string; page: Page; line
     items: [
       { label: 'Run', page: 'studio', line: 'Your battery at any node: revenue, when it came in and how it charged.' },
       { label: 'Day', page: 'day', line: 'Replay one day: prices, charging and discharging, and state of charge.' },
-      { label: 'Economics', page: 'economics', line: 'What the revenue means for a project: cost, financing and payback.' },
+      { label: 'Deal', page: 'deal', line: 'What the revenue means for a project: cost, financing and payback.' },
+      { label: 'Large load', page: 'largeLoad', line: 'Size a battery against a big new load: what it takes to stay on.' },
     ],
   },
   {

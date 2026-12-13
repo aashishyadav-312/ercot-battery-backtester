@@ -80,7 +80,7 @@ let batchSeq = 0;
  * list cancels the runs of the old one. Results from memory show at once.
  */
 export function useRuns(list: CustomParams[] | null, whatIf: WhatIf = NO_WHATIF, source: RunSource = getSolver()): Batch {
-  const key = list ? JSON.stringify([list, whatIf.spreadScale, whatIf.dropTopDays]) : null;
+  const key = list ? JSON.stringify([list, whatIf.spreadScale]) : null;
   const lane = useMemo(() => `econ:${++batchSeq}`, []);
   const [state, setState] = useState<{ key: string | null; results: (RunRevenue | undefined)[]; error?: string }>({ key: null, results: [] });
 

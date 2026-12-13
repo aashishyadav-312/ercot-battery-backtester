@@ -88,10 +88,10 @@ describe('Header', () => {
   });
 
   it('carries the whole scenario, what-if and compare list, and reads the address again when a link is used', () => {
-    window.location.hash = '#/battery?loc=HB_WEST&dur=4&year=2025&deg=10&ws=70&wd=5&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04';
+    window.location.hash = '#/battery?loc=HB_WEST&dur=4&year=2025&deg=10&ws=70&cmp=HB_WEST:2025:2,KEECHI_U1:2025:4&date=2025-07-04';
     render(<Header active="battery" scheme="dark" onToggleScheme={() => {}} />, { wrapper });
     const markets = screen.getByRole('link', { name: 'Market' });
-    expect(markets.getAttribute('href')).toBe(`#/market?${SCENARIO}&ws=70&wd=5&cmp=HB_WEST%3A2025%3A2%2CKEECHI_U1%3A2025%3A4`);
+    expect(markets.getAttribute('href')).toBe(`#/market?${SCENARIO}&ws=70&cmp=HB_WEST%3A2025%3A2%2CKEECHI_U1%3A2025%3A4`);
     // Studio rewrites the address without a navigation; the link is refreshed when the pointer arrives.
     window.history.replaceState(null, '', '#/battery?loc=HB_NORTH&mw=250&dur=1.5&year=2024');
     fireEvent.mouseEnter(markets);
@@ -166,10 +166,10 @@ describe('ViewBar', () => {
     expect(within(nav).getByRole('link', { name: 'Trends' }).getAttribute('href')).toMatch(/^#\/market\/trends\?loc=HB_WEST&mw=100&dur=4&/);
   });
 
-  it('lists Battery as Run, Day, Economics and Large load, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {
+  it('lists Battery as Run, Day, Deal and Large load, Nodes as Map and Report, and Help as Guide, Method and Glossary', () => {
     const { unmount } = render(<ViewBar tab="battery" page="studio" />);
     const nav = screen.getByRole('navigation', { name: 'Battery pages' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Economics', 'Large load']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run', 'Day', 'Deal', 'Large load']);
     expect(within(nav).getByRole('link', { name: 'Day' }).getAttribute('href')).toMatch(/^#\/battery\/day\?/);
     unmount();
     const nodes = render(<ViewBar tab="nodes" page="atlas" />);

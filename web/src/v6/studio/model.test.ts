@@ -71,9 +71,8 @@ describe('the address', () => {
   });
 
   it('keeps what-if, compare and other parameters of the address it replaces', () => {
-    const q = new URLSearchParams(studioQuery(form, 'ws=70&wd=5&cmp=HB_WEST:2025:2&date=2025-07-04&loc=HB_NORTH'));
+    const q = new URLSearchParams(studioQuery(form, 'ws=70&cmp=HB_WEST:2025:2&date=2025-07-04&loc=HB_NORTH'));
     expect(q.get('ws')).toBe('70');
-    expect(q.get('wd')).toBe('5');
     expect(q.get('cmp')).toBe('HB_WEST:2025:2');
     expect(q.get('date')).toBe('2025-07-04');
     expect(q.get('loc')).toBe('KEECHI_U1');

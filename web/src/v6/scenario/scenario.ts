@@ -1,4 +1,4 @@
-// The scenario in addresses. The scenario is the existing `CustomForm` (custom/params.ts) plus the what-if (`ws`, `wd`) and the
+// The scenario in addresses. The scenario is the existing `CustomForm` (custom/params.ts) plus the what-if (`ws`) and the
 // compare list (`cmp`). This file turns whatever query is in the address into the full, normalised scenario query that tab and
 // view links carry, so moving between Studio, Day and Markets keeps the battery and the place. Old links that carry only
 // `loc`, `dur`, `year` and `deg` still parse: the rest fills in from the defaults.
@@ -27,7 +27,7 @@ export function parseCompare(raw: string | null | undefined): CompareEntry[] {
 }
 export const compareQuery = (list: CompareEntry[]): string => list.slice(0, MAX_COMPARE).map((c) => `${c.location}:${c.year}:${c.durationH}`).join(',');
 
-/** The full scenario query for whatever query is in the address: every `CustomForm` field, plus `ws`, `wd` and `cmp` when set. */
+/** The full scenario query for whatever query is in the address: every `CustomForm` field, plus `ws` and `cmp` when set. */
 export function scenarioQuery(query: string): string {
   const q = new URLSearchParams(query);
   // No price coverage is passed, so a location that is not one of the built-in ten is kept (the picker offers every node).

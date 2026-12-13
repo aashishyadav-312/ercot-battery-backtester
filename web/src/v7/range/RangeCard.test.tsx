@@ -147,7 +147,7 @@ describe('More batteries nearby', () => {
       expect(c.params.durationH).toBe(2);
       expect(c.params.rte).toBe(0.85);
       expect(c.params.degCost).toBe(10);
-      expect(c.opts.whatIf).toEqual({ spreadScale: 0.8, dropTopDays: 0 });
+      expect(c.opts.whatIf).toEqual({ spreadScale: 0.8 });
     }
     const lanes = new Set(solve.calls.map((c) => c.opts.lane));
     expect(lanes.size).toBe(3);
