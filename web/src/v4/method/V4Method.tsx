@@ -143,6 +143,16 @@ export default function V4Method() {
           the four coincident peaks (4CP), which a battery can lower, and Senate Bill 6 (SB 6), which covers large loads and their backup power.
           Its own inputs, costs and assumptions, each with a source and date, are in the rules box on that page.
         </Text>
+        <Sub title="How Large load sizes and compares">
+          <Text size="sm">
+            Curtailment is a proxy: an interval counts as curtailed when the real-time price in the node's load zone is in the year's top
+            177 hours (or above a price you set). Runs within an hour of each other are one event. The battery's power is the larger of load
+            less firm grid and the backup share of load; its energy covers the event length that spans your chosen share of events, or the
+            backup hours if that is more. Earnings come from the Battery solver with the load served first in curtailed intervals and a
+            reserve floor held the rest of the time. The verdict puts the battery, on-site generators and waiting on one yearly scale per MW:
+            capital and the one-off value lost while waiting are both spread with the same capital recovery factor (Economics defaults).
+          </Text>
+        </Sub>
         <Sub title="4CP">
           <Text size="sm">{dcRules.fourCp.method.text} <Text span size="xs" c="dimmed">({dcRules.fourCp.method.citation}, <Anchor size="xs" href={dcRules.fourCp.method.source} {...ext}>source</Anchor>)</Text></Text>
           <Text size="sm">
