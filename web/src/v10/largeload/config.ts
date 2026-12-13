@@ -32,9 +32,6 @@ export const STRIP_WEEKS = 53;
 /** Curtailed hours that fill a day cell completely. */
 export const STRIP_FULL_HOURS = 8;
 
-/** Time zone of the operating day (the strip's cells and the 4CP dates). */
-export const LOCAL_TZ = 'America/Chicago';
-
 /** Events at or below this share of the battery's energy still short count as covered (rounding). */
 export const COVER_EPS_MWH = 1e-6;
 
@@ -50,11 +47,11 @@ export const PROXY_LINE =
 
 /** What the earnings chart is, in one line each. */
 export const EARNINGS_NOTE =
-  'Solved on past prices with perfect foresight, so it is a ceiling, not a promise. The battery serves the load first during curtailment and keeps its reserve floor the rest of the time. Served energy earns nothing and wears the battery.';
+  'Solved on past prices with perfect foresight, so it is a ceiling, not a promise. The battery serves the load first during curtailment and keeps its reserve floor the rest of the time. Served energy earns nothing and wears the battery. Prices are taken as they were: a battery big enough to move them (hundreds of MW or more) would earn less.';
 export const FOURCP_NOTE =
   'The 4CP part is what the schedule happens to hold at the four peak intervals of that year. A schedule built to hold them could save more.';
 export const WAIT_NOTE =
-  'Waiting is a one-off total (value of earlier power times months), not a yearly cost, so it is large unless earlier power is worth little to you.';
+  "Waiting costs a one-off sum: the value of earlier power times the months without it. The page spreads that sum over the battery's life at the same rate as its capital, so all three bars are yearly costs you can compare.";
 
 /** The verdict's one-at-a-time swing: each input moves this many percent down and up. */
 export const SWING_PCT = 20;
