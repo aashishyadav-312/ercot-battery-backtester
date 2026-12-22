@@ -31,13 +31,13 @@ managers, acquirers and lenders. Not for students, not for traders. Source: the 
 
 | Address | Built from | Changes when |
 |---|---|---|
-| `https://aashishyadav-312.github.io/ercot-battery-backtester/` | redirect to `/v6/` | never in these plans |
+| `https://aashishyadav-312.github.io/ercot-battery-backtester/` | redirect to `/v13/` (since Dec 22, 2026) | only when the user asks |
 | `/v5/` | branch `main` | never in these plans |
 | `/v6/` | branch `v6`, with `data-prices` | never in these plans |
 | `/v7/`, `/v8/`, ... `/vN/` | branch `vN` | every push to `vN` |
 | `/data/` | branch `data-live` (shared by v7 and later) | every refresh |
 
-- **Root stays on `/v6/`.** No plan changes the root redirect, merges app code into `main`, or changes v5 or v6.
+- **Root opens `/v13/`** (the user switched it from `/v6/` on Dec 22, 2026). No plan changes the root redirect, merges app code into `main`, or changes v5 or v6.
 - **One change to `main`, once.** V7 Step 0 changes only `.github/workflows/deploy.yml` on `main` so that it builds
   every branch named `v<N>` with N of 7 or more into `/v<N>/`, and copies branch `data-live` into `/data/`. The user
   pre-approved this workflow-only change (Dec 12). After it, no version needs `main` again: a new `v8` branch is
