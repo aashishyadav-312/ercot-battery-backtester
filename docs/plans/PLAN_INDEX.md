@@ -4,7 +4,7 @@
 
 Ordered by impact on the people the site is for: developers, asset managers, acquirers, lenders and large-load
 developers. Each version is a set of Sonnet 5.5 (high) threads plus one Opus 5.5 (high or extra high) final review, merges
-into its own branch without approvals, and goes live at `/vN/`. The root link stays on `/v6/`. Shared rules for all of
+into its own branch without approvals, and goes live at `/vN/`. The root link opens `/v13/` (since Dec 22, 2026). Shared rules for all of
 them: `PLAN_RULES.md`.
 
 | Version | What it adds | Who it serves | What it removes | Steps | Status |
